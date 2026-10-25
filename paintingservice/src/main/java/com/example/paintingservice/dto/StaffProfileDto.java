@@ -1,6 +1,6 @@
 package com.example.paintingservice.dto;
 
-import com.example.paintingservice.enums.StaffType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,7 +28,7 @@ public class StaffProfileDto {
     private Integer experienceYears;
     private Double rating;
     private Boolean available;
-    private StaffType staffType;
+    private String role; // ROLE_SUPERVISOR hoặc ROLE_TECHNICIAN
     private String serviceArea;
     private String bankName;
     private String bankAccountNumber;

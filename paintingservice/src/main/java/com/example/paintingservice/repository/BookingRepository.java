@@ -16,34 +16,47 @@ import java.util.Optional;
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     List<Booking> findAll();
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     @Query("SELECT b FROM Booking b ORDER BY b.id DESC")
     List<Booking> findAllOrderByIdDesc();
 
     @Override
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     Optional<Booking> findById(Long id);
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     List<Booking> findAllByCustomer_Username(String username);
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     List<Booking> findAllByCustomer_Id(Long customerId);
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     List<Booking> findAllByTechnician_Username(String username);
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     List<Booking> findAllBySurveyor_Id(Long surveyorId);
 
-    @EntityGraph(attributePaths = {"customer", "service", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
+    @EntityGraph(attributePaths = {"customer", "technician", "surveyor", "preferredTechnician", "preferredSupervisor", "bookingServices", "bookingServices.service", "bookingServices.technician"})
     @Query("SELECT b FROM Booking b WHERE b.surveyor.id = :staffId OR (b.surveyor IS NULL AND (b.preferredSupervisor.id = :staffId OR b.status = com.example.paintingservice.enums.BookingStatus.PENDING)) ORDER BY b.id DESC")
     List<Booking> findSurveyJobsForStaff(@Param("staffId") Long staffId);
 
     long countBySurveyor_IdAndStatusIn(Long surveyorId, Collection<BookingStatus> statuses);
+
+    long countBySurveyor_IdAndAppointmentDateAndAppointmentTimeAndStatusIn(
+            Long surveyorId,
+            java.time.LocalDate appointmentDate,
+            String appointmentTime,
+            Collection<BookingStatus> statuses);
+
+    long countBySurveyor_IdAndAppointmentDateAndStatusIn(
+            Long surveyorId,
+            java.time.LocalDate appointmentDate,
+            Collection<BookingStatus> statuses);
+
+    long countBySurveyor_IdAndCreatedAtAfter(Long surveyorId, java.time.LocalDateTime after);
 
     long countByTechnician_IdAndStatusIn(Long technicianId, Collection<BookingStatus> statuses);
 }

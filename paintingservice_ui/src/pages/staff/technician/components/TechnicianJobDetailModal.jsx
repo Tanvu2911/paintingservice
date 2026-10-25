@@ -371,7 +371,7 @@ export default function TechnicianJobDetailModal({
                                   setCompletingItemModal(bs);
                                   setCompletingItemNote("Đã hoàn tất toàn bộ khối lượng thi công gói này.");
                                 }}
-                                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
+                                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5 self-start sm:self-auto"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Báo Hoàn Thành Gói Này</span>
@@ -601,7 +601,7 @@ export default function TechnicianJobDetailModal({
                   closeModal();
                   onComplete?.(selectedJob.id);
                 }}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-sm flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition shadow-sm flex items-center gap-2 cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Báo Hoàn Thành Thi Công</span>
@@ -677,7 +677,7 @@ export default function TechnicianJobDetailModal({
                 <button
                   type="submit"
                   disabled={submittingItemComplete}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {submittingItemComplete ? "Đang gửi..." : "✓ Xác nhận Hoàn thành"}
                 </button>

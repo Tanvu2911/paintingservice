@@ -222,7 +222,7 @@ export default function CustomerBooking() {
       fullName: sup.fullName || sup.username || "Giám sát viên khảo sát",
       phoneNumber: sup.phoneNumber || "",
       avatar: sup.avatar || "",
-      staffType: "SUPERVISOR",
+      role: "ROLE_SUPERVISOR",
       specialty: "Giám sát & Khảo sát công trình, tư vấn màu sơn",
       experienceYears: 5,
       rating: sup.rating || 5.0,

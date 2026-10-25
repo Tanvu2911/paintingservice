@@ -382,8 +382,8 @@ export default function TechnicianJobs() {
                 onClick={() => setFilter(tab.key)}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   active
-                    ? "bg-emerald-600 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+                    ? "bg-blue-600 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
                 }`}
               >
                 <span>{tab.label}</span>
@@ -637,7 +637,7 @@ export default function TechnicianJobs() {
                               <button
                                 type="button"
                                 onClick={() => handleAccept(job.id)}
-                                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
+                                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Nhận việc</span>
@@ -661,7 +661,7 @@ export default function TechnicianJobs() {
                               <button
                                 type="button"
                                 onClick={() => handleStart(job)}
-                                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
+                                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
                               >
                                 <Play className="w-3.5 h-3.5 fill-current" />
                                 <span>Bắt đầu làm</span>
@@ -684,7 +684,7 @@ export default function TechnicianJobs() {
                             <button
                               type="button"
                               onClick={() => handleComplete(job.id)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
+                              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Báo hoàn thành</span>
@@ -808,7 +808,7 @@ export default function TechnicianJobs() {
         confirmColor={
           confirmAction?.type === "start"
             ? "bg-amber-500 hover:bg-amber-600 text-slate-950"
-            : "bg-emerald-600 hover:bg-emerald-700 text-white"
+            : "bg-blue-600 hover:bg-blue-700 text-white"
         }
       />
 

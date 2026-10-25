@@ -1,18 +1,7 @@
 import React from "react";
 import { Eye, QrCode, Sparkles, ShieldCheck, Check } from "lucide-react";
 import { formatMoney } from "../../../../util/formatters";
-
-function Badge({ ok, okLabel = "Đã chi", failLabel = "Chưa chi" }) {
-  return ok ? (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-      <Check className="w-2.5 h-2.5" /> {okLabel}
-    </span>
-  ) : (
-    <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-      {failLabel}
-    </span>
-  );
-}
+import PayoutBadge from "../../../../components/common/PayoutBadge";
 
 export default function StaffWarrantyPayoutTab({
   filteredWarrantyClaims = [],
@@ -199,7 +188,7 @@ export default function StaffWarrantyPayoutTab({
                                 <Check className="w-2.5 h-2.5" /> Trách nhiệm (0đ)
                               </span>
                             ) : (
-                              <Badge ok={c.surveyorPaid} okLabel="Đã chi" failLabel="Chưa chi" />
+                              <PayoutBadge ok={c.surveyorPaid} okLabel="Đã chi" failLabel="Chưa chi" />
                             )}
                           </div>
                           <span className="text-[10px] text-slate-400 block mt-0.5">{surveyorDesc}</span>
@@ -225,7 +214,7 @@ export default function StaffWarrantyPayoutTab({
                                 <Check className="w-2.5 h-2.5" /> Trách nhiệm (0đ)
                               </span>
                             ) : (
-                              <Badge ok={c.workerPaid} okLabel="Đã chi" failLabel="Chưa chi" />
+                              <PayoutBadge ok={c.workerPaid} okLabel="Đã chi" failLabel="Chưa chi" />
                             )}
                           </div>
                           <span className="text-[10px] text-slate-400 block mt-0.5">{workerDesc}</span>
@@ -296,7 +285,7 @@ export default function StaffWarrantyPayoutTab({
                                 { payoutNote: workerDesc }
                               )
                             }
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-amber-600 hover:bg-amber-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
                             title="Quét VietQR trả công Đội thợ"
                           >
                             <QrCode className="w-3 h-3" /> Trả Thợ

@@ -17,6 +17,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller xử lý luồng Tiếp nhận & Giải quyết Yêu cầu Bảo hành công trình (Warranty Claims)
+ * - Khách hàng gửi phản ánh sự cố (bong tróc sơn, thấm dột, nứt nẻ,...) kèm hình ảnh hiện trường
+ * - Admin kiểm tra thời hạn bảo hành, phân công thợ kỹ thuật phụ trách bảo hành
+ * - Thợ tiến hành khắc phục sự cố, ghi nhận chi phí hỗ trợ và báo cáo hoàn thành
+ * - Tích hợp thanh toán phí bảo hành phát sinh (nếu lỗi do người dùng ngoài phạm vi bảo hành miễn phí)
+ */
 @RestController
 @RequestMapping("/api/warranty-claims")
 @RequiredArgsConstructor
@@ -245,14 +252,14 @@ public class WarrantyClaimController {
                     : "Bận lịch / Lý do cá nhân";
             WarrantyClaimDto updated = warrantyClaimService.surveyorReject(id, reason, principal.getName());
             return ResponseEntity.ok(Map.of(
-                    "message", "Đã từ chối nhận việc thành công! Hệ thống đã thông báo đến Ban Quản Trị để phân công Giám sát khác.",
+                    "message",
+                    "Đã từ chối nhận việc thành công! Hệ thống đã thông báo đến Ban Quản Trị để phân công Giám sát khác.",
                     "claim", updated));
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "message", e.getMessage() != null ? e.getMessage() : "Thao tác thất bại"));
         }
     }
-
 
     /**
      * 2. Giám sát nộp Báo cáo khảo sát về Admin
@@ -323,9 +330,10 @@ public class WarrantyClaimController {
             BigDecimal workerSalary = body.get("workerSalary") != null && !body.get("workerSalary").toString().isBlank()
                     ? new BigDecimal(body.get("workerSalary").toString())
                     : null;
-            BigDecimal surveyorSalary = body.get("surveyorSalary") != null && !body.get("surveyorSalary").toString().isBlank()
-                    ? new BigDecimal(body.get("surveyorSalary").toString())
-                    : null;
+            BigDecimal surveyorSalary = body.get("surveyorSalary") != null
+                    && !body.get("surveyorSalary").toString().isBlank()
+                            ? new BigDecimal(body.get("surveyorSalary").toString())
+                            : null;
 
             WarrantyClaimDto updated = warrantyClaimService.updateSalaries(id, workerSalary, surveyorSalary);
             return ResponseEntity.ok(Map.of(

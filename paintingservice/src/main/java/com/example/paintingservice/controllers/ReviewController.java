@@ -15,6 +15,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Controller quản lý Đánh giá & Phản hồi chất lượng dịch vụ (Reviews & Ratings)
+ * - Khách hàng chấm điểm số sao (1-5 sao) và để lại nhận xét sau khi công trình hoàn thành
+ * - Thống kê điểm uy tín của thợ thi công
+ * - Thống kê chất lượng dịch vụ toàn hệ thống (Dashboard Admin)
+ */
 @RestController
 @RequestMapping("/api/reviews")
 @RequiredArgsConstructor
@@ -22,7 +28,11 @@ public class ReviewController {
 
     private final ReviewService reviewService;
 
-    // 1. Khách hàng gửi đánh giá & góp ý sau khi hoàn thành đơn
+    /**
+     * API: Khách hàng gửi đánh giá & góp ý sau khi nghiệm thu hoàn tất đơn hàng
+     * Đường dẫn: POST /api/reviews
+     * Quyền hạn: Người dùng đã đăng nhập
+     */
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ReviewDto> createReview(
@@ -32,7 +42,10 @@ public class ReviewController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
-    // 2. Lấy đánh giá của một đơn hàng cụ thể
+    /**
+     * API: Lấy thông tin đánh giá của một đơn hàng cụ thể
+     * Đường dẫn: GET /api/reviews/booking/{bookingId}
+     */
     @GetMapping("/booking/{bookingId}")
     public ResponseEntity<ReviewDto> getReviewByBookingId(@PathVariable Long bookingId) {
         ReviewDto review = reviewService.getReviewByBookingId(bookingId);
@@ -42,45 +55,68 @@ public class ReviewController {
         return ResponseEntity.ok(review);
     }
 
-    // 3. Lấy danh sách đánh giá của một thợ thi công
+    /**
+     * API: Lấy danh sách đánh giá của một thợ thi công cụ thể
+     * Đường dẫn: GET /api/reviews/technician/{technicianId}
+     */
     @GetMapping("/technician/{technicianId}")
     public ResponseEntity<List<ReviewDto>> getReviewsByTechnician(@PathVariable Long technicianId) {
         return ResponseEntity.ok(reviewService.getReviewsByTechnicianId(technicianId));
     }
 
-    // 4. Lấy thống kê số sao & số lượng đánh giá của thợ
+    /**
+     * API: Thống kê số sao trung bình & tổng số lượt đánh giá của một thợ
+     * Đường dẫn: GET /api/reviews/technician/{technicianId}/stats
+     */
     @GetMapping("/technician/{technicianId}/stats")
     public ResponseEntity<Map<String, Object>> getTechnicianStats(@PathVariable Long technicianId) {
         return ResponseEntity.ok(reviewService.getTechnicianRatingStats(technicianId));
     }
 
-    // 5. Khách hàng xem danh sách các đánh giá của chính mình
+    /**
+     * API: Khách hàng xem danh sách các đánh giá do chính mình viết
+     * Đường dẫn: GET /api/reviews/me
+     * Quyền hạn: Người dùng đã đăng nhập
+     */
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ReviewDto>> getMyReviews(Authentication authentication) {
         return ResponseEntity.ok(reviewService.getMyReviews(authentication.getName()));
     }
 
-    // 5b. Nhân viên (Thợ thi công / Khảo sát) xem đánh giá công trình của mình
+    /**
+     * API: Nhân viên (Thợ thi công / Giám sát) xem các đánh giá khách hàng dành cho công trình của mình
+     * Đường dẫn: GET /api/reviews/staff/me
+     * Quyền hạn: Nhân viên đã đăng nhập
+     */
     @GetMapping("/staff/me")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<ReviewDto>> getMyStaffReviews(Authentication authentication) {
         return ResponseEntity.ok(reviewService.getStaffReviews(authentication.getName()));
     }
 
-    // 5c. Thống kê đánh giá tổng thể hệ thống (Dashboard / Admin)
+    /**
+     * API: Thống kê đánh giá tổng thể toàn hệ thống (phục vụ biểu đồ Admin Dashboard)
+     * Đường dẫn: GET /api/reviews/stats
+     */
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getSystemStats() {
         return ResponseEntity.ok(reviewService.getSystemReviewStats());
     }
 
-    // 6. Lấy tất cả đánh giá
+    /**
+     * API: Lấy tất cả đánh giá công khai trong hệ thống
+     * Đường dẫn: GET /api/reviews
+     */
     @GetMapping
     public List<ReviewDto> getAll() {
         return reviewService.findAll().stream().map(ReviewMapper::toDto).collect(Collectors.toList());
     }
 
-    // 7. Lấy chi tiết đánh giá theo ID
+    /**
+     * API: Lấy chi tiết đánh giá theo ID
+     * Đường dẫn: GET /api/reviews/{id}
+     */
     @GetMapping("/{id}")
     public ResponseEntity<ReviewDto> getById(@PathVariable Long id) {
         return reviewService.findById(id)
@@ -89,7 +125,10 @@ public class ReviewController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // 8. Chỉnh sửa đánh giá (Khách hàng tạo đơn hoặc Admin)
+    /**
+     * API: Chỉnh sửa nội dung đánh giá (Khách hàng tạo đơn hoặc Admin)
+     * Đường dẫn: PUT /api/reviews/{id}
+     */
     @PutMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ReviewDto> update(
@@ -100,7 +139,10 @@ public class ReviewController {
         return ResponseEntity.ok(result);
     }
 
-    // 9. Xóa đánh giá (Khách hàng tạo đơn hoặc Admin)
+    /**
+     * API: Xóa đánh giá (Khách hàng tạo đơn hoặc Admin)
+     * Đường dẫn: DELETE /api/reviews/{id}
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> delete(

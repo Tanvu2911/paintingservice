@@ -227,8 +227,10 @@ export default function QuoteResponseModal({
   const negInfo = parseNegotiationInfo(booking?.description);
   const hasActiveNeg = negInfo.hasNegotiation;
 
-  // Kiểm tra đơn có nhiều dịch vụ không
-  const bookingServices = booking?.bookingServices || [];
+  // Kiểm tra đơn có nhiều dịch vụ không (chỉ tính các gói còn hiệu lực chưa hủy)
+  const allBookingServices = booking?.bookingServices || [];
+  const activeBookingServices = allBookingServices.filter((s) => !s.cancelled);
+  const bookingServices = activeBookingServices;
   const isMultiService = bookingServices.length > 1;
 
   // 3 tabs: 'accept' | 'negotiate' | 'reject'
@@ -298,7 +300,7 @@ export default function QuoteResponseModal({
 
       // Tải toàn bộ danh sách thợ (cho chế độ nhiều dịch vụ)
       setLoadingWorkers(true);
-      AxiosConfig.get("/staff?staffType=WORKER")
+      AxiosConfig.get("/staff?role=ROLE_TECHNICIAN")
         .then((res) => setAllWorkers(res.data || []))
         .catch((err) => console.error("Lỗi tải danh sách thợ:", err))
         .finally(() => setLoadingWorkers(false));
@@ -318,15 +320,16 @@ export default function QuoteResponseModal({
   const handleAcceptSubmit = () => {
     if (!selectedStartDate) return;
     if (isMultiService) {
-      // Gộp serviceTechMap vào bookingServices
-      const updatedBookingServices = bookingServices.map((svc) => {
+      // Gộp serviceTechMap vào allBookingServices (bảo toàn trạng thái các gói đã hủy)
+      const updatedBookingServices = allBookingServices.map((svc) => {
+        if (svc.cancelled) return svc;
         const key = svc.id || svc.serviceId;
         return {
           ...svc,
           technicianId: serviceTechMap[key] ?? svc.technicianId ?? null,
         };
       });
-      const firstTechId = updatedBookingServices.find((s) => s.technicianId)?.technicianId || null;
+      const firstTechId = updatedBookingServices.find((s) => !s.cancelled && s.technicianId)?.technicianId || null;
       onAccept?.(selectedStartDate, firstTechId, updatedBookingServices);
     } else {
       onAccept?.(selectedStartDate, selectedTechnicianId, null);

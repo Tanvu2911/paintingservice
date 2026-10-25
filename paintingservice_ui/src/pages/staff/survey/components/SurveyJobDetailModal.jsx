@@ -804,9 +804,17 @@ export default function SurveyJobDetailModal({
                             </div>
 
                             <div className="flex items-center gap-2.5">
-                              <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">
-                                {item.technicianName ? item.technicianName.charAt(0).toUpperCase() : "?"}
-                              </div>
+                              {item.technicianAvatar ? (
+                                <img
+                                  src={item.technicianAvatar}
+                                  alt={item.technicianName || "Thợ"}
+                                  className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200"
+                                />
+                              ) : (
+                                <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs flex items-center justify-center shrink-0">
+                                  {item.technicianName ? item.technicianName.charAt(0).toUpperCase() : "?"}
+                                </div>
+                              )}
                               <div className="min-w-0">
                                 <div className="font-bold text-slate-900 text-sm">
                                   @{item.technicianName || "Chưa phân công thợ"}
@@ -918,7 +926,7 @@ export default function SurveyJobDetailModal({
                                     setAcceptItemModal(item);
                                     setAcceptItemNote("Nghiệm thu đạt chuẩn kỹ thuật: màng sơn phẳng mịn, đều màu, đúng số lớp.");
                                   }}
-                                  className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                                  className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
                                 >
                                   <Check className="w-4 h-4" />
                                   <span>Nghiệm thu đạt chuẩn gói này</span>
@@ -1032,7 +1040,7 @@ export default function SurveyJobDetailModal({
                   closeModal();
                   onSupervisorAccept?.(selectedJob.id);
                 }}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-sm cursor-pointer flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition shadow-sm cursor-pointer flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" />
                 <span>
@@ -1105,7 +1113,7 @@ export default function SurveyJobDetailModal({
                 <button
                   type="submit"
                   disabled={submittingItemAccept}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50"
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {submittingItemAccept ? "Đang xử lý..." : "✓ Xác nhận Nghiệm thu"}
                 </button>

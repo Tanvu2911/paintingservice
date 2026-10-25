@@ -11,7 +11,7 @@ const DEFAULT_SAMPLE_TECHNICIANS = [
     specialty: "Sơn Nội Thất & Hiệu Ứng",
     serviceArea: "Cầu Giấy, Nam Từ Liêm",
     rating: 4.9,
-    staffType: "WORKER",
+    role: "ROLE_TECHNICIAN",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop&q=80",
   },
   {
@@ -21,7 +21,7 @@ const DEFAULT_SAMPLE_TECHNICIANS = [
     specialty: "Sơn Ngoại Thất & Chống Thấm",
     serviceArea: "Đống Đa, Ba Đình",
     rating: 5.0,
-    staffType: "WORKER",
+    role: "ROLE_TECHNICIAN",
     avatar: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=600&auto=format&fit=crop&q=80",
   },
   {
@@ -31,7 +31,7 @@ const DEFAULT_SAMPLE_TECHNICIANS = [
     specialty: "Sơn Phủ & Sơn Sàn Epoxy",
     serviceArea: "Hai Bà Trưng, Hoàng Mai",
     rating: 4.8,
-    staffType: "WORKER",
+    role: "ROLE_TECHNICIAN",
     avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&auto=format&fit=crop&q=80",
   },
   {
@@ -41,7 +41,7 @@ const DEFAULT_SAMPLE_TECHNICIANS = [
     specialty: "Chống Thấm & Sơn Bả Cao Cấp",
     serviceArea: "Tây Hồ, Long Biên",
     rating: 4.9,
-    staffType: "WORKER",
+    role: "ROLE_TECHNICIAN",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80",
   },
 ];

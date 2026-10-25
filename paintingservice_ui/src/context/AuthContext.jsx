@@ -25,12 +25,23 @@ export function AuthProvider({ children }) {
     if (userData.token) {
       localStorage.setItem("token", userData.token);
     }
+    if (userData.refreshToken) {
+      localStorage.setItem("refreshToken", userData.refreshToken);
+    }
     setUser(userData);
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const refreshToken = localStorage.getItem("refreshToken");
+    try {
+      const AxiosConfig = (await import("../util/AxiosConfig")).default;
+      await AxiosConfig.post("/logout", { refreshToken });
+    } catch (e) {
+      // Ignored
+    }
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    localStorage.removeItem("refreshToken");
     setUser(null);
   };
 

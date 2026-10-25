@@ -9,28 +9,40 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-// import java.text.SimpleDateFormat;
 import java.util.*;
 
+/**
+ * Cấu hình cổng thanh toán điện tử VNPay (Sandbox / Production)
+ * Cung cấp các hằng số, phương thức băm HMAC-SHA512 chữ ký số và trích xuất địa chỉ IP client.
+ */
 @Configuration
 @Getter
 public class VNPayConfig {
 
+    // URL chuyển hướng người dùng đến giao diện thanh toán VNPay
     @Value("${vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}")
     private String vnp_PayUrl;
 
+    // URL callback phía Frontend để VNPay điều hướng khách hàng về sau khi thanh toán xong
     @Value("${vnpay.return-url:http://localhost:5173/customer/payment-callback}")
     private String vnp_ReturnUrl;
 
+    // Mã định danh website/merchant của doanh nghiệp đăng ký với VNPay (Terminal ID)
     @Value("${vnpay.tmn-code:}")
     private String vnp_TmnCode;
 
+    // Chuỗi bí mật dùng để tạo chữ ký số kiểm tra toàn vẹn dữ liệu giao dịch (Checksum/Hash Secret)
     @Value("${vnpay.hash-secret:}")
     private String secretKey;
 
+    // Phiên bản giao thức API của VNPay hiện tại
     public static final String vnp_Version = "2.1.0";
+    // Mã lệnh thanh toán (mặc định là 'pay')
     public static final String vnp_Command = "pay";
 
+    /**
+     * Hàm băm thông điệp theo thuật toán MD5
+     */
     public static String md5(String message) {
         String digest = null;
         try {
@@ -47,6 +59,9 @@ public class VNPayConfig {
         return digest;
     }
 
+    /**
+     * Hàm băm thông điệp theo thuật toán SHA-256
+     */
     public static String Sha256(String message) {
         String digest = null;
         try {
@@ -63,6 +78,10 @@ public class VNPayConfig {
         return digest;
     }
 
+    /**
+     * Thuật toán tạo chữ ký số HMAC-SHA512 với khóa bí mật secretKey.
+     * VNPay sử dụng chữ ký này (vnp_SecureHash) để đảm bảo dữ liệu không bị thay đổi trên đường truyền.
+     */
     public static String hmacSHA512(final String key, final String data) {
         try {
             if (key == null || data == null) {
@@ -85,6 +104,9 @@ public class VNPayConfig {
         }
     }
 
+    /**
+     * Trích xuất địa chỉ IP chính xác của client gửi request (xử lý qua các Proxy/Load Balancer)
+     */
     public static String getIpAddress(HttpServletRequest request) {
         String ipAddress;
         try {
@@ -110,6 +132,9 @@ public class VNPayConfig {
         return ipAddress;
     }
 
+    /**
+     * Sinh chuỗi số ngẫu nhiên phục vụ tạo mã giao dịch duy nhất (Transaction Reference)
+     */
     public static String getRandomNumber(int len) {
         Random rnd = new Random();
         String chars = "0123456789";
@@ -120,6 +145,10 @@ public class VNPayConfig {
         return sb.toString();
     }
 
+    /**
+     * Sắp xếp các tham số URL theo thứ tự alphabet (a-z) và tạo chuỗi hash HMAC-SHA512.
+     * Đây là quy chuẩn bắt buộc của VNPay khi tạo vnp_SecureHash.
+     */
     public static String hashAllFields(Map<String, String> fields, String secretKey) {
         List<String> fieldNames = new ArrayList<>(fields.keySet());
         Collections.sort(fieldNames);

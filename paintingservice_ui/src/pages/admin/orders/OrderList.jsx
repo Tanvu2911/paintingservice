@@ -465,12 +465,12 @@ export default function OrderList() {
             type="button"
             onClick={() => setSelectedStatusTab("DEPOSIT")}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "DEPOSIT"
-              ? "bg-teal-700 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-teal-700"
+              ? "bg-amber-600 text-white shadow-xs"
+              : "bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-700"
               }`}
           >
             <span>Ký HĐ &amp; Cọc</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-teal-100 text-teal-800 font-bold">
+            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-amber-100 text-amber-800 font-bold">
               {counts.waitingDeposit + counts.depositConfirmed}
             </span>
           </button>
@@ -493,12 +493,12 @@ export default function OrderList() {
             type="button"
             onClick={() => setSelectedStatusTab("ACCEPTANCE")}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "ACCEPTANCE"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+              ? "bg-blue-600 text-white shadow-xs"
+              : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
               }`}
           >
             <span>Nghiệm thu</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-emerald-100 text-emerald-800">
+            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-blue-100 text-blue-800">
               {counts.workerCompleted}
             </span>
           </button>
@@ -507,12 +507,12 @@ export default function OrderList() {
             type="button"
             onClick={() => setSelectedStatusTab("COMPLETED")}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "COMPLETED"
-              ? "bg-emerald-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700"
+              ? "bg-blue-600 text-white shadow-xs"
+              : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
               }`}
           >
             <span>Hoàn thành</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-emerald-100 text-emerald-800">
+            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-blue-100 text-blue-800">
               {counts.completed}
             </span>
           </button>
@@ -679,7 +679,7 @@ export default function OrderList() {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs cursor-pointer shadow-xs transition"
+              className="mt-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs cursor-pointer shadow-xs transition"
             >
               Xóa toàn bộ bộ lọc
             </button>
@@ -940,7 +940,7 @@ export default function OrderList() {
                         e.stopPropagation();
                         navigate(`/admin/bookings/${o.id}`);
                       }}
-                      className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Eye className="w-4 h-4 text-white" />
                       <span>Xem Chi Tiết &amp; Điều Phối</span>

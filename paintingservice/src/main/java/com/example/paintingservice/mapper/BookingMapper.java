@@ -88,6 +88,8 @@ public class BookingMapper {
         if (booking.getPreferredTechnician() != null) {
             dto.setPreferredTechnicianId(booking.getPreferredTechnician().getId());
             dto.setPreferredTechnicianName(getUserDisplayName(booking.getPreferredTechnician()));
+            dto.setPreferredTechnicianPhone(booking.getPreferredTechnician().getPhoneNumber());
+            dto.setPreferredTechnicianAvatar(booking.getPreferredTechnician().getAvatar());
         }
 
         if (booking.getPreferredSupervisor() != null) {

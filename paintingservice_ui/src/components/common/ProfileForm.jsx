@@ -285,7 +285,7 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
             const parsed = JSON.parse(storedUser);
             localStorage.setItem("user", JSON.stringify({ ...parsed, avatar: newAvatar }));
           }
-        } catch (err) {}
+        } catch (err) { }
         showToast?.("Cập nhật ảnh đại diện thành công!", "success");
       }
     } catch (err) {
@@ -386,8 +386,8 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
 
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
-                  <span className="text-slate-400 font-semibold">Tên đăng nhập:</span>
-                  <span className="font-bold text-slate-800 font-mono">{form.username || "—"}</span>
+                  <span className="text-slate-400 font-semibold">Họ và tên:</span>
+                  <span className="font-bold text-slate-800">{form.username || "—"}</span>
                 </div>
 
                 <div className="flex items-center justify-between py-1.5 border-b border-slate-50">
@@ -478,13 +478,14 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
-                    Tên đăng nhập
+                    Họ và tên <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
-                    disabled
                     value={form.username}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-500 cursor-not-allowed"
+                    onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
+                    placeholder="VD: Nguyễn Văn A"
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition"
                   />
                 </div>
 
@@ -676,8 +677,8 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
                             type="button"
                             onClick={() => toggleSkillTag(skillName)}
                             className={`px-3 py-2.5 rounded-xl text-xs font-bold text-left transition flex items-center justify-between gap-2 border cursor-pointer ${isSelected
-                                ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                                : "bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+                              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                              : "bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
                               }`}
                           >
                             <span className="truncate">{skillName}</span>
@@ -724,8 +725,8 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
                           type="button"
                           onClick={() => toggleWorkingDistrict(d.name)}
                           className={`px-3 py-2.5 rounded-xl text-xs font-bold text-left transition flex items-center justify-between gap-1.5 border cursor-pointer ${isSelected
-                              ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                              : "bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-slate-400 hover:bg-slate-50"
                             }`}
                         >
                           <span className="truncate">{d.name}</span>

@@ -13,6 +13,7 @@ public class StaffProfileMapper {
         }
 
         User user = staffProfile.getUser();
+        String roleName = (user != null && user.getRole() != null) ? user.getRole().getName() : null;
 
         return StaffProfileDto.builder()
                 .id(staffProfile.getId())
@@ -30,12 +31,11 @@ public class StaffProfileMapper {
                 .experienceYears(staffProfile.getExperienceYears())
                 .rating(staffProfile.getRating())
                 .available(staffProfile.getAvailable())
-                .staffType(staffProfile.getStaffType())
+                .role(roleName)
                 .serviceArea(staffProfile.getServiceArea())
                 .bankName(staffProfile.getBankName())
                 .bankAccountNumber(staffProfile.getBankAccountNumber())
                 .bankAccountName(staffProfile.getBankAccountName())
-
                 .build();
     }
 
@@ -51,7 +51,6 @@ public class StaffProfileMapper {
                 .experienceYears(dto.getExperienceYears())
                 .rating(dto.getRating())
                 .available(dto.getAvailable())
-                .staffType(dto.getStaffType())
                 .serviceArea(dto.getServiceArea())
                 .bankName(dto.getBankName())
                 .bankAccountNumber(dto.getBankAccountNumber())

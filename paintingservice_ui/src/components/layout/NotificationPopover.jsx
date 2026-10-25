@@ -1,7 +1,79 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Trash2, X, ChevronRight, CheckCheck, Check } from "lucide-react";
+import {
+  Bell,
+  Trash2,
+  X,
+  ChevronRight,
+  CheckCheck,
+  Check,
+} from "lucide-react";
 import { getNotificationDestination } from "../../util/notificationUtils";
+
+// Nhận diện thẻ phân loại thông báo dạng text tối giản (không dùng icon màu)
+function getNotificationTag(n) {
+  const text = `${n.title || ""} ${n.content || ""} ${n.message || ""}`.toLowerCase();
+  if (text.includes("thi công") || text.includes("phân công") || text.includes("nhận việc") || text.includes("thợ")) {
+    return "Thi công";
+  }
+  if (text.includes("thanh toán") || text.includes("tiền") || text.includes("cọc") || text.includes("ví") || text.includes("vnpay") || text.includes("thù lao")) {
+    return "Thanh toán";
+  }
+  if (text.includes("hợp đồng") || text.includes("ký")) {
+    return "Hợp đồng";
+  }
+  if (text.includes("bảo hành")) {
+    return "Bảo hành";
+  }
+  if (text.includes("đánh giá")) {
+    return "Đánh giá";
+  }
+  if (text.includes("khảo sát") || text.includes("báo giá") || text.includes("đơn hàng") || text.includes("yêu cầu")) {
+    return "Đơn hàng";
+  }
+  return "Hệ thống";
+}
+
+// Rút gọn nội dung thông báo dài dòng, loại bỏ câu từ thừa
+function cleanNotificationContent(title, content) {
+  if (!content) return "";
+  let clean = content.trim();
+  if (clean.toLowerCase() === (title || "").toLowerCase()) return "";
+
+  clean = clean
+    .replace(/^Bạn đã được hệ thống tự động phân công thi công /i, "Được phân công thi công ")
+    .replace(/^Hệ thống đã tự động phân công bạn khảo sát /i, "Phân công khảo sát ")
+    .replace(/^Yêu cầu #(\d+) \([^)]+\) đã được tiếp nhận và tự động phân công cho /i, "Đã giao cho ")
+    .replace(/Vui lòng vào hệ thống để tiếp nhận công việc\./i, "")
+    .replace(/Vui lòng vào hệ thống tiếp nhận\./i, "")
+    .replace(/Vui lòng kiểm tra lịch hẹn\./i, "")
+    .replace(/Admin có thể kiểm tra và thay đổi nếu cần\./i, "")
+    .replace(/Đội thợ sẽ sớm liên hệ và tiếp nhận thi công theo lịch hẹn\./i, "")
+    .trim();
+
+  return clean;
+}
+
+// Định dạng thời gian tương đối ngắn gọn
+function formatRelativeTime(dateString) {
+  if (!dateString) return "";
+  try {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffSec = Math.floor((now - date) / 1000);
+    if (diffSec < 60) return "Vừa xong";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours} giờ trước`;
+    const diffDays = Math.floor(diffHours / 24);
+    if (diffDays === 1) return `Hôm qua ${date.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+    if (diffDays < 7) return `${diffDays} ngày trước`;
+    return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+  } catch {
+    return "";
+  }
+}
 
 export default function NotificationPopover({
   notifications = [],
@@ -30,7 +102,6 @@ export default function NotificationPopover({
   const handleItemClick = (n) => {
     const destination = getNotificationDestination(n, user);
 
-    // Đánh dấu đọc riêng tin này nếu chưa đọc
     if (!n.isRead) {
       if (onMarkSingleRead) {
         onMarkSingleRead(n.id);
@@ -71,32 +142,33 @@ export default function NotificationPopover({
       >
         <Bell className="w-5 h-5 text-slate-700" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-84 sm:w-96 rounded-2xl shadow-xl z-50 overflow-hidden bg-white border border-slate-200 animate-zoom-in origin-top-right">
+        <div className="absolute right-0 mt-2 w-[360px] sm:w-[400px] max-w-[95vw] rounded-2xl shadow-xl z-50 overflow-hidden bg-white border border-slate-200 animate-zoom-in origin-top-right">
           {/* Header */}
-          <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/90">
+          <div className="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
             <div className="flex items-center gap-2">
-              <p className="font-bold text-xs text-slate-800 uppercase tracking-wide">
-                Thông báo
-              </p>
+              <h3 className="font-bold text-xs text-slate-800 uppercase tracking-wider">
+                Hộp thông báo
+              </h3>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full border border-blue-200">
-                  {unreadCount} chưa đọc
+                <span className="text-[10px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full">
+                  {unreadCount} mới
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2.5">
+
+            <div className="flex items-center gap-1.5">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={handleReadAllClick}
-                  className="text-xs text-blue-600 hover:text-blue-800 font-semibold transition flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] text-slate-600 hover:text-slate-900 font-semibold transition flex items-center gap-1 cursor-pointer px-2 py-1 rounded-md hover:bg-slate-200/60"
                   title="Đánh dấu tất cả là đã đọc"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
@@ -110,7 +182,7 @@ export default function NotificationPopover({
                     e.stopPropagation();
                     onDeleteAll?.();
                   }}
-                  className="text-xs text-slate-400 hover:text-rose-600 transition flex items-center gap-1 cursor-pointer"
+                  className="text-slate-400 hover:text-rose-600 transition p-1.5 rounded-md hover:bg-rose-50 cursor-pointer"
                   title="Xóa tất cả thông báo"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -119,15 +191,15 @@ export default function NotificationPopover({
             </div>
           </div>
 
-          {/* Filter Tabs (Tất cả / Chưa đọc) */}
-          <div className="flex border-b border-slate-100 bg-white text-xs px-2 pt-1">
+          {/* Filter Tabs */}
+          <div className="flex border-b border-slate-100 bg-white px-3 pt-2 pb-1.5 gap-1.5">
             <button
               type="button"
               onClick={() => setFilterTab("all")}
-              className={`py-1.5 px-3 font-semibold rounded-lg transition cursor-pointer text-xs ${
+              className={`py-1 px-3 font-semibold rounded-lg transition cursor-pointer text-xs ${
                 filterTab === "all"
-                  ? "text-blue-600 bg-blue-50/80"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "text-slate-900 bg-slate-100"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
               }`}
             >
               Tất cả ({notifications.length})
@@ -135,21 +207,21 @@ export default function NotificationPopover({
             <button
               type="button"
               onClick={() => setFilterTab("unread")}
-              className={`py-1.5 px-3 font-semibold rounded-lg transition cursor-pointer text-xs ${
+              className={`py-1 px-3 font-semibold rounded-lg transition cursor-pointer text-xs ${
                 filterTab === "unread"
-                  ? "text-blue-600 bg-blue-50/80"
-                  : "text-slate-500 hover:text-slate-800"
+                  ? "text-slate-900 bg-slate-100"
+                  : "text-slate-500 hover:text-slate-800 hover:bg-slate-50"
               }`}
             >
               Chưa đọc ({unreadCount})
             </button>
           </div>
 
-          {/* List */}
+          {/* Danh sách thông báo (Thiết kế tối giản, không icon màu) */}
           <div className="max-h-88 overflow-y-auto divide-y divide-slate-100">
             {displayedNotifications.length === 0 ? (
-              <div className="text-center py-10 text-slate-400">
-                <Bell className="w-8 h-8 mx-auto text-slate-300 mb-2 stroke-[1.5]" />
+              <div className="text-center py-12 px-4 text-slate-400 space-y-1.5">
+                <Bell className="w-7 h-7 mx-auto text-slate-300 stroke-[1.5]" />
                 <p className="text-xs font-medium">
                   {filterTab === "unread"
                     ? "Bạn đã đọc hết mọi thông báo!"
@@ -160,69 +232,65 @@ export default function NotificationPopover({
               displayedNotifications.map((n) => {
                 const destination = getNotificationDestination(n, user);
                 const titleText = n.title || n.message || "Thông báo";
-                const contentText = n.content || n.message || "";
+                const contentText = cleanNotificationContent(titleText, n.content || n.message || "");
                 const isUnread = !n.isRead;
+                const tag = getNotificationTag(n);
 
                 return (
                   <div
                     key={n.id}
                     onClick={() => handleItemClick(n)}
-                    className={`group relative p-3 flex items-start justify-between gap-3 transition cursor-pointer border-l-4 ${
+                    className={`group relative p-3 flex items-start gap-2.5 transition cursor-pointer ${
                       isUnread
-                        ? "bg-blue-50/60 hover:bg-blue-100/50 border-l-blue-600"
-                        : "bg-white hover:bg-slate-50 border-l-transparent"
+                        ? "bg-slate-50/70 hover:bg-slate-100/70"
+                        : "bg-white hover:bg-slate-50/60"
                     }`}
                   >
-                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      {/* Chấm tròn báo trạng thái */}
+                    {/* Chấm tròn báo trạng thái chưa đọc (nhỏ gọn, tinh tế) */}
+                    <div className="shrink-0 mt-1">
                       {isUnread ? (
-                        <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-blue-600" />
+                        <span className="w-2 h-2 rounded-full bg-blue-600 block shadow-xs" />
                       ) : (
-                        <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-slate-300" />
+                        <span className="w-2 h-2 rounded-full bg-transparent block" />
                       )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          {isUnread && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 bg-blue-100 text-blue-800 rounded">
-                              MỚI
-                            </span>
-                          )}
-                          <p
-                            className={`text-xs leading-snug truncate group-hover:text-blue-700 transition ${
-                              isUnread
-                                ? "font-black text-slate-900"
-                                : "font-semibold text-slate-600"
-                            }`}
-                          >
-                            {titleText}
-                          </p>
-                        </div>
-                        {contentText && contentText !== titleText && (
-                          <p
-                            className={`text-xs leading-relaxed mt-0.5 line-clamp-2 ${
-                              isUnread ? "text-slate-800 font-medium" : "text-slate-400"
-                            }`}
-                          >
-                            {contentText}
-                          </p>
-                        )}
-                        <div className="flex items-center justify-between mt-1.5 pt-0.5">
-                          <span className="text-[10px] text-slate-400">
-                            {n.createdAt
-                              ? new Date(n.createdAt).toLocaleString("vi-VN")
-                              : ""}
-                          </span>
-                          {destination && (
-                            <span className="text-[10px] font-bold text-blue-700 group-hover:underline flex items-center gap-0.5">
-                              <span>Xem chi tiết</span>
-                              <ChevronRight className="w-3 h-3" />
-                            </span>
-                          )}
-                        </div>
-                      </div>
                     </div>
 
-                    <div className="flex items-center gap-0.5 shrink-0">
+                    {/* Nội dung thông báo */}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.2 rounded tracking-wide">
+                          {tag}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-medium shrink-0">
+                          {formatRelativeTime(n.createdAt)}
+                        </span>
+                      </div>
+
+                      <h4
+                        className={`text-xs leading-snug line-clamp-1 group-hover:text-blue-700 transition ${
+                          isUnread ? "font-bold text-slate-900" : "font-medium text-slate-700"
+                        }`}
+                        title={titleText}
+                      >
+                        {titleText}
+                      </h4>
+
+                      {contentText && (
+                        <p className="text-[11px] leading-relaxed text-slate-500 line-clamp-2">
+                          {contentText}
+                        </p>
+                      )}
+
+                      {destination && (
+                        <div className="pt-0.5 flex items-center gap-0.5 text-[10px] font-semibold text-slate-600 group-hover:text-blue-700">
+                          <span>Chi tiết</span>
+                          <ChevronRight className="w-3 h-3" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Nút thao tác nhanh (Hiện khi hover) */}
+                    <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition">
                       {isUnread && (
                         <button
                           type="button"
@@ -234,7 +302,7 @@ export default function NotificationPopover({
                               onMarkRead(n.id);
                             }
                           }}
-                          className="text-blue-500 hover:text-blue-700 transition p-1 rounded-lg hover:bg-blue-100/80 cursor-pointer"
+                          className="text-slate-500 hover:text-slate-900 p-1 rounded hover:bg-slate-200 transition cursor-pointer"
                           title="Đánh dấu đã đọc"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -246,7 +314,7 @@ export default function NotificationPopover({
                           e.stopPropagation();
                           onDeleteOne?.(n.id);
                         }}
-                        className="text-slate-300 hover:text-rose-500 transition p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                        className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 transition cursor-pointer"
                         title="Xóa thông báo này"
                       >
                         <X className="w-3.5 h-3.5" />

@@ -15,6 +15,7 @@ import com.example.paintingservice.repository.BookingServiceItemRepository;
 import com.example.paintingservice.repository.ServiceEntityRepository;
 import com.example.paintingservice.repository.SalaryHistoryRepository;
 import com.example.paintingservice.repository.DailyReportRepository;
+import com.example.paintingservice.repository.StaffProfileRepository;
 import com.example.paintingservice.service.BaseServiceImpl;
 import com.example.paintingservice.service.BookingService;
 import com.example.paintingservice.service.BookingDispatchService;
@@ -54,6 +55,7 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
     private final CloudinaryService cloudinaryService;
     private final BookingServiceItemRepository bookingServiceItemRepository;
     private final ServiceEntityRepository serviceEntityRepository;
+    private final StaffProfileRepository staffProfileRepository;
 
     public BookingServiceImpl(
             BookingRepository bookingRepository,
@@ -66,7 +68,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             ContractGenerationService contractGenerationService,
             CloudinaryService cloudinaryService,
             BookingServiceItemRepository bookingServiceItemRepository,
-            ServiceEntityRepository serviceEntityRepository) {
+            ServiceEntityRepository serviceEntityRepository,
+            StaffProfileRepository staffProfileRepository) {
         super(bookingRepository);
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
@@ -79,6 +82,7 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         this.cloudinaryService = cloudinaryService;
         this.bookingServiceItemRepository = bookingServiceItemRepository;
         this.serviceEntityRepository = serviceEntityRepository;
+        this.staffProfileRepository = staffProfileRepository;
     }
 
     @Override
@@ -130,14 +134,17 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 User prefTech = dto.getPreferredTechnicianId() != null
                         ? userRepository.findById(dto.getPreferredTechnicianId()).orElse(null)
                         : null;
+                boolean isFirstItem = true;
                 for (ServiceEntity se : services) {
+                    User itemTech = (isFirstItem && prefTech != null) ? prefTech : null;
                     BookingServiceItem item = BookingServiceItem.builder()
                             .booking(entity)
                             .service(se)
-                            .technician(prefTech)
+                            .technician(itemTech)
                             .price(se.getBasePrice() != null ? se.getBasePrice() : BigDecimal.ZERO)
                             .build();
                     items.add(item);
+                    isFirstItem = false;
                 }
             }
         }
@@ -162,8 +169,19 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         if (autoSupervisor != null) {
             entity.setSurveyor(autoSupervisor);
             entity.setStatus(BookingStatus.SURVEY_ASSIGNED);
-        } else if (entity.getStatus() == null) {
-            entity.setStatus(BookingStatus.PENDING);
+        } else {
+            if (entity.getSurveyor() != null) {
+                User s = userRepository.findById(entity.getSurveyor().getId()).orElse(null);
+                boolean validSup = s != null && s.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(s.getRole().getName());
+                if (!validSup) {
+                    entity.setSurveyor(null);
+                }
+            }
+            if (entity.getSurveyor() != null) {
+                entity.setStatus(BookingStatus.SURVEY_ASSIGNED);
+            } else if (entity.getStatus() == null) {
+                entity.setStatus(BookingStatus.PENDING);
+            }
         }
 
         Booking saved = bookingRepository.save(entity);
@@ -347,6 +365,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         User supervisor = userRepository.findById(supervisorUserId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy giám sát viên #" + supervisorUserId));
+
+        // Kiểm tra chặt chẽ: Phải là Giám sát viên (ROLE_SUPERVISOR)
+        boolean isSupervisor = supervisor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(supervisor.getRole().getName());
+        if (!isSupervisor) {
+            throw new RuntimeException("Nhân viên @" + supervisor.getUsername() + " không phải là Giám sát viên (ROLE_SUPERVISOR), không thể phân công khảo sát!");
+        }
 
         User previousSupervisor = booking.getSurveyor();
 
@@ -656,6 +680,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         User technician = userRepository.findById(technicianId)
                 .orElseThrow(() -> new RuntimeException("Kỹ thuật viên không tồn tại #" + technicianId));
+
+        // Kiểm tra chặt chẽ: Không được gán Giám sát viên vào vai trò Thợ kỹ thuật thi công
+        boolean isSupervisor = technician.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName());
+        if (isSupervisor) {
+            throw new RuntimeException("Nhân sự @" + technician.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
+        }
 
         booking.setTechnician(technician);
         booking.setStatus(BookingStatus.ASSIGNED);

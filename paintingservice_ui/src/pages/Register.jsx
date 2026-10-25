@@ -29,7 +29,7 @@ function Register({ showToast }) {
     e.preventDefault();
 
     if (!username.trim() || !email.trim() || !password.trim()) {
-      showToast?.("Vui lòng điền đầy đủ các thông tin bắt buộc!", "warning");
+      showToast?.("Vui lòng điền đầy đủ họ và tên, email và mật khẩu!", "warning");
       return;
     }
 
@@ -68,7 +68,7 @@ function Register({ showToast }) {
       const msg =
         error.response?.data?.message ||
         error.response?.data ||
-        "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã được sử dụng.";
+        "Đăng ký thất bại! Email có thể đã được sử dụng.";
       showToast?.(msg, "error");
     } finally {
       setLoading(false);
@@ -181,10 +181,10 @@ function Register({ showToast }) {
 
             {/* Form */}
             <form onSubmit={handleRegister} className="mt-8 space-y-4">
-              {/* Username Input */}
+              {/* Full Name (Họ và tên) Input */}
               <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Tên đăng nhập
+                  Họ và tên
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -194,7 +194,7 @@ function Register({ showToast }) {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Nhập tên đăng nhập..."
+                    placeholder="Nhập họ và tên của bạn..."
                     disabled={loading}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#1E3A8A]/20 focus:border-[#1E3A8A] transition disabled:bg-slate-50"
                   />
@@ -278,8 +278,8 @@ function Register({ showToast }) {
                 type="submit"
                 disabled={loading}
                 className={`w-full mt-2 py-3.5 px-4 rounded-xl text-xs font-bold text-white transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${loading
-                    ? "bg-slate-400 cursor-not-allowed"
-                    : "bg-amber-500 hover:bg-amber-600 active:bg-amber-700 shadow-amber-500/20 active:scale-[0.99]"
+                  ? "bg-slate-400 cursor-not-allowed"
+                  : "bg-amber-500 hover:bg-amber-600 active:bg-amber-700 shadow-amber-500/20 active:scale-[0.99]"
                   }`}
               >
                 {loading ? (

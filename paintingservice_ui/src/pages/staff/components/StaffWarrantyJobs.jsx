@@ -601,7 +601,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active
                   ? isSurveyor
                     ? "bg-blue-600 text-white shadow-xs font-bold"
-                    : "bg-emerald-600 text-white shadow-xs font-bold"
+                    : "bg-amber-600 text-white shadow-xs font-bold"
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   }`}
               >
@@ -757,14 +757,14 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
               <div
                 key={claim.id}
                 onClick={() => openClaimDetail(claim)}
-                className={`bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs transition flex flex-col justify-between space-y-3.5 group cursor-pointer ${isSurveyor ? "hover:border-blue-400 hover:shadow-md" : "hover:border-emerald-400 hover:shadow-md"
+                className={`bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs transition flex flex-col justify-between space-y-3.5 group cursor-pointer ${isSurveyor ? "hover:border-blue-400 hover:shadow-md" : "hover:border-amber-400 hover:shadow-md"
                   }`}
               >
                 <div>
                   {/* Header: #ID & Status */}
                   <div className="flex justify-between items-start gap-2 mb-2.5">
                     <div className="flex items-center gap-2 flex-wrap min-w-0">
-                      <span className={`font-mono font-bold text-xs ${isSurveyor ? "bg-blue-600 text-white" : "bg-emerald-600 text-white"} px-2.5 py-0.5 rounded-lg`}>
+                      <span className={`font-mono font-bold text-xs ${isSurveyor ? "bg-blue-600 text-white" : "bg-amber-600 text-white"} px-2.5 py-0.5 rounded-lg`}>
                         Phiếu #{claim.id}
                       </span>
                       <span className="text-[11px] font-bold text-slate-900 bg-slate-50 px-2 py-0.5 rounded-lg border border-slate-200">
@@ -874,7 +874,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                             <button
                               type="button"
                               onClick={() => handleStartRepair(claim)}
-                              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                              className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                             >
                               <Play className="w-3.5 h-3.5 fill-current" />
                               <span>Bắt đầu làm</span>
@@ -886,7 +886,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                           <button
                             type="button"
                             onClick={() => setWorkerCompleteClaim(claim)}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                            className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Báo xong</span>
@@ -1067,7 +1067,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                                 <button
                                   type="button"
                                   onClick={() => handleStartRepair(claim)}
-                                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs cursor-pointer text-xs flex items-center gap-1"
+                                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-xs cursor-pointer text-xs flex items-center gap-1"
                                 >
                                   <Play className="w-3.5 h-3.5 fill-current" />
                                   <span>Bắt đầu làm</span>
@@ -1078,7 +1078,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                                 <button
                                   type="button"
                                   onClick={() => setWorkerCompleteClaim(claim)}
-                                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition shadow-xs cursor-pointer text-xs flex items-center gap-1"
+                                  className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs cursor-pointer text-xs flex items-center gap-1"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5" />
                                   <span>Báo xong</span>
@@ -1167,12 +1167,12 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50 gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`w-10 h-10 rounded-xl ${isSurveyor ? "bg-blue-600 border-blue-600" : "bg-emerald-600 border-emerald-600"} text-white flex items-center justify-center font-bold text-sm shrink-0 border shadow-xs`}>
+                <div className={`w-10 h-10 rounded-xl ${isSurveyor ? "bg-blue-600 border-blue-600" : "bg-amber-600 border-amber-600"} text-white flex items-center justify-center font-bold text-sm shrink-0 border shadow-xs`}>
                   <ShieldAlert className="w-5 h-5 text-white" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`font-mono font-bold text-xs ${isSurveyor ? "bg-blue-600 text-white" : "bg-emerald-600 text-white"} px-2.5 py-0.5 rounded-lg`}>
+                    <span className={`font-mono font-bold text-xs ${isSurveyor ? "bg-blue-600 text-white" : "bg-amber-600 text-white"} px-2.5 py-0.5 rounded-lg`}>
                       Phiếu #{selectedClaim.id}
                     </span>
                     <span className="text-xs font-bold text-slate-900">
@@ -1508,7 +1508,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                         <button
                           type="button"
                           onClick={() => handleStartRepair(selectedClaim)}
-                          className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition text-xs flex items-center gap-1.5 cursor-pointer"
+                          className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shadow-xs transition text-xs flex items-center gap-1.5 cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5 fill-current" />
                           <span>Bắt đầu thi công</span>
@@ -1520,7 +1520,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                       <button
                         type="button"
                         onClick={() => setWorkerCompleteClaim(selectedClaim)}
-                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs transition text-xs flex items-center gap-1.5 cursor-pointer"
+                        className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs transition text-xs flex items-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Báo Hoàn Thành Thi Công</span>
@@ -1892,7 +1892,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                 type="button"
                 disabled={submittingWorkerComplete}
                 onClick={handleConfirmWorkerComplete}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{submittingWorkerComplete ? "Đang lưu..." : "Xác Nhận Báo Hoàn Thành"}</span>

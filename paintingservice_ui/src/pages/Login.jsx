@@ -87,10 +87,10 @@ function Login({ onLogin, showToast }) {
   };
 
   const demoAccounts = [
-    { role: "Quản trị viên (Admin)", identifier: "admin@suachua247.com", pass: "123456" },
-    { role: "Giám sát viên (Survey)", identifier: "survey1", pass: "123456" },
-    { role: "Kỹ thuật thi công (Technician)", identifier: "technician1", pass: "123456" },
-    { role: "Khách hàng (Customer)", identifier: "customer1", pass: "123456" },
+    { role: "Quản trị viên (Admin)", email: "admin@gmail.com", username: "admin", pass: "123456" },
+    { role: "Giám sát viên (Survey)", email: "suvey@gmail.com", username: "suvey", pass: "123456" },
+    { role: "Kỹ thuật thi công (Technician)", email: "staff@gmail.com", username: "staff1", pass: "123456" },
+    { role: "Khách hàng (Customer)", email: "testcancel@example.com", username: "testcancel", pass: "123456" },
   ];
 
   return (
@@ -293,14 +293,17 @@ function Login({ onLogin, showToast }) {
                     <button
                       key={acc.role}
                       type="button"
-                      onClick={() => handleQuickFill(acc.identifier, acc.pass)}
+                      onClick={() => handleQuickFill(acc.email, acc.pass)}
                       className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100 hover:border-slate-300 text-left transition cursor-pointer"
                     >
                       <span className="block text-[11px] font-bold text-slate-800 truncate">
                         {acc.role}
                       </span>
-                      <span className="block text-[10px] text-slate-500 font-mono mt-0.5">
-                        {acc.identifier} / {acc.pass}
+                      <span className="block text-[10px] text-blue-600 font-mono mt-0.5 truncate">
+                        ✉️ {acc.email}
+                      </span>
+                      <span className="block text-[9px] text-slate-400 font-mono">
+                        Mật khẩu: {acc.pass}
                       </span>
                     </button>
                   ))}

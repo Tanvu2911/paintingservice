@@ -211,6 +211,11 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
         WarrantyClaim claim = getClaimOrThrow(claimId);
         User surveyor = resolveStaffUser(surveyorId);
 
+        boolean isSupervisor = surveyor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName());
+        if (!isSupervisor) {
+            throw new RuntimeException("Nhân sự @" + surveyor.getUsername() + " không phải là Giám sát viên (ROLE_SUPERVISOR), không thể phân công khảo sát bảo hành!");
+        }
+
         claim.setSurveyor(surveyor);
         claim.setStatus(WarrantyStatus.SURVEY_ASSIGNED);
         if (adminNote != null && !adminNote.isBlank()) {
@@ -385,6 +390,11 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
     public WarrantyClaimDto assignTechnician(Long claimId, Long technicianId, String adminNote, BigDecimal workerSalary) {
         WarrantyClaim claim = getClaimOrThrow(claimId);
         User technician = resolveStaffUser(technicianId);
+
+        boolean isSupervisor = technician.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName());
+        if (isSupervisor) {
+            throw new RuntimeException("Nhân sự @" + technician.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật khắc phục bảo hành!");
+        }
 
         claim.setTechnician(technician);
         claim.setStatus(WarrantyStatus.ACCEPTED);

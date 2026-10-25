@@ -6,7 +6,6 @@ import com.example.paintingservice.entity.Booking;
 import com.example.paintingservice.entity.Role;
 import com.example.paintingservice.entity.StaffProfile;
 import com.example.paintingservice.entity.User;
-import com.example.paintingservice.enums.StaffType;
 import com.example.paintingservice.enums.UserStatus;
 import com.example.paintingservice.mapper.StaffProfileMapper;
 import com.example.paintingservice.repository.BookingRepository;
@@ -40,9 +39,15 @@ public class StaffProfileService {
         return repository.findById(id);
     }
 
-    public List<StaffProfile> findByStaffType(String staffType) {
-        StaffType type = StaffType.valueOf(staffType.toUpperCase());
-        return repository.findByStaffTypeAndAvailableTrue(type);
+    public List<StaffProfile> findByRole(String roleName) {
+        if (roleName == null || roleName.isBlank()) {
+            return repository.findAll();
+        }
+        String clean = roleName.trim().toUpperCase();
+        String targetRole = (clean.contains("SUPERVISOR") || clean.contains("SURVEY"))
+                ? "ROLE_SUPERVISOR"
+                : "ROLE_TECHNICIAN";
+        return repository.findByUser_Role_NameAndAvailableTrue(targetRole);
     }
 
     public Optional<StaffProfile> findByUserId(Long userId) {
@@ -102,7 +107,6 @@ public class StaffProfileService {
                 .orElseGet(() -> {
                     StaffProfile p = new StaffProfile();
                     p.setUser(currentUser);
-                    p.setStaffType(StaffType.WORKER);
                     p.setRating(5.0);
                     p.setAvailable(true);
                     return p;
@@ -146,8 +150,12 @@ public class StaffProfileService {
         user.setAvatar(dto.getAvatar());
         user.setStatus(UserStatus.ACTIVE);
 
-        Role staffRole = roleRepository.findByName("ROLE_STAFF")
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy quyền ROLE_STAFF"));
+        String targetRoleName = "ROLE_SUPERVISOR".equalsIgnoreCase(dto.getRole())
+                ? "ROLE_SUPERVISOR"
+                : "ROLE_TECHNICIAN";
+        Role staffRole = roleRepository.findByName(targetRoleName)
+                .or(() -> roleRepository.findByName("ROLE_STAFF"))
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy quyền " + targetRoleName));
         user.setRole(staffRole);
         User savedUser = userRepository.save(user);
 
@@ -157,7 +165,6 @@ public class StaffProfileService {
         profile.setExperienceYears(dto.getExperienceYears() != null ? dto.getExperienceYears() : 0);
         profile.setRating(5.0);
         profile.setAvailable(dto.getAvailable() != null ? dto.getAvailable() : true);
-        profile.setStaffType(dto.getStaffType());
         profile.setServiceArea(dto.getServiceArea());
         profile.setBankName(dto.getBankName());
         profile.setBankAccountNumber(dto.getBankAccountNumber());
@@ -166,6 +173,7 @@ public class StaffProfileService {
 
         dto.setId(savedProfile.getId());
         dto.setUserId(savedUser.getId());
+        dto.setRole(targetRoleName);
         dto.setPassword(null);
 
         return dto;
@@ -189,6 +197,15 @@ public class StaffProfileService {
             if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
                 user.setPassword(passwordEncoder.encode(dto.getPassword()));
             }
+            if (dto.getRole() != null) {
+                String targetRoleName = "ROLE_SUPERVISOR".equalsIgnoreCase(dto.getRole())
+                        ? "ROLE_SUPERVISOR"
+                        : "ROLE_TECHNICIAN";
+                roleRepository.findByName(targetRoleName).ifPresent(r -> {
+                    user.setRole(r);
+                    userRepository.save(user);
+                });
+            }
             userRepository.save(user);
         }
 
@@ -198,8 +215,6 @@ public class StaffProfileService {
             profile.setExperienceYears(dto.getExperienceYears());
         if (dto.getAvailable() != null)
             profile.setAvailable(dto.getAvailable());
-        if (dto.getStaffType() != null)
-            profile.setStaffType(dto.getStaffType());
         if (dto.getServiceArea() != null)
             profile.setServiceArea(dto.getServiceArea());
         if (dto.getBankName() != null)
@@ -284,6 +299,10 @@ public class StaffProfileService {
         for (Booking b : bookings) {
             User surveyor = b.getSurveyor();
             if (surveyor != null && (surveyor.getStatus() == null || surveyor.getStatus() == UserStatus.ACTIVE)) {
+                boolean isSupervisor = surveyor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName());
+                if (!isSupervisor) {
+                    continue; // Bỏ qua nếu không phải giám sát viên
+                }
                 supervisorBookings.computeIfAbsent(surveyor.getId(), k -> new ArrayList<>()).add(b);
                 supervisorMap.putIfAbsent(surveyor.getId(), surveyor);
             }
@@ -312,7 +331,7 @@ public class StaffProfileService {
                     .fullName(supUser.getUsername())
                     .phoneNumber(supUser.getPhoneNumber())
                     .avatar(supUser.getAvatar())
-                    .staffType("SUPERVISOR")
+                    .role("ROLE_SUPERVISOR")
                     .specialty(profileOpt.map(StaffProfile::getSpecialty).orElse("Giám sát thi công"))
                     .serviceArea(profileOpt.map(StaffProfile::getServiceArea).orElse(null))
                     .experienceYears(profileOpt.map(StaffProfile::getExperienceYears).orElse(3))
@@ -352,6 +371,10 @@ public class StaffProfileService {
         for (Booking b : bookings) {
             User tech = b.getTechnician();
             if (tech != null && (tech.getStatus() == null || tech.getStatus() == UserStatus.ACTIVE)) {
+                boolean isTechnician = tech.getRole() != null && "ROLE_TECHNICIAN".equalsIgnoreCase(tech.getRole().getName());
+                if (!isTechnician) {
+                    continue; // Bỏ qua nếu không phải thợ kỹ thuật
+                }
                 techBookings.computeIfAbsent(tech.getId(), k -> new ArrayList<>()).add(b);
                 techMap.putIfAbsent(tech.getId(), tech);
             }
@@ -380,7 +403,7 @@ public class StaffProfileService {
                     .fullName(techUser.getUsername())
                     .phoneNumber(techUser.getPhoneNumber())
                     .avatar(techUser.getAvatar())
-                    .staffType("WORKER")
+                    .role("ROLE_TECHNICIAN")
                     .specialty(profileOpt.map(StaffProfile::getSpecialty).orElse("Thợ sơn chuyên nghiệp"))
                     .serviceArea(profileOpt.map(StaffProfile::getServiceArea).orElse(null))
                     .experienceYears(profileOpt.map(StaffProfile::getExperienceYears).orElse(3))

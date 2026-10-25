@@ -1,25 +1,3 @@
-export function getStaffType(user) {
-  let raw =
-    user?.staffType ||
-    user?.staffProfile?.staffType ||
-    user?.user?.staffType ||
-    user?.user?.staffProfile?.staffType;
-
-  if (!raw) {
-    try {
-      const saved = localStorage.getItem("user");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        raw =
-          parsed?.staffType ||
-          parsed?.staffProfile?.staffType ||
-          parsed?.user?.staffType;
-      }
-    } catch (e) {}
-  }
-  return (typeof raw === "object" ? raw?.name : raw)?.toUpperCase();
-}
-
 export function getRoleName(user) {
   let raw = user?.role || user?.roleName;
   if (!raw && user?.roleId) {
@@ -53,23 +31,32 @@ export function isAdmin(user) {
 
 export function isStaff(user) {
   const role = getRoleName(user);
-  if (role === "ROLE_STAFF" || role === "STAFF" || role === "NHANVIEN") return true;
+  if (
+    role === "ROLE_STAFF" ||
+    role === "STAFF" ||
+    role === "NHANVIEN" ||
+    role === "ROLE_SUPERVISOR" ||
+    role === "SUPERVISOR" ||
+    role === "ROLE_TECHNICIAN" ||
+    role === "TECHNICIAN"
+  )
+    return true;
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/staff")) return true;
   return false;
 }
 
 export function isSurveyStaff(user) {
+  const role = getRoleName(user);
+  if (role === "ROLE_SUPERVISOR" || role === "SUPERVISOR") return true;
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/staff/survey")) return true;
-  if (!isStaff(user)) return false;
-  const staffType = getStaffType(user);
-  return staffType !== "WORKER" && staffType !== "TECHNICIAN";
+  return false;
 }
 
 export function isTechnicianStaff(user) {
+  const role = getRoleName(user);
+  if (role === "ROLE_TECHNICIAN" || role === "TECHNICIAN") return true;
   if (typeof window !== "undefined" && window.location.pathname.startsWith("/staff/technician")) return true;
-  if (!isStaff(user)) return false;
-  const staffType = getStaffType(user);
-  return staffType === "WORKER" || staffType === "TECHNICIAN";
+  return false;
 }
 
 export function isCustomer(user) {

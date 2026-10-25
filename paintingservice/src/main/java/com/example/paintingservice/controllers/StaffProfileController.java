@@ -29,6 +29,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Controller quản lý Hồ sơ Nhân sự & Đội thợ kỹ thuật (Staff Profiles)
+ * - Quản lý danh sách thợ thi công và giám sát công trình (kỹ năng, kinh nghiệm, xếp hạng sao, trạng thái rảnh/bận)
+ * - Tra cứu giám sát viên từng làm việc với khách hàng
+ * - Đổi trạng thái nhận việc (AVAILABLE, BUSY, ON_LEAVE) của nhân sự
+ */
 @RestController
 @RequestMapping("/api/staff")
 @RequiredArgsConstructor
@@ -41,10 +47,10 @@ public class StaffProfileController {
 
     // 1. READ: Lấy danh sách tất cả Staff (Công khai / Khách hàng xem)
     @GetMapping
-    public List<StaffProfileDto> getAllStaff(@RequestParam(required = false) String staffType) {
+    public List<StaffProfileDto> getAllStaff(@RequestParam(required = false) String role) {
         List<StaffProfile> staffs;
-        if (staffType != null && !staffType.isBlank()) {
-            staffs = staffProfileService.findByStaffType(staffType);
+        if (role != null && !role.isBlank()) {
+            staffs = staffProfileService.findByRole(role);
         } else {
             staffs = staffProfileService.findAll();
         }
@@ -101,14 +107,14 @@ public class StaffProfileController {
 
     // 2.1 READ: Lấy thông tin StaffProfile của chính mình
     @GetMapping("/me")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<StaffProfileDto> getMyStaffProfile(Authentication authentication) {
         return ResponseEntity.ok(staffProfileService.getMyProfile(authentication.getName()));
     }
 
     // 2.2 UPDATE: Nhân viên tự cập nhật thông tin cá nhân
     @PutMapping("/me")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<StaffProfileDto> updateMyStaffProfile(@RequestBody StaffProfileDto dto,
             Authentication authentication) {
         return ResponseEntity.ok(staffProfileService.updateMyProfile(authentication.getName(), dto));
@@ -116,7 +122,7 @@ public class StaffProfileController {
 
     // 2.3 UPLOAD AVATAR: Nhân viên tự tải avatar lên
     @PostMapping("/me/avatar")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> uploadMyAvatar(@RequestParam("file") org.springframework.web.multipart.MultipartFile file,
             Authentication authentication) {
         String avatarUrl = staffProfileService.uploadMyAvatar(authentication.getName(), file);
@@ -158,7 +164,7 @@ public class StaffProfileController {
     // ==================== SURVEY APIs ====================
 
     @GetMapping("/survey/dashboard-stats")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> getSurveyDashboardStats(Authentication authentication) {
         User currentUser = getCurrentUser(authentication);
         boolean isAdmin = currentUser.getRole() != null &&
@@ -193,7 +199,7 @@ public class StaffProfileController {
     }
 
     @GetMapping("/survey/jobs")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> getMySurveyJobs(Authentication authentication) {
         User currentUser = getCurrentUser(authentication);
         boolean isAdmin = currentUser.getRole() != null &&
@@ -212,7 +218,7 @@ public class StaffProfileController {
     }
 
     @PutMapping("/survey/jobs/{id}/accept")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> acceptSurveyJob(@PathVariable Long id, Authentication authentication) {
         User currentUser = getCurrentUser(authentication);
         Booking booking = bookingService.findById(id)
@@ -266,7 +272,7 @@ public class StaffProfileController {
     }
 
     @PostMapping("/survey/jobs/{id}/report")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> submitSurveyReport(@PathVariable Long id, @RequestBody Map<String, Object> body,
             Authentication authentication) {
         User currentUser = getCurrentUser(authentication);
@@ -303,7 +309,7 @@ public class StaffProfileController {
     }
 
     @PostMapping("/survey/jobs/{id}/daily-report")
-    @PreAuthorize("hasAnyRole('STAFF', 'TECHNICIAN', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('STAFF', 'SUPERVISOR', 'TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> submitDailyReport(@PathVariable Long id, @RequestBody Map<String, String> body,
             Authentication authentication) {
         User currentUser = getCurrentUser(authentication);

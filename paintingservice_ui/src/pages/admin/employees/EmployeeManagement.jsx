@@ -27,7 +27,7 @@ export default function EmployeeManagement() {
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState("");
-  const [staffTypeFilter, setStaffTypeFilter] = useState("ALL");
+  const [roleFilter, setRoleFilter] = useState("ALL");
 
   // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
@@ -42,7 +42,7 @@ export default function EmployeeManagement() {
     specialty: "",
     experienceYears: "",
     available: true,
-    staffType: "WORKER",
+    role: "ROLE_TECHNICIAN",
     serviceArea: "",
     bankName: "",
     bankAccountNumber: "",
@@ -81,7 +81,11 @@ export default function EmployeeManagement() {
   const filteredEmployees = useMemo(() => {
     return employees.filter((emp) => {
       const matchType =
-        staffTypeFilter === "ALL" ? true : emp.staffType === staffTypeFilter;
+        roleFilter === "ALL"
+          ? true
+          : roleFilter === "ROLE_SUPERVISOR"
+            ? emp.role === "ROLE_SUPERVISOR" || emp.role === "SUPERVISOR"
+            : emp.role === "ROLE_TECHNICIAN" || emp.role === "TECHNICIAN" || emp.role === "ROLE_WORKER" || emp.role === "WORKER";
       const term = searchTerm.trim().toLowerCase();
       const matchSearch =
         !term ||
@@ -93,12 +97,12 @@ export default function EmployeeManagement() {
 
       return matchType && matchSearch;
     });
-  }, [employees, staffTypeFilter, searchTerm]);
+  }, [employees, roleFilter, searchTerm]);
 
   // Reset page when filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, staffTypeFilter]);
+  }, [searchTerm, roleFilter]);
 
   // Paginated slice
   const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage) || 1;
@@ -120,7 +124,7 @@ export default function EmployeeManagement() {
       specialty: "",
       experienceYears: "",
       available: true,
-      staffType: "WORKER",
+      role: "ROLE_TECHNICIAN",
       serviceArea: "",
       bankName: "",
       bankAccountNumber: "",
@@ -143,7 +147,7 @@ export default function EmployeeManagement() {
       specialty: staff.specialty || "",
       experienceYears: staff.experienceYears || "",
       available: staff.available ?? true,
-      staffType: staff.staffType || "WORKER",
+      role: staff.role || "ROLE_TECHNICIAN",
       serviceArea: staff.serviceArea || "",
       bankName: staff.bankName || "",
       bankAccountNumber: staff.bankAccountNumber || "",
@@ -218,7 +222,7 @@ export default function EmployeeManagement() {
         specialty: formData.specialty,
         experienceYears: Number(formData.experienceYears) || 0,
         available: formData.available,
-        staffType: formData.staffType,
+        role: formData.role || "ROLE_TECHNICIAN",
         serviceArea: formData.serviceArea,
         bankName: formData.bankName,
         bankAccountNumber: formData.bankAccountNumber,
@@ -315,21 +319,21 @@ export default function EmployeeManagement() {
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold shrink-0">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span>Loại nhân sự:</span>
+            <span>Vai trò:</span>
           </div>
           <select
-            value={staffTypeFilter}
-            onChange={(e) => setStaffTypeFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition w-full sm:w-auto"
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition w-full sm:w-auto"
           >
             <option value="ALL">Tất cả nhân sự</option>
-            <option value="SUPERVISOR">Giám sát khảo sát</option>
-            <option value="WORKER">Thợ thi công</option>
+            <option value="ROLE_SUPERVISOR">Giám sát khảo sát</option>
+            <option value="ROLE_TECHNICIAN">Thợ thi công</option>
           </select>
 
           <button
             onClick={openCreate}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-xs text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-xs text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Thêm nhân viên</span>
@@ -376,7 +380,7 @@ export default function EmployeeManagement() {
                             />
                           ) : (
                             <div
-                              className={`w-9 h-9 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 shadow-inner ${emp.staffType === "SUPERVISOR"
+                              className={`w-9 h-9 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 shadow-inner ${emp.role === "ROLE_SUPERVISOR" || emp.role === "SUPERVISOR"
                                   ? "bg-blue-100 text-blue-700 border border-blue-200"
                                   : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                                 }`}
@@ -386,16 +390,16 @@ export default function EmployeeManagement() {
                           )}
                           <div>
                             <div className="font-bold text-slate-900 group-hover:text-blue-700 transition">
-                              @{emp.username}
+                              {emp.username || emp.fullName || "Nhân viên"}
                             </div>
                             <div className="mt-0.5">
                               <span
-                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${emp.staffType === "SUPERVISOR"
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${emp.role === "ROLE_SUPERVISOR" || emp.role === "SUPERVISOR"
                                     ? "bg-blue-50 text-blue-700 border border-blue-200"
                                     : "bg-emerald-50 text-emerald-800 border border-emerald-200"
                                   }`}
                               >
-                                {emp.staffType === "SUPERVISOR" ? "Giám sát viên" : "Đội thợ thi công"}
+                                {emp.role === "ROLE_SUPERVISOR" || emp.role === "SUPERVISOR" ? "Giám sát viên" : "Đội thợ thi công"}
                               </span>
                             </div>
                           </div>
@@ -435,8 +439,8 @@ export default function EmployeeManagement() {
                       <td className="py-4 px-5">
                         <span
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${emp.available
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-rose-50 text-rose-700 border border-rose-200"
                             }`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${emp.available ? "bg-emerald-500" : "bg-rose-500"}`} />
@@ -509,7 +513,7 @@ export default function EmployeeManagement() {
               />
             ) : (
               <div
-                className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl shrink-0 shadow-inner ${formData.staffType === "SUPERVISOR"
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl shrink-0 shadow-inner ${formData.role === "ROLE_SUPERVISOR" || formData.role === "SUPERVISOR"
                     ? "bg-blue-100 text-blue-700 border border-blue-200"
                     : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                   }`}
@@ -556,15 +560,15 @@ export default function EmployeeManagement() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
-                Tên đăng nhập <span className="text-rose-500">*</span>
+                Họ và tên <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
-                disabled={!!editingStaff}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 disabled:bg-slate-100"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                placeholder="VD: Nguyễn Văn B"
               />
             </div>
 
@@ -620,14 +624,14 @@ export default function EmployeeManagement() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Loại nhân sự</label>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Vai trò nhân sự</label>
               <select
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-                value={formData.staffType}
-                onChange={(e) => setFormData({ ...formData, staffType: e.target.value })}
+                value={formData.role}
+                onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               >
-                <option value="WORKER">Thợ thi công (1 đơn)</option>
-                <option value="SUPERVISOR">Giám sát khảo sát (3 đơn)</option>
+                <option value="ROLE_TECHNICIAN">Thợ thi công (ROLE_TECHNICIAN)</option>
+                <option value="ROLE_SUPERVISOR">Giám sát khảo sát (ROLE_SUPERVISOR)</option>
               </select>
             </div>
 
@@ -676,8 +680,8 @@ export default function EmployeeManagement() {
                       type="button"
                       onClick={() => toggleSkillInForm(skillName)}
                       className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition flex items-center justify-between border cursor-pointer ${selected
-                          ? "bg-emerald-600 text-white border-emerald-600"
-                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                         }`}
                     >
                       <span className="truncate">{skillName}</span>
@@ -703,7 +707,7 @@ export default function EmployeeManagement() {
                     type="button"
                     onClick={() => toggleDistrictInForm(d.name)}
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition flex items-center justify-between border cursor-pointer ${selected
-                      ? "bg-emerald-600 text-white border-emerald-600"
+                      ? "bg-blue-600 text-white border-blue-600"
                       : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
                       }`}
                   >
@@ -716,8 +720,8 @@ export default function EmployeeManagement() {
           </div>
 
           {/* Thông tin tài khoản ngân hàng */}
-          <div className="bg-emerald-50/80 border border-emerald-200 text-slate-900 p-4 rounded-2xl space-y-3">
-            <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+          <div className="bg-blue-50/80 border border-blue-200 text-slate-900 p-4 rounded-2xl space-y-3">
+            <div className="text-xs font-bold text-blue-800 uppercase tracking-wider">
               💳 Thông tin tài khoản ngân hàng (Admin chuyển thù lao)
             </div>
 
@@ -775,7 +779,7 @@ export default function EmployeeManagement() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition text-xs shadow-md shadow-emerald-600/20 cursor-pointer"
+              className="flex-1 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition text-xs shadow-md shadow-blue-600/20 cursor-pointer"
             >
               {editingStaff ? "Lưu cập nhật" : "Tạo nhân viên"}
             </button>
@@ -802,9 +806,9 @@ export default function EmployeeManagement() {
                 />
               ) : (
                 <div
-                  className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-md shrink-0 ${selectedStaffForDetail.staffType === "SUPERVISOR"
+                  className={`w-16 h-16 rounded-2xl flex items-center justify-center font-black text-2xl shadow-md shrink-0 ${selectedStaffForDetail.role === "ROLE_SUPERVISOR" || selectedStaffForDetail.role === "SUPERVISOR"
                       ? "bg-blue-600 text-white"
-                      : "bg-emerald-600 text-white"
+                      : "bg-amber-600 text-white"
                     }`}
                 >
                   {(selectedStaffForDetail.username || "S").charAt(0).toUpperCase()}
@@ -814,22 +818,22 @@ export default function EmployeeManagement() {
               <div className="flex-1 text-center sm:text-left space-y-1">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <h3 className="text-lg font-black text-slate-900">
-                    @{selectedStaffForDetail.username}
+                    {selectedStaffForDetail.username || selectedStaffForDetail.fullName || "Nhân viên"}
                   </h3>
                   <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${selectedStaffForDetail.staffType === "SUPERVISOR"
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${selectedStaffForDetail.role === "ROLE_SUPERVISOR" || selectedStaffForDetail.role === "SUPERVISOR"
                         ? "bg-blue-100 text-blue-800 border border-blue-200"
                         : "bg-emerald-100 text-emerald-800 border border-emerald-200"
                       }`}
                   >
-                    {selectedStaffForDetail.staffType === "SUPERVISOR"
+                    {selectedStaffForDetail.role === "ROLE_SUPERVISOR" || selectedStaffForDetail.role === "SUPERVISOR"
                       ? "Giám sát viên (Khảo sát)"
                       : "Đội thợ sơn (Thi công)"}
                   </span>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${selectedStaffForDetail.available
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : "bg-rose-50 text-rose-700 border border-rose-200"
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      : "bg-rose-50 text-rose-700 border border-rose-200"
                       }`}
                   >
                     {selectedStaffForDetail.available ? "🟢 Sẵn sàng nhận việc" : "🔴 Tạm nghỉ"}
@@ -899,7 +903,7 @@ export default function EmployeeManagement() {
                             setCopiedBankField(true);
                             setTimeout(() => setCopiedBankField(false), 2000);
                           }}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold hover:bg-emerald-200 cursor-pointer"
+                          className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100 cursor-pointer"
                         >
                           {copiedBankField ? "✓ Đã chép" : "Chép"}
                         </button>
@@ -978,7 +982,7 @@ export default function EmployeeManagement() {
                   setSelectedStaffForDetail(null);
                   openEdit(staffToEdit);
                 }}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Chỉnh Sửa Hồ Sơ</span>

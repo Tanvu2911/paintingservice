@@ -13,17 +13,31 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Controller quản lý Lịch sử Lương & Tiền công nhân sự (Salary History)
+ * - Ghi nhận các đợt thanh toán, quyết toán lương cho nhân viên, thợ thi công
+ * - Theo dõi biến động thu nhập và lịch sử chi trả tài chính của công ty
+ */
 @RestController
 @RequestMapping("/api/salary-histories")
 @RequiredArgsConstructor
 public class SalaryHistoryController {
+
     private final SalaryHistoryService salaryHistoryService;
 
+    /**
+     * API: Lấy danh sách toàn bộ lịch sử chi trả lương
+     * Đường dẫn: GET /api/salary-histories
+     */
     @GetMapping
     public List<SalaryHistoryDto> getAll() {
         return salaryHistoryService.findAll().stream().map(SalaryHistoryMapper::toDto).collect(Collectors.toList());
     }
 
+    /**
+     * API: Lấy chi tiết một bản ghi lịch sử lương theo ID
+     * Đường dẫn: GET /api/salary-histories/{id}
+     */
     @GetMapping("/{id}")
     public ResponseEntity<SalaryHistoryDto> getById(@PathVariable Long id) {
         return salaryHistoryService.findById(id)
@@ -32,6 +46,11 @@ public class SalaryHistoryController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /**
+     * API: Tạo mới bản ghi quyết toán lương
+     * Đường dẫn: POST /api/salary-histories
+     * Quyền hạn: ADMIN
+     */
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SalaryHistoryDto> create(@Valid @RequestBody SalaryHistoryDto dto) {
@@ -39,6 +58,11 @@ public class SalaryHistoryController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
+    /**
+     * API: Cập nhật thông tin bản ghi lương
+     * Đường dẫn: PUT /api/salary-histories/{id}
+     * Quyền hạn: ADMIN
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<SalaryHistoryDto> update(@PathVariable Long id, @Valid @RequestBody SalaryHistoryDto dto) {
@@ -50,6 +74,11 @@ public class SalaryHistoryController {
         return ResponseEntity.ok(result);
     }
 
+    /**
+     * API: Xóa bản ghi lịch sử lương
+     * Đường dẫn: DELETE /api/salary-histories/{id}
+     * Quyền hạn: ADMIN
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

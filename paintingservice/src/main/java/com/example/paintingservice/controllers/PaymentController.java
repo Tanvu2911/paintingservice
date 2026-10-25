@@ -17,6 +17,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Controller xử lý luồng thanh toán giao dịch tài chính
+ * - Tích hợp cổng thanh toán VNPay Sandbox (Tạo URL, giả lập test thanh toán nhanh, Callback IPN/Return)
+ * - Thanh toán tiền công / hoa hồng cho thợ thi công và giám sát (Staff Payout)
+ * - Thanh toán chi phí xử lý bảo hành cho nhân sự (Warranty Staff Payout)
+ * - Tra cứu lịch sử thanh toán theo đơn hàng
+ */
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
@@ -26,8 +33,16 @@ public class PaymentController {
     private final VNPayService vnPayService;
     private final WarrantyClaimService warrantyClaimService;
 
-    // ===== VNPAY SANDBOX =====
+    // ==========================================
+    // CỔNG THANH TOÁN ĐIỆN TỬ VNPAY SANDBOX
+    // ==========================================
 
+    /**
+     * API: Tạo liên kết thanh toán VNPay (Redirect URL)
+     * Đường dẫn: POST /api/payments/vnpay/create
+     * @param bookingId Mã đơn đặt
+     * @param paymentType Loại thanh toán (DEPOSIT = Cọc 30%, REMAINING = Tất toán 70%, WARRANTY = Bảo hành)
+     */
     @PostMapping("/vnpay/create")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> createVNPayOrder(
@@ -42,6 +57,10 @@ public class PaymentController {
         }
     }
 
+    /**
+     * API: Giả lập thanh toán VNPay thành công ngay lập tức (phục vụ môi trường Test/Demo)
+     * Đường dẫn: POST /api/payments/vnpay/simulate
+     */
     @PostMapping("/vnpay/simulate")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> simulateVNPayPayment(
@@ -56,6 +75,11 @@ public class PaymentController {
         }
     }
 
+    /**
+     * API: Tiếp nhận Callback / Return URL từ VNPay sau khi khách hàng hoàn tất giao dịch
+     * Đường dẫn: GET /api/payments/vnpay/return
+     * Kiểm tra chữ ký vnp_SecureHash, cập nhật trạng thái đơn (PAID_DEPOSIT hoặc COMPLETED)
+     */
     @GetMapping("/vnpay/return")
     public ResponseEntity<?> vnPayReturn(@RequestParam Map<String, String> allParams) {
         try {
@@ -67,8 +91,15 @@ public class PaymentController {
         }
     }
 
-    // ===== STAFF PAYOUT =====
+    // ==========================================
+    // CHI TRẢ TIỀN CÔNG NHÂN SỰ (STAFF PAYOUT)
+    // ==========================================
 
+    /**
+     * API: Admin giải ngân tiền công cho thợ / giám sát sau khi công trình nghiệm thu
+     * Đường dẫn: POST /api/payments/staff-payout
+     * Quyền hạn: ADMIN
+     */
     @PostMapping("/staff-payout")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> payStaffPayout(
@@ -82,6 +113,11 @@ public class PaymentController {
         }
     }
 
+    /**
+     * API: Admin thanh toán tiền hỗ trợ xử lý sự cố bảo hành cho thợ thi công
+     * Đường dẫn: POST /api/payments/warranty-staff-payout
+     * Quyền hạn: ADMIN
+     */
     @PostMapping("/warranty-staff-payout")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> payWarrantyStaffPayout(
@@ -91,14 +127,21 @@ public class PaymentController {
             @RequestParam(required = false) BigDecimal amount,
             Principal principal) {
         try {
-            return ResponseEntity.ok(warrantyClaimService.payStaff(claimId, staffId, role, amount, principal.getName()));
+            return ResponseEntity
+                    .ok(warrantyClaimService.payStaff(claimId, staffId, role, amount, principal.getName()));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }
 
-    // ===== PAYMENTS LIST & DETAIL =====
+    // ==========================================
+    // TRA CỨU DANH SÁCH LỊCH SỬ GIAO DỊCH
+    // ==========================================
 
+    /**
+     * API: Lấy toàn bộ các giao dịch thanh toán gắn liền với một đơn đặt
+     * Đường dẫn: GET /api/payments/booking/{bookingId}
+     */
     @GetMapping("/booking/{bookingId}")
     public ResponseEntity<?> getPaymentsByBooking(@PathVariable Long bookingId) {
         List<PaymentDto> dtos = paymentService.getPaymentsByBooking(bookingId).stream()
@@ -107,6 +150,10 @@ public class PaymentController {
         return ResponseEntity.ok(dtos);
     }
 
+    /**
+     * API: Lấy toàn bộ giao dịch thanh toán trong hệ thống
+     * Đường dẫn: GET /api/payments
+     */
     @GetMapping
     public List<PaymentDto> getAll() {
         return paymentService.findAll().stream()

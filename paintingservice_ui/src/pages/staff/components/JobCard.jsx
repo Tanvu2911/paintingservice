@@ -148,7 +148,7 @@ export default function JobCard({
             <button
               type="button"
               onClick={() => onAccept?.(job.id)}
-              className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs transition text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
               <span>Nhận việc</span>
@@ -161,7 +161,7 @@ export default function JobCard({
             <button
               type="button"
               onClick={() => onStart?.(job)}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition text-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-xs transition text-xs flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current text-white" />
               <span>Bắt đầu thi công ngay</span>
@@ -182,7 +182,7 @@ export default function JobCard({
           <button
             type="button"
             onClick={() => onComplete?.(job.id)}
-            className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black shadow-xs transition text-xs flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black shadow-xs transition text-xs flex items-center justify-center gap-2 cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>Báo Hoàn Thành Thi Công</span>

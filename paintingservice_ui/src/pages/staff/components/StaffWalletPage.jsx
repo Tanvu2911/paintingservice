@@ -190,7 +190,7 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
                 onClick={() =>
                   document.getElementById("tx-history")?.scrollIntoView({ behavior: "smooth" })
                 }
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
               >
                 Xem chi tiết các đơn hàng
               </button>

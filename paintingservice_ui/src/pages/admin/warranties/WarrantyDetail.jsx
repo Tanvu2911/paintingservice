@@ -100,8 +100,8 @@ export default function WarrantyDetail() {
   const fetchStaff = async () => {
     try {
       const [supRes, workerRes] = await Promise.all([
-        AxiosConfig.get("/staff?staffType=SUPERVISOR").catch(() => ({ data: [] })),
-        AxiosConfig.get("/staff?staffType=WORKER").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_SUPERVISOR").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_TECHNICIAN").catch(() => ({ data: [] })),
       ]);
 
       let rawSup = Array.isArray(supRes.data) ? supRes.data : (supRes.data?.content || supRes.data?.data || []);
@@ -112,8 +112,6 @@ export default function WarrantyDetail() {
         const list = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || allRes.data?.data || []);
         rawSup = list.filter(
           (s) =>
-            String(s.staffType || "").toUpperCase() === "SUPERVISOR" ||
-            String(s.staffType || "").toUpperCase() === "SURVEYOR" ||
             String(s.role || "").toUpperCase().includes("SURVEY") ||
             String(s.role || "").toUpperCase().includes("SUPERVISOR") ||
             String(s.roleName || "").toUpperCase().includes("SURVEY") ||
@@ -121,11 +119,10 @@ export default function WarrantyDetail() {
         );
         rawWorker = list.filter(
           (s) =>
-            String(s.staffType || "").toUpperCase() === "WORKER" ||
-            String(s.staffType || "").toUpperCase() === "TECHNICIAN" ||
             String(s.role || "").toUpperCase().includes("TECH") ||
             String(s.role || "").toUpperCase().includes("WORKER") ||
-            !s.staffType
+            String(s.roleName || "").toUpperCase().includes("TECH") ||
+            String(s.roleName || "").toUpperCase().includes("WORKER")
         );
       }
 
@@ -1099,7 +1096,7 @@ export default function WarrantyDetail() {
                 <button
                   type="button"
                   onClick={() => navigate(`/admin/payments?tab=WARRANTY&search=${claim.id}`, { state: { tab: "WARRANTY", search: String(claim.id) } })}
-                  className="w-full mt-2 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                  className="w-full mt-2 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-2"
                 >
                   <CreditCard className="w-4 h-4 shrink-0" />
                   <span>Quyết Toán VietQR Cho Nhân Sự</span>

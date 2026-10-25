@@ -1,6 +1,5 @@
 package com.example.paintingservice.controllers;
 
-// import com.example.paintingservice.dto.StaffProfileDto;
 import com.example.paintingservice.dto.UserDto;
 import com.example.paintingservice.entity.Role;
 import com.example.paintingservice.entity.User;
@@ -14,24 +13,35 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.crypto.password.PasswordEncoder; // Thêm import này
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * Controller quản lý Tài khoản Người dùng (Users Management)
+ * - Quản trị viên (Admin) xem danh sách, lọc theo role, khóa/mở khóa tài khoản
+ * - Lấy thông tin cá nhân của người dùng đăng nhập (/me)
+ * - Cập nhật thông tin hồ sơ và mật khẩu (phân quyền nghiêm ngặt giữa Admin và chính chủ)
+ */
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "http://localhost:5173")
 public class UserController {
+
     private final UserService userService;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder; // 1. Tiêm BCryptPasswordEncoder vào đây
-    // Khai báo thêm các repository cần thiết trong UserController
+    private final PasswordEncoder passwordEncoder;
 
+    /**
+     * API: Lấy danh sách toàn bộ người dùng, hỗ trợ lọc theo Role
+     * Đường dẫn: GET /api/users?role=ROLE_TECHNICIAN
+     * Quyền hạn: ADMIN
+     */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public List<UserDto> getAll(@RequestParam(required = false) String role) {
@@ -46,6 +56,10 @@ public class UserController {
         return users.stream().map(UserMapper::toDto).collect(Collectors.toList());
     }
 
+    /**
+     * API: Lấy danh sách tài khoản thuộc vai trò thợ kỹ thuật (ROLE_TECHNICIAN)
+     * Đường dẫn: GET /api/users/technicians
+     */
     @GetMapping("/technicians")
     public List<UserDto> getTechnicians() {
         return userRepository.findAll().stream()
@@ -54,6 +68,11 @@ public class UserController {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * API: Bật/Tắt trạng thái tài khoản (ACTIVE <-> INACTIVE / LOCKED)
+     * Đường dẫn: PUT /api/users/{id}/status
+     * Quyền hạn: ADMIN
+     */
     @PutMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> toggleStatus(@PathVariable Long id, @RequestBody Map<String, String> statusRequest) {
@@ -78,6 +97,11 @@ public class UserController {
         }
     }
 
+    /**
+     * API: Lấy chi tiết thông tin một người dùng theo ID
+     * Đường dẫn: GET /api/users/{id}
+     * Quyền hạn: ADMIN
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserDto> getById(@PathVariable Long id) {
@@ -91,6 +115,10 @@ public class UserController {
         return ResponseEntity.ok(dto);
     }
 
+    /**
+     * API: Lấy thông tin hồ sơ của chính người dùng đang đăng nhập
+     * Đường dẫn: GET /api/users/me
+     */
     @GetMapping("/me")
     public ResponseEntity<UserDto> getMe(org.springframework.security.core.Authentication authentication) {
         String username = authentication.getName();
@@ -103,13 +131,17 @@ public class UserController {
         return ResponseEntity.ok(dto);
     }
 
-    // 🛠️ ĐÃ SỬA: Mã hóa password và tự động gán Role khi tạo mới tài khoản
+    /**
+     * API: Admin tạo mới một tài khoản người dùng trực tiếp trên trang quản trị
+     * Đường dẫn: POST /api/users
+     * Quyền hạn: ADMIN
+     */
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserDto> create(@Valid @RequestBody UserDto dto) {
         User userEntity = UserMapper.toEntity(dto);
 
-        // Tiến hành mã hóa mật khẩu nhận được từ React trước khi lưu xuống DB
+        // Tiến hành mã hóa mật khẩu trước khi lưu vào DB
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             userEntity.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
@@ -134,10 +166,13 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
-    // 🛠️ ĐÃ SỬA: Tối ưu hóa việc cập nhật mật khẩu (Mã hóa nếu mới / Giữ nguyên
-    // nếu trống)
+    /**
+     * API: Cập nhật thông tin người dùng
+     * Đường dẫn: PUT /api/users/{id}
+     * Quyền hạn: ADMIN hoặc chính chủ tài khoản
+     */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or hasRole('TECHNICIAN') or hasRole('CUSTOMER')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('TECHNICIAN') or hasRole('CUSTOMER')")
     public ResponseEntity<UserDto> update(@PathVariable Long id, @Valid @RequestBody UserDto dto,
             org.springframework.security.core.Authentication authentication) {
         Optional<User> userOptional = userRepository.findById(id);
@@ -147,7 +182,7 @@ public class UserController {
 
         User existingUser = userOptional.get();
 
-        // Kiểm tra bảo mật: Chỉ Admin hoặc chính chủ sở hữu mới được cập nhật
+        // Kiểm tra bảo mật: Chỉ Admin hoặc chính chủ tài khoản mới được quyền sửa
         boolean isAdmin = authentication.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
@@ -155,7 +190,7 @@ public class UserController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        // Cập nhật thông tin được phép
+        // Cập nhật thông tin hồ sơ
         if (dto.getEmail() != null)
             existingUser.setEmail(dto.getEmail());
         if (dto.getPhoneNumber() != null)
@@ -163,12 +198,12 @@ public class UserController {
         if (dto.getAddress() != null)
             existingUser.setAddress(dto.getAddress());
 
-        // Logic kiểm tra mật khẩu:
+        // Nếu người dùng nhập mật khẩu mới thì băm và lưu đè, nếu để trống thì giữ nguyên mật khẩu cũ
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             existingUser.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
 
-        // Chỉ Admin mới được đổi status hoặc role
+        // Chỉ Admin mới có quyền đổi trạng thái kích hoạt hoặc vai trò
         if (isAdmin && dto.getStatus() != null) {
             existingUser.setStatus(dto.getStatus());
         }
@@ -177,6 +212,11 @@ public class UserController {
         return ResponseEntity.ok(UserMapper.toDto(saved));
     }
 
+    /**
+     * API: Xóa tài khoản người dùng
+     * Đường dẫn: DELETE /api/users/{id}
+     * Quyền hạn: ADMIN
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable Long id) {

@@ -44,6 +44,8 @@ public class BookingDto {
 
     private Long preferredTechnicianId;
     private String preferredTechnicianName;
+    private String preferredTechnicianPhone;
+    private String preferredTechnicianAvatar;
 
     private Long preferredSupervisorId;
     private String preferredSupervisorName;

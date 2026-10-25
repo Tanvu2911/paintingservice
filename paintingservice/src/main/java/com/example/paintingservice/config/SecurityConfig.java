@@ -35,8 +35,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Cấu hình bảo mật hệ thống toàn diện với Spring Security 6 & JWT
+ * - Quản lý phân quyền endpoint (Authorize HTTP Requests)
+ * - Tắt CSRF (vì kiến trúc RESTful Stateless với JWT)
+ * - Cấu hình CORS cho phép Frontend truy cập
+ * - Khởi tạo tự động dữ liệu ban đầu (Role mặc định & Admin tài khoản gốc)
+ */
 @Configuration
-@EnableMethodSecurity
+@EnableMethodSecurity // Cho phép sử dụng @PreAuthorize("hasRole(...)") tại các Controller
 @RequiredArgsConstructor
 @Slf4j
 public class SecurityConfig {
@@ -46,9 +53,11 @@ public class SecurityConfig {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
 
+    // Danh sách domain Frontend được phép gọi API (CORS)
     @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000}")
     private String allowedOriginsStr;
 
+    // Cấu hình tài khoản Quản trị viên (Admin) mặc định hệ thống
     @Value("${app.default-admin.username:admin}")
     private String defaultAdminUsername;
 
@@ -64,21 +73,29 @@ public class SecurityConfig {
     @Value("${app.default-admin.address:Hà Nội}")
     private String defaultAdminAddress;
 
+    /**
+     * Chuỗi bộ lọc bảo mật chính (Security Filter Chain)
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) {
-        httpSecurity.cors(Customizer.withDefaults())
-                .csrf(AbstractHttpConfigurer::disable)
+        httpSecurity.cors(Customizer.withDefaults()) // Áp dụng cấu hình CORS từ corsConfigurationSource()
+                .csrf(AbstractHttpConfigurer::disable) // Tắt CSRF vì sử dụng JWT token (Stateless API)
                 .authorizeHttpRequests(auth -> auth
+                        // 1. Các endpoint công khai (Public) không yêu cầu đăng nhập:
                         .requestMatchers(
                                 "/api/login",
                                 "/api/register",
+                                "/api/refresh-token",
                                 "/error",
-                                "/api/payments/vnpay/**")
+                                "/api/payments/vnpay/**") // Endpoint IPN & return URL của VNPay
                         .permitAll()
+                        // Cho phép xem danh sách dịch vụ, đánh giá, danh sách nhân viên công khai
                         .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/staff", "/api/staff/**").permitAll()
+                        // 2. Tất cả các request còn lại bắt buộc phải xác thực (Authenticated)
                         .anyRequest().authenticated())
+                // Xử lý khi xác thực thất bại (401 Unauthorized) trả về JSON chuẩn
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -86,15 +103,29 @@ public class SecurityConfig {
                             response.getWriter().write(
                                     "{\"status\":401,\"message\":\"Phiên đăng nhập đã hết hạn hoặc không hợp lệ.\"}");
                         }))
+                // Chế độ quản lý Session: STATELESS (không tạo HttpSession phía server, dựa hoàn toàn vào JWT)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Chèn bộ lọc kiểm tra JWT Token trước UsernamePasswordAuthenticationFilter
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
         return httpSecurity.build();
     }
 
+    /**
+     * Tự động khởi tạo dữ liệu mẫu khi ứng dụng khởi chạy lần đầu:
+     * 1. Đảm bảo cấu trúc cột service_id có thể nhận giá trị null (phục vụ khảo sát trước).
+     * 2. Khởi tạo danh sách các vai trò (ROLE_ADMIN, ROLE_STAFF, ROLE_CUSTOMER, ROLE_TECHNICIAN, ROLE_SUPERVISOR).
+     * 3. Khởi tạo tài khoản quản trị mặc định (admin/123456) nếu chưa tồn tại.
+     */
     @Bean
-    public CommandLineRunner initData() {
+    public CommandLineRunner initData(org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
         return args -> {
+            try {
+                jdbcTemplate.execute("ALTER TABLE bookings MODIFY COLUMN service_id BIGINT NULL");
+            } catch (Exception e) {
+                log.debug("Auto alter service_id ignored: {}", e.getMessage());
+            }
+
             // 1. Kiểm tra và tạo các Role cơ bản nếu chưa có
             List<String> requiredRoles = List.of("ROLE_ADMIN", "ROLE_STAFF", "ROLE_CUSTOMER", "ROLE_TECHNICIAN",
                     "ROLE_SUPERVISOR");
@@ -109,7 +140,7 @@ public class SecurityConfig {
             Role adminRole = roleRepository.findByName("ROLE_ADMIN").orElse(null);
 
             // 2. Khởi tạo tài khoản admin mặc định từ cấu hình nếu chưa có
-            if (userRepository.findByUsername(defaultAdminUsername) == null) {
+            if (userRepository.findByUsername(defaultAdminUsername).isEmpty()) {
                 User admin = new User();
                 admin.setUsername(defaultAdminUsername);
                 admin.setPassword(passwordEncoder().encode(defaultAdminPassword));
@@ -125,11 +156,17 @@ public class SecurityConfig {
         };
     }
 
+    /**
+     * Cơ chế mã hóa mật khẩu sử dụng thuật toán BCrypt với độ muối (salt) tự sinh an toàn
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Cấu hình Cross-Origin Resource Sharing (CORS) cho phép Single Page App (React/Vite) gọi API
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -143,8 +180,8 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration
                 .setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With", "Origin"));
-        configuration.setAllowCredentials(true);
-        configuration.setMaxAge(3600L);
+        configuration.setAllowCredentials(true); // Cho phép truyền cookie / auth headers
+        configuration.setMaxAge(3600L); // Cache kết quả kiểm tra Preflight CORS trong 1 giờ
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -152,6 +189,9 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * Khởi tạo AuthenticationManager để xác thực username/password lúc đăng nhập
+     */
     @Bean
     public AuthenticationManager authenticationManager() {
         DaoAuthenticationProvider authenticationProvider = new DaoAuthenticationProvider(userDetailsService);

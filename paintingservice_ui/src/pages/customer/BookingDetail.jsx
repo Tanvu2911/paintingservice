@@ -338,16 +338,16 @@ export default function BookingDetail(props) {
   const handleOpenStaffModal = async (type, staffItem = null) => {
     const isSupervisor = type === "supervisor";
     const userId = isSupervisor
-      ? (booking.supervisorId || booking.surveyorId)
+      ? (booking.supervisorId || booking.surveyorId || booking.preferredSupervisorId)
       : (staffItem?.technicianId || booking.technicianId || booking.preferredTechnicianId);
     const username = isSupervisor
-      ? (booking.supervisorName || booking.surveyorName)
+      ? (booking.supervisorName || booking.surveyorName || booking.preferredSupervisorName)
       : (staffItem?.technicianName || booking.technicianName || booking.preferredTechnicianName);
     const phone = isSupervisor
-      ? booking.supervisorPhone
+      ? (booking.supervisorPhone || booking.surveyorPhone || booking.preferredSupervisorPhone)
       : (staffItem?.technicianPhone || booking.technicianPhone || booking.preferredTechnicianPhone);
     const avatar = isSupervisor
-      ? (booking.supervisorAvatar || booking.surveyorAvatar)
+      ? (booking.supervisorAvatar || booking.surveyorAvatar || booking.preferredSupervisorAvatar)
       : (staffItem?.technicianAvatar || booking.technicianAvatar || booking.preferredTechnicianAvatar);
 
     if (!userId && !username) {
@@ -359,7 +359,10 @@ export default function BookingDetail(props) {
       if (userId) {
         const res = await AxiosConfig.get(`/staff/by-user/${userId}`);
         if (res.data) {
-          setSelectedStaffProfile(res.data);
+          setSelectedStaffProfile({
+            ...res.data,
+            avatar: res.data.avatar || avatar,
+          });
           return;
         }
       }
@@ -372,7 +375,7 @@ export default function BookingDetail(props) {
       fullName: username || "Nhân sự phụ trách",
       phoneNumber: phone || "",
       avatar: avatar || "",
-      staffType: isSupervisor ? "SUPERVISOR" : "WORKER",
+      role: isSupervisor ? "ROLE_SUPERVISOR" : "ROLE_TECHNICIAN",
       specialty: isSupervisor ? "Giám sát & Khảo sát công trình" : "Thi công sơn sửa nhà",
       experienceYears: isSupervisor ? 5 : 3,
       rating: 5.0,
@@ -613,6 +616,31 @@ export default function BookingDetail(props) {
                             Dự toán: {formatMoney(item.price)}
                           </span>
                         )}
+                        {item.technicianName && (
+                          <div
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenStaffModal("technician", item);
+                            }}
+                            className="flex items-center gap-1.5 pl-7 mt-1.5 cursor-pointer group/tech w-fit"
+                            title="Bấm để xem hồ sơ thợ thi công"
+                          >
+                            {item.technicianAvatar ? (
+                              <img
+                                src={item.technicianAvatar}
+                                alt={item.technicianName}
+                                className="w-5 h-5 rounded-full object-cover border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center justify-center shrink-0">
+                                {item.technicianName.charAt(0).toUpperCase()}
+                              </div>
+                            )}
+                            <span className="text-[11px] text-slate-600 group-hover/tech:text-emerald-700 font-medium">
+                              Thợ phụ trách: <strong className="font-bold text-slate-800">@{item.technicianName}</strong>
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-2 pl-7 sm:pl-0 flex-wrap">
@@ -766,76 +794,108 @@ export default function BookingDetail(props) {
               </div>
 
               {/* Giám sát viên */}
-              <div
-                onClick={() => (booking.supervisorName || booking.surveyorName) && handleOpenStaffModal("supervisor")}
-                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 transition hover:bg-slate-100 cursor-pointer group"
-              >
-                <div className="w-9 h-9 rounded-lg bg-blue-100 text-[#1E3A8A] font-bold text-xs flex items-center justify-center shrink-0">
-                  {(booking.supervisorName || "S").charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      Giám sát viên
-                    </span>
-                    {(booking.supervisorName || booking.surveyorName) && (
-                      <span className="text-[10px] text-blue-700 font-bold flex items-center gap-0.5 group-hover:underline">
-                        <Info className="w-2.5 h-2.5" />
-                        <span>Chi tiết</span>
-                      </span>
+              {(() => {
+                const supName = booking.supervisorName || booking.surveyorName || booking.preferredSupervisorName;
+                const supAvatar = booking.supervisorAvatar || booking.surveyorAvatar || booking.preferredSupervisorAvatar;
+                const supPhone = booking.supervisorPhone || booking.surveyorPhone || booking.preferredSupervisorPhone;
+
+                return (
+                  <div
+                    onClick={() => supName && handleOpenStaffModal("supervisor")}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 transition hover:bg-slate-100 cursor-pointer group"
+                  >
+                    {supAvatar ? (
+                      <img
+                        src={supAvatar}
+                        alt={supName || "Giám sát viên"}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0 shadow-2xs"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-blue-100 text-[#1E3A8A] font-bold text-xs flex items-center justify-center shrink-0">
+                        {(supName || "S").charAt(0).toUpperCase()}
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                          Giám sát viên
+                        </span>
+                        {supName && (
+                          <span className="text-[10px] text-blue-700 font-bold flex items-center gap-0.5 group-hover:underline">
+                            <Info className="w-2.5 h-2.5" />
+                            <span>Chi tiết</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-bold text-slate-900 text-xs truncate block group-hover:text-blue-700">
+                        {supName ? `@${supName}` : "Đang điều phối..."}
+                      </span>
+                      {supPhone && (
+                        <a
+                          href={`tel:${supPhone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-[11px] text-blue-700 font-medium hover:underline flex items-center gap-1 mt-0.5"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span>{supPhone}</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <span className="font-bold text-slate-900 text-xs truncate block group-hover:text-blue-700">
-                    {booking.supervisorName ? `@${booking.supervisorName}` : "Đang điều phối..."}
-                  </span>
-                  {booking.supervisorPhone && (
-                    <a
-                      href={`tel:${booking.supervisorPhone}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-[11px] text-blue-700 font-medium hover:underline flex items-center gap-1 mt-0.5"
-                    >
-                      <Phone className="w-3 h-3" />
-                      <span>{booking.supervisorPhone}</span>
-                    </a>
-                  )}
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Thợ thi công */}
-              <div
-                onClick={() => booking.technicianName && handleOpenStaffModal("technician")}
-                className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 transition hover:bg-slate-100 cursor-pointer group"
-              >
-                <div className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
-                  {(booking.technicianName || "T").charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                      Đội thợ thi công
-                    </span>
-                    {booking.technicianName && (
-                      <span className="text-[10px] text-blue-700 font-bold flex items-center gap-0.5 group-hover:underline">
-                        <Info className="w-2.5 h-2.5" />
-                        <span>Chi tiết</span>
-                      </span>
+              {(() => {
+                const techName = booking.technicianName || booking.preferredTechnicianName || booking.bookingServices?.find((s) => s.technicianName)?.technicianName;
+                const techAvatar = booking.technicianAvatar || booking.preferredTechnicianAvatar || booking.bookingServices?.find((s) => s.technicianAvatar)?.technicianAvatar;
+                const techPhone = booking.technicianPhone || booking.preferredTechnicianPhone || booking.bookingServices?.find((s) => s.technicianPhone)?.technicianPhone;
+
+                return (
+                  <div
+                    onClick={() => techName && handleOpenStaffModal("technician")}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 transition hover:bg-slate-100 cursor-pointer group"
+                  >
+                    {techAvatar ? (
+                      <img
+                        src={techAvatar}
+                        alt={techName || "Thợ thi công"}
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0 shadow-2xs"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0">
+                        {(techName || "T").charAt(0).toUpperCase()}
+                      </div>
                     )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] uppercase font-bold text-slate-400 block">
+                          Đội thợ thi công
+                        </span>
+                        {techName && (
+                          <span className="text-[10px] text-blue-700 font-bold flex items-center gap-0.5 group-hover:underline">
+                            <Info className="w-2.5 h-2.5" />
+                            <span>Chi tiết</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-bold text-slate-900 text-xs truncate block group-hover:text-emerald-700">
+                        {techName ? `@${techName}` : "Sẽ điều phối sau khi cọc"}
+                      </span>
+                      {techPhone && (
+                        <a
+                          href={`tel:${techPhone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-[11px] text-blue-700 font-medium hover:underline flex items-center gap-1 mt-0.5"
+                        >
+                          <Phone className="w-3 h-3" />
+                          <span>{techPhone}</span>
+                        </a>
+                      )}
+                    </div>
                   </div>
-                  <span className="font-bold text-slate-900 text-xs truncate block group-hover:text-emerald-700">
-                    {booking.technicianName ? `@${booking.technicianName}` : "Sẽ điều phối sau khi cọc"}
-                  </span>
-                  {booking.technicianPhone && (
-                    <a
-                      href={`tel:${booking.technicianPhone}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-[11px] text-blue-700 font-medium hover:underline flex items-center gap-1 mt-0.5"
-                    >
-                      <Phone className="w-3 h-3" />
-                      <span>{booking.technicianPhone}</span>
-                    </a>
-                  )}
-                </div>
-              </div>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -890,7 +950,12 @@ export default function BookingDetail(props) {
 
                 {/* Danh sách bóc tách từng gói dịch vụ kèm nút Hủy trực tiếp */}
                 <div className="space-y-2">
-                  <span className="text-xs font-bold text-slate-700 block">Chi tiết các gói dịch vụ trong dự toán:</span>
+                  <div className="flex items-center justify-between pb-1">
+                    <span className="text-xs font-bold text-slate-700 block">Chi tiết các gói dịch vụ trong dự toán:</span>
+                    <span className="text-[11px] font-bold text-[#1E3A8A] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                      {booking.bookingServices?.length || 1} gói
+                    </span>
+                  </div>
                   {(booking.bookingServices && booking.bookingServices.length > 0
                     ? booking.bookingServices
                     : [
@@ -900,35 +965,84 @@ export default function BookingDetail(props) {
                           price: booking.totalAmount,
                         },
                       ]
-                  ).map((item, idx) => (
-                    <div
-                      key={item.id || idx}
-                      className="p-3 bg-slate-50/80 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <span className="font-bold text-slate-900 block truncate">
-                          {idx + 1}. {item.serviceName}
-                        </span>
-                        {item.price && Number(item.price) > 0 && (
-                          <span className="font-mono text-[#1E3A8A] font-bold text-xs mt-0.5 block">
-                            {formatMoney(item.price)}
-                          </span>
-                        )}
-                      </div>
+                  ).map((item, idx) => {
+                    const isWorkerDone = Boolean(item.technicianCompleted);
+                    const isSuperAccepted = Boolean(item.supervisorAccepted);
+                    const isCancelled = Boolean(item.cancelled);
 
-                      {canCancelServices && (
-                        <button
-                          type="button"
-                          onClick={() => handleCancelServiceItem(item)}
-                          className="px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0 shadow-2xs"
-                          title="Hủy không làm dịch vụ này nữa"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>Hủy gói này</span>
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                    return (
+                      <div
+                        key={item.id || idx}
+                        className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition ${
+                          isCancelled
+                            ? "bg-rose-50/60 border-rose-200 opacity-70"
+                            : "bg-slate-50/80 border-slate-200"
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`w-5 h-5 rounded font-bold text-[11px] flex items-center justify-center shrink-0 ${
+                                isCancelled ? "bg-rose-100 text-rose-500" : "bg-blue-100 text-[#1E3A8A]"
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span
+                              className={`font-bold text-xs sm:text-sm truncate ${
+                                isCancelled ? "line-through text-slate-400" : "text-slate-900"
+                              }`}
+                            >
+                              {item.serviceName}
+                            </span>
+                          </div>
+                          {item.price && Number(item.price) > 0 && (
+                            <span
+                              className={`font-mono font-bold block pl-7 mt-0.5 ${
+                                isCancelled ? "line-through text-slate-400" : "text-[#1E3A8A]"
+                              }`}
+                            >
+                              Dự toán: {formatMoney(item.price)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 pl-7 sm:pl-0 flex-wrap">
+                          {isCancelled ? (
+                            <span className="text-[10.5px] font-bold bg-rose-100 text-rose-600 px-2 py-0.5 rounded border border-rose-200 flex items-center gap-1">
+                              <Trash2 className="w-3 h-3" />
+                              Đã hủy
+                            </span>
+                          ) : isSuperAccepted ? (
+                            <span className="text-[10.5px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded border border-blue-200">
+                              ✓ Giám sát đã duyệt
+                            </span>
+                          ) : isWorkerDone ? (
+                            <span className="text-[10.5px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
+                              Thợ đã xong
+                            </span>
+                          ) : (
+                            <span className="text-[10.5px] font-medium bg-slate-200 text-slate-700 px-2 py-0.5 rounded">
+                              Đang xử lý
+                            </span>
+                          )}
+
+                          {/* Nút hủy dịch vụ trực tiếp - chỉ hiện khi chưa hủy */}
+                          {canCancelServices && !isCancelled && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelServiceItem(item)}
+                              className="px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0 shadow-2xs"
+                              title="Hủy không làm dịch vụ này nữa"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Hủy gói này</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* Split Deposit vs Final */}

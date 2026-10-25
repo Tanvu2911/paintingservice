@@ -20,7 +20,6 @@ public final class AppConstants {
     // ==================== VAI TRÒ HỆ THỐNG ====================
     public static final String ROLE_ADMIN = "ROLE_ADMIN";
     public static final String ROLE_CUSTOMER = "ROLE_CUSTOMER";
-    public static final String ROLE_STAFF = "ROLE_STAFF";
     public static final String ROLE_TECHNICIAN = "ROLE_TECHNICIAN";
     public static final String ROLE_SUPERVISOR = "ROLE_SUPERVISOR";
 

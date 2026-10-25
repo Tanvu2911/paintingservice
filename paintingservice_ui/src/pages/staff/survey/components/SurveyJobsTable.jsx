@@ -247,7 +247,7 @@ export default function SurveyJobsTable({
                         <button
                           type="button"
                           onClick={() => handleSupervisorAccept(job.id)}
-                          className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
+                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
                         >
                           <Award className="w-3.5 h-3.5" />
                           <span>Nghiệm thu</span>

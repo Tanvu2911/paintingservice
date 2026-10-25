@@ -12,7 +12,7 @@ import Modal from "./Modal";
 export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
   if (!staff) return null;
 
-  const isSupervisor = staff.staffType === "SUPERVISOR";
+  const isSupervisor = staff.role === "ROLE_SUPERVISOR" || staff.role === "SUPERVISOR";
   const displayName = staff.fullName || staff.username || "Nhân viên kỹ thuật";
   const avatarUrl = staff.avatar;
   const rating = staff.rating || 5.0;

@@ -20,12 +20,14 @@ import com.example.paintingservice.service.PaymentService;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import com.example.paintingservice.entity.BookingServiceItem;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implements PaymentService {
@@ -87,16 +89,20 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
         // Tính thù lao theo tỷ lệ cho thợ thi công nếu đơn có nhiều dịch vụ/nhiều thợ
         BigDecimal workerWage = total.multiply(AppConstants.TECHNICIAN_COMMISSION_RATE);
         if ("TECHNICIAN".equalsIgnoreCase(roleInBooking) && booking.getBookingServices() != null && !booking.getBookingServices().isEmpty()) {
-            BigDecimal staffServiceTotal = booking.getBookingServices().stream()
+            List<BookingServiceItem> activeItems = booking.getBookingServices().stream()
+                    .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                    .collect(Collectors.toList());
+
+            BigDecimal staffServiceTotal = activeItems.stream()
                     .filter(i -> i.getTechnician() != null && i.getTechnician().getId().equals(staffId))
                     .map(i -> i.getPrice() != null ? i.getPrice() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            BigDecimal totalServicePrice = booking.getBookingServices().stream()
+            BigDecimal totalServicePrice = activeItems.stream()
                     .map(i -> i.getPrice() != null ? i.getPrice() : BigDecimal.ZERO)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            long uniqueTechCount = booking.getBookingServices().stream()
+            long uniqueTechCount = activeItems.stream()
                     .filter(i -> i.getTechnician() != null)
                     .map(i -> i.getTechnician().getId())
                     .distinct()

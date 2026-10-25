@@ -1,23 +1,12 @@
 import React from "react";
-import { Eye, QrCode, Check } from "lucide-react";
+import { Eye, QrCode } from "lucide-react";
 import { formatMoney } from "../../../../util/formatters";
 import { calculateFinancials } from "../../../../util/orderFlowUtils";
-
-function Badge({ ok, okLabel = "Đã chi", failLabel = "Chưa chi" }) {
-  return ok ? (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-900 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-      <Check className="w-2.5 h-2.5" /> {okLabel}
-    </span>
-  ) : (
-    <span className="text-[10px] font-semibold text-slate-900 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">
-      {failLabel}
-    </span>
-  );
-}
+import PayoutBadge from "../../../../components/common/PayoutBadge";
 
 function extractTechnicians(order, total, getSalary) {
   const workerDefault = total * 0.60;
-  const srvItems = (order.bookingServices || []).filter((bs) => bs.technicianId);
+  const srvItems = (order.bookingServices || []).filter((bs) => bs.technicianId && !bs.cancelled);
 
   if (srvItems.length > 0) {
     const techMap = {};
@@ -169,7 +158,7 @@ export default function StaffBookingPayoutTab({
                             <span className="font-bold text-slate-900 font-mono">
                               {formatMoney(supS.amount)}
                             </span>
-                            <Badge ok={supS.isPaid} okLabel="Đã chi" failLabel="Chưa chi" />
+                            <PayoutBadge ok={supS.isPaid} okLabel="Đã chi" failLabel="Chưa chi" />
                           </div>
                         </div>
                       ) : (
@@ -195,13 +184,25 @@ export default function StaffBookingPayoutTab({
                                 <span className="font-bold text-slate-900 font-mono">
                                   {formatMoney(t.wage)}
                                 </span>
-                                <Badge ok={t.isPaid} okLabel="Đã chi" failLabel="Chưa chi" />
+                                <PayoutBadge ok={t.isPaid} okLabel="Đã chi" failLabel="Chưa chi" />
                               </div>
                             </div>
                           ))}
+                          {Boolean(o.bookingServices?.some((bs) => bs.cancelled)) && (
+                            <p className="text-[10px] text-rose-500 italic mt-0.5">
+                              * Đã tự động loại trừ {o.bookingServices.filter((bs) => bs.cancelled).length} gói khách hủy
+                            </p>
+                          )}
                         </div>
                       ) : (
-                        <span className="text-slate-300">—</span>
+                        <div>
+                          <span className="text-slate-300">—</span>
+                          {Boolean(o.bookingServices?.some((bs) => bs.cancelled)) && (
+                            <p className="text-[10px] text-rose-500 italic mt-0.5">
+                              (Đã trừ {o.bookingServices.filter((bs) => bs.cancelled).length} gói khách hủy)
+                            </p>
+                          )}
+                        </div>
                       )}
                     </td>
 
@@ -247,7 +248,7 @@ export default function StaffBookingPayoutTab({
                                   supS.amount
                                 )
                               }
-                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
                               title="Quét VietQR chi trả Giám sát"
                             >
                               <QrCode className="w-3 h-3" /> Trả GS
@@ -275,7 +276,7 @@ export default function StaffBookingPayoutTab({
                                     t.wage
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-amber-600 hover:bg-amber-700 px-2.5 py-1 rounded-lg transition cursor-pointer shadow-xs"
                                 title={`Quét VietQR chi trả ${t.name}`}
                               >
                                 <QrCode className="w-3 h-3" /> Trả {technicians.length > 1 ? t.name : "Thợ"}

@@ -32,9 +32,9 @@ export default function OrderTimeline({ status, history = [] }) {
               key={stg.id}
               className={`p-3.5 rounded-2xl border transition relative overflow-hidden flex flex-col justify-between ${
                 isCurrent
-                  ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-emerald-500/40"
+                  ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-blue-500/40"
                   : isPassed
-                  ? "bg-emerald-50/60 text-emerald-950 border-emerald-200"
+                  ? "bg-blue-50/60 text-blue-950 border-blue-200"
                   : "bg-slate-50 text-slate-400 border-slate-200/80 opacity-60"
               }`}
             >
@@ -43,9 +43,9 @@ export default function OrderTimeline({ status, history = [] }) {
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black ${
                       isCurrent
-                        ? "bg-emerald-500 text-slate-950"
+                        ? "bg-amber-500 text-slate-950"
                         : isPassed
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-blue-600 text-white"
                         : "bg-slate-200 text-slate-600"
                     }`}
                   >
@@ -55,9 +55,9 @@ export default function OrderTimeline({ status, history = [] }) {
                     <Icon
                       className={`w-4 h-4 ${
                         isCurrent
-                          ? "text-emerald-400"
+                          ? "text-amber-400"
                           : isPassed
-                          ? "text-emerald-600"
+                          ? "text-blue-600"
                           : "text-slate-400"
                       }`}
                     />
@@ -78,7 +78,7 @@ export default function OrderTimeline({ status, history = [] }) {
                   isCurrent
                     ? "text-slate-300 font-medium"
                     : isPassed
-                    ? "text-emerald-800 font-medium"
+                    ? "text-blue-800 font-medium"
                     : "text-slate-400"
                 }`}
               >

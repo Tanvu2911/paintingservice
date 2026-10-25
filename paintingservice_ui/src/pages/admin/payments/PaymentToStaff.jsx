@@ -1,26 +1,19 @@
 import { useState, useEffect, useMemo } from "react";
 import { useOutletContext, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import {
-  QrCode,
   RefreshCw,
   Search,
-  Check,
-  ExternalLink,
-  Wallet,
-  ArrowDownLeft,
-  ArrowUpRight,
   CreditCard,
-  Clock,
-  Eye,
+  Wallet,
   ShieldAlert,
 } from "lucide-react";
 import AxiosConfig from "../../../util/AxiosConfig";
-import StatusBadge from "../../../components/common/StatusBadge";
 import LoadingSpinner from "../../../components/common/LoadingSpinner";
-import Modal from "../../../components/common/Modal";
-import QRCodePayment from "../../../components/common/QRCodePayment";
 import StaffBookingPayoutTab from "./components/StaffBookingPayoutTab";
 import StaffWarrantyPayoutTab from "./components/StaffWarrantyPayoutTab";
+import CustomerRevenueTab from "./components/CustomerRevenueTab";
+import ReconciliationLedgerTab from "./components/ReconciliationLedgerTab";
+import StaffPayoutModal from "../../../components/common/StaffPayoutModal";
 import { formatMoney } from "../../../util/formatters";
 import { getVietQRBankCode, calculateFinancials } from "../../../util/orderFlowUtils";
 
@@ -38,19 +31,6 @@ function parseDate(raw) {
 function fmtDate(raw) {
   const d = parseDate(raw);
   return d ? d.toLocaleDateString("vi-VN") : "—";
-}
-
-// ── Badge nhỏ
-function Badge({ ok, okLabel = "Đã chi", failLabel = "Chưa chi" }) {
-  return ok ? (
-    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-      <Check className="w-2.5 h-2.5" /> {okLabel}
-    </span>
-  ) : (
-    <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
-      {failLabel}
-    </span>
-  );
 }
 
 // ── KPI summary strip (4 thẻ tài chính tinh gọn)
@@ -87,6 +67,7 @@ export default function PaymentToStaff() {
   const initialSearch = searchParams.get("search") ?? location.state?.search ?? "";
 
   const [activeTab, setActiveTab] = useState(initialTab); // "CUSTOMER" | "STAFF" | "WARRANTY" | "RECONCILIATION"
+  const [customerSubTab, setCustomerSubTab] = useState("ALL");
   const [search, setSearch] = useState(String(initialSearch));
   const [paymentFilter, setPaymentFilter] = useState("ALL"); // "ALL" | "PAID_ALL" | "PAID_DEPOSIT" | "UNPAID"
   const [ledgerTypeFilter, setLedgerTypeFilter] = useState("ALL"); // "ALL" | "IN" | "OUT"
@@ -264,7 +245,7 @@ export default function PaymentToStaff() {
         staffPending += supS.amount;
       }
 
-      const srvItems = (o.bookingServices || []).filter((bs) => bs.technicianId);
+      const srvItems = (o.bookingServices || []).filter((bs) => bs.technicianId && !bs.cancelled);
       if (srvItems.length > 0) {
         const uniqueTechIds = [...new Set(srvItems.map((bs) => bs.technicianId))];
         uniqueTechIds.forEach((tId) => {
@@ -474,7 +455,7 @@ export default function PaymentToStaff() {
 
       // Kiểm tra xem đơn có chia thợ theo từng dịch vụ không (Quan hệ N - N)
       const serviceItemsWithTech = (o.bookingServices || []).filter(
-        (bs) => bs.technicianId
+        (bs) => bs.technicianId && !bs.cancelled
       );
 
       if (serviceItemsWithTech.length > 0) {
@@ -862,96 +843,17 @@ export default function PaymentToStaff() {
         <>
           {/* ════════════════ TAB 1: THU TIỀN CÔNG TRÌNH (KHÁCH HÀNG) ════════════════ */}
           {activeTab === "CUSTOMER" && (
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr>
-                      <th className={thCls}>Mã đơn &amp; Ngày</th>
-                      <th className={thCls}>Khách hàng</th>
-                      <th className={thCls}>Dịch vụ &amp; Địa chỉ</th>
-                      <th className={thCls + " text-right"}>Tổng giá trị</th>
-                      <th className={thCls + " text-right"}>Thực thu (Cọc &amp; Tất toán)</th>
-                      <th className={thCls + " text-center"}>Trạng thái</th>
-                      <th className={thCls + " text-right"}>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50 text-xs">
-                    {filteredOrders.length === 0 ? (
-                      <tr>
-                        <td colSpan="7" className="py-12 text-center text-slate-400">
-                          Không tìm thấy đơn hàng nào phù hợp bộ lọc.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredOrders.map((o) => {
-                        const fin = calculateFinancials(o);
-                        const customerName = o.customerName || o.customer?.fullName || o.customer?.username || "—";
-
-                        return (
-                          <tr
-                            key={o.id}
-                            onClick={() => navigate(`/admin/bookings/${o.id}`)}
-                            className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
-                          >
-                            <td className={tdCls}>
-                              <div className="font-bold text-slate-900 font-mono">#{o.id}</div>
-                              <div className="text-[11px] text-slate-400">{fmtDate(o.createdAt)}</div>
-                            </td>
-                            <td className={tdCls}>
-                              <p className="font-bold text-slate-800">{customerName}</p>
-                              {o.customerPhone && <p className="text-[11px] text-slate-400">{o.customerPhone}</p>}
-                            </td>
-                            <td className={tdCls + " max-w-[220px]"}>
-                              <p className="font-semibold text-slate-800 truncate">{o.serviceName || o.service?.name || "—"}</p>
-                              <p className="text-[11px] text-slate-400 truncate">{o.address || "—"}</p>
-                            </td>
-                            <td className={tdCls + " text-right font-bold text-slate-900 font-mono"}>
-                              {formatMoney(fin.total)}
-                            </td>
-                            <td className={tdCls + " text-right"}>
-                              <div className="font-bold text-emerald-700 font-mono">{formatMoney(fin.collected)}</div>
-                              <div className="flex items-center justify-end gap-1 mt-0.5">
-                                <Badge ok={fin.isDepositPaid} okLabel="Cọc 30%" failLabel="Chưa cọc" />
-                                {fin.isFinalPaid && <Badge ok={true} okLabel="Tất toán 100%" />}
-                              </div>
-                            </td>
-                            <td className={tdCls + " text-center"}>
-                              <StatusBadge status={o.status} />
-                            </td>
-                            <td className={tdCls + " text-right whitespace-nowrap"} onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-end gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/admin/bookings/${o.id}`)}
-                                  className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-                                  title="Xem chi tiết đơn hàng"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Băng tổng kết Tab 1 */}
-              <div className="border-t border-slate-100 bg-slate-50/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs">
-                <div className="flex flex-wrap gap-6 text-slate-600">
-                  <span>Tổng giá trị đơn: <strong className="text-slate-900 font-mono">{formatMoney(kpi.totalContractValue)}</strong></span>
-                  <span>Đã thu cọc (30%): <strong className="text-blue-700 font-mono">{formatMoney(kpi.depositCollected)}</strong></span>
-                  <span>Đã thu tất toán (70%): <strong className="text-emerald-700 font-mono">{formatMoney(kpi.finalCollected)}</strong></span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-500 font-medium">Tổng thực thu từ khách:</span>
-                  <span className="text-sm font-black text-emerald-700 font-mono">{formatMoney(kpi.totalCollected)}</span>
-                </div>
-              </div>
-            </div>
+            <CustomerRevenueTab
+              customerSubTab={customerSubTab}
+              setCustomerSubTab={setCustomerSubTab}
+              filteredOrders={filteredOrders}
+              filteredWarrantyClaims={filteredWarrantyClaims}
+              kpi={kpi}
+              fmtDate={fmtDate}
+              navigate={navigate}
+              thCls={thCls}
+              tdCls={tdCls}
+            />
           )}
 
           {/* ════════════════ TAB 2: QUYẾT TOÁN NHÂN VIÊN ════════════════ */}
@@ -985,223 +887,31 @@ export default function PaymentToStaff() {
 
           {/* ════════════════ TAB 4: SỔ CÁI ĐỐI SOÁT DÒNG TIỀN ════════════════ */}
           {activeTab === "RECONCILIATION" && (
-            <div className="space-y-5">
-              {/* Thẻ Dòng Tiền Ròng Hệ Thống (Master Wallet Card) */}
-              <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-                <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div>
-                    <div className="flex items-center gap-2 text-slate-300 text-xs font-semibold uppercase tracking-wider mb-1">
-                      <Wallet className="w-4 h-4 text-emerald-400" />
-                      <span>Số Dư Dòng Tiền Thực Tế Hệ Thống (Dòng Tiền Ròng)</span>
-                    </div>
-                    <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight font-mono">
-                      {formatMoney(kpi.systemNetBalance)}
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-2 max-w-xl">
-                      Công thức đối soát: <strong className="text-emerald-300">Tổng thực thu từ khách (+{formatMoney(kpi.totalCollected)})</strong> trừ đi <strong className="text-rose-300">Tổng đã chi trả nhân sự (-{formatMoney(kpi.staffPaid)})</strong>.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 shrink-0">
-                    <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10 text-xs">
-                      <p className="text-slate-400 font-medium">Tổng Thu Vào (+)</p>
-                      <p className="text-base font-bold text-emerald-400 mt-0.5 font-mono">{formatMoney(kpi.totalCollected)}</p>
-                    </div>
-                    <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 border border-white/10 text-xs">
-                      <p className="text-slate-400 font-medium">Tổng Đã Chi (-)</p>
-                      <p className="text-base font-bold text-rose-400 mt-0.5 font-mono">{formatMoney(kpi.staffPaid)}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bảng Đối Soát Chi Tiết Giao Dịch */}
-              <div className="bg-white rounded-3xl border border-slate-100 shadow-xs overflow-hidden">
-                <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm">Sổ Nhật Ký Thu Chi & Đối Soát Giao Dịch</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">Theo dõi chi tiết từng dòng tiền vào và ra gắn liền với mã đơn công trình</p>
-                  </div>
-                  <span className="text-xs text-slate-500 font-mono font-medium">
-                    {filteredLedger.length} giao dịch đối soát
-                  </span>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                    <thead>
-                      <tr>
-                        <th className={thCls}>Luồng</th>
-                        <th className={thCls}>Mã Đơn</th>
-                        <th className={thCls}>Danh Mục Giao Dịch</th>
-                        <th className={thCls}>Đối Tác / Nhân Sự</th>
-                        <th className={thCls + " text-right"}>Số Tiền</th>
-                        <th className={thCls + " text-center"}>Trạng Thái</th>
-                        <th className={thCls}>Ngày Ghi Nhận</th>
-                        <th className={thCls + " text-right"}>Thao Tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-50 text-xs">
-                      {filteredLedger.length === 0 ? (
-                        <tr>
-                          <td colSpan="8" className="py-12 text-center text-slate-400">
-                            Không có giao dịch đối soát nào phù hợp.
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredLedger.map((item) => (
-                          <tr
-                            key={item.id}
-                            onClick={() => navigate(`/admin/bookings/${item.bookingId}`)}
-                            className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
-                          >
-                            {/* In/Out icon */}
-                            <td className={tdCls}>
-                              {item.type === "IN" ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
-                                  <ArrowDownLeft className="w-3 h-3 text-emerald-600" /> Vào (+)
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-lg">
-                                  <ArrowUpRight className="w-3 h-3 text-rose-600" /> Ra (-)
-                                </span>
-                              )}
-                            </td>
-
-                            <td className={tdCls + " font-bold text-slate-900 font-mono"}>
-                              #{item.bookingId}
-                            </td>
-
-                            <td className={tdCls + " font-semibold text-slate-800"}>
-                              {item.category}
-                            </td>
-
-                            <td className={tdCls}>
-                              <p className="font-bold text-slate-800">{item.party}</p>
-                              <p className="text-[10px] text-slate-400">{item.partyRole}</p>
-                            </td>
-
-                            <td className={tdCls + " text-right font-black font-mono"}>
-                              <span className={item.type === "IN" ? "text-emerald-700" : "text-rose-600"}>
-                                {item.type === "IN" ? "+" : "-"}{formatMoney(item.amount)}
-                              </span>
-                            </td>
-
-                            <td className={tdCls + " text-center"}>
-                              {item.status === "COMPLETED" ? (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                  <Check className="w-2.5 h-2.5" /> {item.statusText}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                  <Clock className="w-2.5 h-2.5" /> {item.statusText}
-                                </span>
-                              )}
-                            </td>
-
-                            <td className={tdCls + " text-slate-400 whitespace-nowrap"}>
-                              {fmtDate(item.date)}
-                            </td>
-
-                            <td className={tdCls + " text-right whitespace-nowrap"} onClick={(e) => e.stopPropagation()}>
-                              <div className="flex items-center justify-end gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => navigate(`/admin/bookings/${item.bookingId}`)}
-                                  className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
-                                  title="Xem chi tiết đơn hàng"
-                                >
-                                  <Eye className="w-4 h-4" />
-                                </button>
-                                {item.canPayout && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (item.isWarranty) {
-                                        openWarrantyPayoutQR(item.claim, item.staffId, item.party, item.role, item.amount, { payoutNote: item.payoutNote });
-                                      } else {
-                                        openPayoutQR(item.order, item.staffId, item.party, item.role, item.amount);
-                                      }
-                                    }}
-                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg transition cursor-pointer"
-                                  >
-                                    <QrCode className="w-3 h-3" /> Quyết toán
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Tổng kết Sổ cái */}
-                <div className="border-t border-slate-100 bg-slate-50/80 px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs">
-                  <div className="flex flex-wrap gap-6 text-slate-600">
-                    <span>Tổng dòng tiền vào: <strong className="text-emerald-700 font-mono">+{formatMoney(kpi.totalCollected)}</strong></span>
-                    <span>Tổng dòng tiền đã chi: <strong className="text-rose-600 font-mono">-{formatMoney(kpi.staffPaid)}</strong></span>
-                    <span>Chờ quyết toán: <strong className="text-amber-700 font-mono">{formatMoney(kpi.staffPending)}</strong></span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-500 font-medium">Số dư ròng hệ thống:</span>
-                    <span className="text-sm font-black text-slate-900 font-mono">{formatMoney(kpi.systemNetBalance)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <ReconciliationLedgerTab
+              filteredLedger={filteredLedger}
+              kpi={kpi}
+              fmtDate={fmtDate}
+              openPayoutQR={openPayoutQR}
+              openWarrantyPayoutQR={openWarrantyPayoutQR}
+              navigate={navigate}
+              thCls={thCls}
+              tdCls={tdCls}
+            />
           )}
         </>
       )}
 
-      {/* ── Modal quyết toán VietQR */}
-      <Modal
-        isOpen={!!payoutModal}
+      {/* ── Modal quyết toán VietQR dùng chung */}
+      <StaffPayoutModal
+        isOpen={Boolean(payoutModal)}
         onClose={() => setPayoutModal(null)}
-        title={`Thanh toán thù lao — ${payoutModal?.staffName || ""}`}
-        size="md"
-      >
-        {payoutModal && (
-          <div className="space-y-4">
-            <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 text-xs space-y-2">
-              {[
-                ["Nhân sự", `${payoutModal.staffName} (${payoutModal.role === "SURVEYOR" ? "Giám sát viên" : "Kỹ thuật viên"})`],
-                ["Ngân hàng", payoutModal.bankName],
-                ["Số tài khoản", payoutModal.bankAccountNumber],
-                ["Chủ TK", payoutModal.bankAccountName],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between">
-                  <span className="text-slate-500">{k}:</span>
-                  <span className="font-bold text-slate-800">{v}</span>
-                </div>
-              ))}
-              <div className="flex justify-between pt-2 border-t border-slate-200">
-                <span className="text-slate-500">Số tiền quyết toán:</span>
-                <span className="font-black text-emerald-700 text-sm">{formatMoney(payoutModal.amount)}</span>
-              </div>
-            </div>
-            <QRCodePayment
-              amount={payoutModal.amount}
-              orderId={payoutModal.orderId}
-              bankId={payoutModal.bankCode}
-              bankName={payoutModal.bankName}
-              accountNo={payoutModal.bankAccountNumber}
-              accountName={payoutModal.bankAccountName}
-              addInfo={`LUONG DH${payoutModal.orderId} ${payoutModal.role === "SURVEYOR" ? "GS" : "KT"}`}
-              title={`Quét mã VietQR trả thù lao cho ${payoutModal.staffName}`}
-              subTitle={payoutModal.role === "SURVEYOR" ? "Giám sát viên" : "Kỹ thuật viên thi công"}
-              note="Quét mã trên app ngân hàng rồi bấm Xác nhận để ghi nhận."
-              confirmText={submitting ? "Đang xác nhận..." : `Xác nhận đã chuyển ${formatMoney(payoutModal.amount)}`}
-              confirmColor="bg-emerald-600 hover:bg-emerald-700"
-              onConfirm={confirmPayout}
-              onClose={() => setPayoutModal(null)}
-              loading={submitting}
-            />
-          </div>
-        )}
-      </Modal>
+        data={payoutModal}
+        onChangeAmount={(newAmt) =>
+          setPayoutModal((prev) => (prev ? { ...prev, amount: newAmt } : null))
+        }
+        onConfirm={confirmPayout}
+        loading={submitting}
+      />
     </div>
   );
 }

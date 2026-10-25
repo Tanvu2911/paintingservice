@@ -216,7 +216,7 @@ export default function StaffLayout({ user, onLogout, showToast }) {
         onConfirm={confirmLogout}
         title="Đăng xuất"
         message="Bạn có chắc muốn đăng xuất khỏi hệ thống?"
-        confirmColor="bg-emerald-600 hover:bg-emerald-700"
+        confirmColor="bg-blue-600 hover:bg-blue-700"
       />
     </div>
   );

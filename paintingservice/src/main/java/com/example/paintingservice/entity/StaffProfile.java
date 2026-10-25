@@ -10,7 +10,7 @@ import com.example.paintingservice.enums.*;
  */
 @Entity
 @Table(name = "staff_profiles", indexes = {
-        @Index(name = "idx_staff_type_available", columnList = "staff_type, available")
+        @Index(name = "idx_staff_available", columnList = "available")
 })
 @Getter
 @Setter
@@ -31,9 +31,6 @@ public class StaffProfile {
     private Integer experienceYears;
     private Double rating;
     private Boolean available;
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private StaffType staffType;
 
     @Column(name = "service_area", columnDefinition = "TEXT")
     private String serviceArea; // Khu vực hoạt động (các quận/huyện tại Hà Nội)

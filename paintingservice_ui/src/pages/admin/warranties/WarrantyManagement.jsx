@@ -78,8 +78,8 @@ export default function WarrantyManagement() {
   const fetchStaff = async () => {
     try {
       const [supRes, workerRes] = await Promise.all([
-        AxiosConfig.get("/staff?staffType=SUPERVISOR").catch(() => ({ data: [] })),
-        AxiosConfig.get("/staff?staffType=WORKER").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_SUPERVISOR").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_TECHNICIAN").catch(() => ({ data: [] })),
       ]);
 
       let rawSup = Array.isArray(supRes.data) ? supRes.data : (supRes.data?.content || supRes.data?.data || []);
@@ -90,17 +90,15 @@ export default function WarrantyManagement() {
         const list = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || allRes.data?.data || []);
         rawSup = list.filter(
           (s) =>
-            s.role === "ROLE_SURVEYOR" ||
             s.role === "ROLE_SUPERVISOR" ||
-            s.staffType === "SUPERVISOR" ||
-            s.staffType === "SURVEYOR"
+            s.role === "ROLE_SURVEYOR" ||
+            s.role === "SUPERVISOR"
         );
         rawWorker = list.filter(
           (s) =>
             s.role === "ROLE_TECHNICIAN" ||
             s.role === "ROLE_WORKER" ||
-            s.staffType === "WORKER" ||
-            s.staffType === "TECHNICIAN"
+            s.role === "TECHNICIAN"
         );
       }
 

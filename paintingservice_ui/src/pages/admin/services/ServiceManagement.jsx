@@ -206,14 +206,14 @@ export default function ServiceManagement() {
             placeholder="Tìm kiếm gói dịch vụ..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
           />
         </div>
 
         <button
           type="button"
           onClick={handleOpenCreate}
-          className="w-full sm:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Thêm dịch vụ mới</span>
@@ -245,11 +245,11 @@ export default function ServiceManagement() {
               <div
                 key={srv.id}
                 onClick={() => setSelectedServiceForDetail(srv)}
-                className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all duration-200 flex flex-col justify-between group cursor-pointer"
+                className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs hover:shadow-md hover:border-blue-300 transition-all duration-200 flex flex-col justify-between group cursor-pointer"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                    <div className="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
                       <Paintbrush className="w-6 h-6" />
                     </div>
                     <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full">
@@ -257,7 +257,7 @@ export default function ServiceManagement() {
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-slate-900 text-base mb-2 group-hover:text-emerald-600 transition">
+                  <h3 className="font-bold text-slate-900 text-base mb-2 group-hover:text-blue-600 transition">
                     {srv.name}
                   </h3>
                   <p className="text-xs text-slate-500 leading-relaxed mb-4 line-clamp-3">
@@ -266,11 +266,11 @@ export default function ServiceManagement() {
 
                   <div className="space-y-1.5 mb-6 text-xs text-slate-600">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span>Sơn chính hãng 100%</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                       <span>Bảo hành theo hợp đồng</span>
                     </div>
                   </div>
@@ -281,7 +281,7 @@ export default function ServiceManagement() {
                     <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider block">
                       Đơn giá cơ sở
                     </span>
-                    <span className="text-sm font-black text-emerald-700">
+                    <span className="text-sm font-black text-blue-700">
                       {srv.basePrice ? `${formatMoney(srv.basePrice)} / m²` : "Khảo sát báo giá"}
                     </span>
                   </div>
@@ -345,7 +345,7 @@ export default function ServiceManagement() {
               placeholder="VD: Sơn nội thất Dulux 5in1"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition ${formErrors.name ? "border-rose-300" : "border-slate-200"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition ${formErrors.name ? "border-rose-300" : "border-slate-200"
                 }`}
             />
             {formErrors.name && (
@@ -363,7 +363,7 @@ export default function ServiceManagement() {
               placeholder="VD: 55000"
               value={formData.basePrice}
               onChange={(e) => setFormData({ ...formData, basePrice: e.target.value })}
-              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition ${formErrors.basePrice ? "border-rose-300" : "border-slate-200"
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition ${formErrors.basePrice ? "border-rose-300" : "border-slate-200"
                 }`}
             />
             {formErrors.basePrice && (
@@ -380,7 +380,7 @@ export default function ServiceManagement() {
               placeholder="Mô tả chất lượng sơn, bề mặt thi công, bảo hành..."
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition resize-none"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition resize-none"
             />
           </div>
 
@@ -396,7 +396,7 @@ export default function ServiceManagement() {
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs"
+              className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs"
             >
               {submitting ? "Đang lưu..." : editingService ? "Lưu thay đổi" : "Tạo dịch vụ"}
             </button>
@@ -416,14 +416,14 @@ export default function ServiceManagement() {
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-800 text-sm">{selectedServiceForDetail.name}</span>
-                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-200">
                   Mã gói: #{selectedServiceForDetail.id}
                 </span>
               </div>
 
               <div>
                 <span className="text-slate-400 font-medium">Đơn giá cơ sở:</span>
-                <p className="text-base font-black text-emerald-700 mt-0.5 font-mono">
+                <p className="text-base font-black text-blue-700 mt-0.5 font-mono">
                   {selectedServiceForDetail.basePrice
                     ? `${formatMoney(selectedServiceForDetail.basePrice)} / m²`
                     : "Khảo sát báo giá"}

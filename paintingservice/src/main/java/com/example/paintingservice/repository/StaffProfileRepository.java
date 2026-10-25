@@ -2,7 +2,6 @@ package com.example.paintingservice.repository;
 
 import com.example.paintingservice.entity.StaffProfile;
 import com.example.paintingservice.entity.User;
-import com.example.paintingservice.enums.StaffType;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,7 +16,7 @@ public interface StaffProfileRepository extends JpaRepository<StaffProfile, Long
     Optional<StaffProfile> findByUser(User user);
 
     @EntityGraph(attributePaths = {"user", "user.role"})
-    List<StaffProfile> findByStaffTypeAndAvailableTrue(StaffType staffType);
+    List<StaffProfile> findByUser_Role_NameAndAvailableTrue(String roleName);
 
     boolean existsByUserId(Long userId);
 

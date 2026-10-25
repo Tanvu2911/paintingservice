@@ -256,8 +256,8 @@ export default function CustomerManagement() {
   const openEdit = (cust) => {
     setEditingCustomer(cust);
     setFormData({
-      username: cust.username || "",
-      fullName: cust.fullName || "",
+      username: cust.username || cust.fullName || "",
+      fullName: cust.username || cust.fullName || "",
       email: cust.email || "",
       phoneNumber: cust.phoneNumber || "",
       address: cust.address || "",
@@ -275,7 +275,7 @@ export default function CustomerManagement() {
     try {
       const payload = {
         username: formData.username.trim(),
-        fullName: formData.fullName ? formData.fullName.trim() : null,
+        fullName: formData.username.trim(),
         email: formData.email ? formData.email.trim() : null,
         phoneNumber: formData.phoneNumber ? formData.phoneNumber.trim() : null,
         address: formData.address ? formData.address.trim() : null,
@@ -445,14 +445,14 @@ export default function CustomerManagement() {
                         <td className="py-4 px-5">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center font-bold text-xs shrink-0">
-                              {(c.fullName || c.username || "K").charAt(0).toUpperCase()}
+                              {(c.username || c.fullName || "K").charAt(0).toUpperCase()}
                             </div>
                             <div>
                               <div className="font-bold text-slate-900 group-hover:text-blue-600 transition">
-                                {c.fullName || `@${c.username}`}
+                                {c.username || c.fullName || "Khách hàng"}
                               </div>
                               <div className="text-[11px] text-slate-400">
-                                ID: #{c.id} {c.fullName ? `(@${c.username})` : ""}
+                                ID: #{c.id}
                               </div>
                             </div>
                           </div>
@@ -495,11 +495,10 @@ export default function CustomerManagement() {
                         {/* Trạng thái */}
                         <td className="py-4 px-5">
                           <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                              c.status === "ACTIVE" || !c.status
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${c.status === "ACTIVE" || !c.status
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : "bg-slate-100 text-slate-600 border border-slate-200"
-                            }`}
+                              }`}
                           >
                             <span className="w-1.5 h-1.5 rounded-full bg-current" />
                             {c.status || "ACTIVE"}
@@ -573,11 +572,10 @@ export default function CustomerManagement() {
               <button
                 type="button"
                 onClick={() => setDetailTab("bookings")}
-                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  detailTab === "bookings"
+                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${detailTab === "bookings"
                     ? "border-slate-900 text-slate-900 font-black"
                     : "border-transparent text-slate-500 hover:text-slate-700"
-                }`}
+                  }`}
               >
                 <ClipboardList className="w-3.5 h-3.5 text-slate-400" />
                 <span>Đơn hàng ({selectedCustomer.bookings?.length || 0})</span>
@@ -585,11 +583,10 @@ export default function CustomerManagement() {
               <button
                 type="button"
                 onClick={() => setDetailTab("contracts")}
-                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  detailTab === "contracts"
+                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${detailTab === "contracts"
                     ? "border-slate-900 text-slate-900 font-black"
                     : "border-transparent text-slate-500 hover:text-slate-700"
-                }`}
+                  }`}
               >
                 <FileText className="w-3.5 h-3.5 text-slate-400" />
                 <span>Hợp đồng ({selectedCustomer.contracts?.length || 0})</span>
@@ -597,11 +594,10 @@ export default function CustomerManagement() {
               <button
                 type="button"
                 onClick={() => setDetailTab("profile")}
-                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${
-                  detailTab === "profile"
+                className={`pb-2.5 px-3 border-b-2 transition cursor-pointer flex items-center gap-1.5 ${detailTab === "profile"
                     ? "border-slate-900 text-slate-900 font-black"
                     : "border-transparent text-slate-500 hover:text-slate-700"
-                }`}
+                  }`}
               >
                 <User className="w-3.5 h-3.5 text-slate-400" />
                 <span>Thông tin cá nhân</span>
@@ -700,11 +696,10 @@ export default function CustomerManagement() {
                           <span>Mã HĐ: {c.contractCode || `#${c.id}`}</span>
                         </span>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10.5px] ${
-                            c.customerSigned
+                          className={`px-2.5 py-0.5 rounded-full font-bold text-[10.5px] ${c.customerSigned
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : "bg-slate-100 text-slate-600 border border-slate-200"
-                          }`}
+                            }`}
                         >
                           {c.customerSigned ? "✓ Khách đã ký" : "Chờ khách ký"}
                         </span>
@@ -728,15 +723,9 @@ export default function CustomerManagement() {
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <span className="text-slate-400 font-medium">Tên hiển thị:</span>
+                    <span className="text-slate-400 font-medium">Họ và tên:</span>
                     <p className="font-bold text-slate-800 text-sm mt-0.5">
-                      {selectedCustomer.fullName || "Chưa cập nhật"}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 font-medium">Tên đăng nhập:</span>
-                    <p className="font-mono font-bold text-slate-800 text-sm mt-0.5">
-                      @{selectedCustomer.username}
+                      {selectedCustomer.username || selectedCustomer.fullName || "Chưa cập nhật"}
                     </p>
                   </div>
                   <div>
@@ -789,25 +778,13 @@ export default function CustomerManagement() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <label className="block text-slate-600 font-bold mb-1">
-                Tên đăng nhập <span className="text-rose-500">*</span>
+                Họ và tên <span className="text-rose-500">*</span>
               </label>
               <input
                 type="text"
                 required
-                disabled={!!editingCustomer}
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-400 disabled:bg-slate-100"
-                placeholder="VD: customer01"
-              />
-            </div>
-
-            <div>
-              <label className="block text-slate-600 font-bold mb-1">Họ và tên</label>
-              <input
-                type="text"
-                value={formData.fullName}
-                onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-slate-400/20 focus:border-slate-400"
                 placeholder="VD: Nguyễn Văn A"
               />

@@ -6,7 +6,6 @@ import com.example.paintingservice.entity.Notification;
 import com.example.paintingservice.entity.StaffProfile;
 import com.example.paintingservice.entity.User;
 import com.example.paintingservice.enums.BookingStatus;
-import com.example.paintingservice.enums.StaffType;
 import com.example.paintingservice.enums.UserStatus;
 import com.example.paintingservice.repository.BookingRepository;
 import com.example.paintingservice.repository.StaffProfileRepository;
@@ -42,7 +41,7 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     /**
      * Tự động tìm kiếm và phân công Giám sát viên (SUPERVISOR) phù hợp nhất
      * dựa trên thuật toán Smart Scoring:
-     * 1. Lọc: role = ROLE_SUPERVISOR / staffType = SUPERVISOR, available = true, user active.
+     * 1. Lọc: role = ROLE_SUPERVISOR, available = true, user active.
      * 2. Điểm khu vực (Service Area Match): +100 điểm nếu quận/huyện trong địa chỉ khách khớp với serviceArea của giám sát.
      * 3. Điểm cân bằng tải (Workload Balancing): + tối đa 50 điểm cho người đang có ít đơn khảo sát nhất.
      * 4. Điểm đánh giá (Rating): + rating * 2.0 (tối đa 10 điểm).
@@ -58,28 +57,13 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     private List<StaffCandidate> getSupervisorCandidates(List<Long> excludedUserIds) {
         Map<Long, StaffCandidate> map = new LinkedHashMap<>();
 
-        // 1. Lấy từ staffProfileRepository với staffType = SUPERVISOR
-        List<StaffProfile> profiles = staffProfileRepository.findAll();
-        for (StaffProfile sp : profiles) {
-            if (sp.getUser() == null) continue;
-            User u = sp.getUser();
-            if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
-            if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
-            if (sp.getStaffType() != StaffType.SUPERVISOR) continue;
-            if (Boolean.FALSE.equals(sp.getAvailable())) continue;
-            map.put(u.getId(), new StaffCandidate(u, sp));
-        }
-
-        // 2. Tìm thêm user có role ROLE_SUPERVISOR
-        List<User> supUsers = userRepository.findAllByRole_Name("ROLE_SUPERVISOR");
+        List<User> supUsers = userRepository.findAllByRole_Name(AppConstants.ROLE_SUPERVISOR);
         for (User u : supUsers) {
             if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
             if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
-            if (!map.containsKey(u.getId())) {
-                StaffProfile sp = staffProfileRepository.findByUserId(u.getId()).orElse(null);
-                if (sp != null && Boolean.FALSE.equals(sp.getAvailable())) continue;
-                map.put(u.getId(), new StaffCandidate(u, sp));
-            }
+            StaffProfile sp = staffProfileRepository.findByUserId(u.getId()).orElse(null);
+            if (sp != null && Boolean.FALSE.equals(sp.getAvailable())) continue;
+            map.put(u.getId(), new StaffCandidate(u, sp));
         }
 
         return new ArrayList<>(map.values());
@@ -88,48 +72,13 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     private List<StaffCandidate> getWorkerCandidates(List<Long> excludedUserIds) {
         Map<Long, StaffCandidate> map = new LinkedHashMap<>();
 
-        // 1. Lấy từ staffProfileRepository
-        List<StaffProfile> profiles = staffProfileRepository.findAll();
-        for (StaffProfile sp : profiles) {
-            if (sp.getUser() == null) continue;
-            User u = sp.getUser();
-            if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
-            if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
-            if (sp.getStaffType() == StaffType.SUPERVISOR) continue; // Bỏ qua giám sát
-            if (Boolean.FALSE.equals(sp.getAvailable())) continue; // Thợ chủ động tắt trạng thái sẵn sàng
-            map.put(u.getId(), new StaffCandidate(u, sp));
-        }
-
-        // 2. Lấy thêm từ User có ROLE_TECHNICIAN
         List<User> techUsers = userRepository.findAllByRole_Name(AppConstants.ROLE_TECHNICIAN);
         for (User u : techUsers) {
             if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
             if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
-            if (!map.containsKey(u.getId())) {
-                StaffProfile sp = staffProfileRepository.findByUserId(u.getId()).orElse(null);
-                if (sp != null) {
-                    if (sp.getStaffType() == StaffType.SUPERVISOR) continue;
-                    if (Boolean.FALSE.equals(sp.getAvailable())) continue;
-                    map.put(u.getId(), new StaffCandidate(u, sp));
-                } else {
-                    map.put(u.getId(), new StaffCandidate(u, null));
-                }
-            }
-        }
-
-        // 3. Lấy thêm từ User có ROLE_STAFF (nếu profile không phải SUPERVISOR)
-        List<User> staffUsers = userRepository.findAllByRole_Name(AppConstants.ROLE_STAFF);
-        for (User u : staffUsers) {
-            if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
-            if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
-            if (!map.containsKey(u.getId())) {
-                StaffProfile sp = staffProfileRepository.findByUserId(u.getId()).orElse(null);
-                if (sp != null) {
-                    if (sp.getStaffType() != StaffType.SUPERVISOR && !Boolean.FALSE.equals(sp.getAvailable())) {
-                        map.put(u.getId(), new StaffCandidate(u, sp));
-                    }
-                }
-            }
+            StaffProfile sp = staffProfileRepository.findByUserId(u.getId()).orElse(null);
+            if (sp != null && Boolean.FALSE.equals(sp.getAvailable())) continue;
+            map.put(u.getId(), new StaffCandidate(u, sp));
         }
 
         return new ArrayList<>(map.values());
@@ -167,21 +116,84 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
             User bestUser = null;
             double bestScore = -1.0;
 
+            // Tính toán công bằng tích lũy: thống kê số đơn mỗi giám sát đã nhận trong 30 ngày qua
+            java.time.LocalDateTime thirtyDaysAgo = java.time.LocalDateTime.now().minusDays(30);
+            Map<Long, Long> recentBookingCountMap = new HashMap<>();
+            long minRecentCount = Long.MAX_VALUE;
+
+            for (StaffCandidate sc : candidates) {
+                long recentCount = bookingRepository.countBySurveyor_IdAndCreatedAtAfter(sc.getUser().getId(), thirtyDaysAgo);
+                recentBookingCountMap.put(sc.getUser().getId(), recentCount);
+                if (recentCount < minRecentCount) {
+                    minRecentCount = recentCount;
+                }
+            }
+            if (minRecentCount == Long.MAX_VALUE) {
+                minRecentCount = 0;
+            }
+
             for (StaffCandidate sc : candidates) {
                 User u = sc.getUser();
                 StaffProfile sp = sc.getProfile();
 
                 double score = 0.0;
 
-                // 1. Ưu tiên Giám sát viên cũ do khách hàng chọn (+200 điểm nếu khả dụng và không bị loại trừ)
-                if (preferredSupervisorId != null && preferredSupervisorId.equals(u.getId())
-                        && (excludedUserIds == null || !excludedUserIds.contains(preferredSupervisorId))) {
-                    score += 200.0;
-                    log.info("[Auto-Assign-Supervisor] Giám sát viên cũ được chọn @{} (#{}) khớp đơn hàng, cộng 200 điểm ưu tiên",
-                            u.getUsername(), u.getId());
+                // 1. Kiểm tra trùng lịch hẹn khảo sát (Time-slot Collision Check - Bắt buộc)
+                boolean hasTimeConflict = false;
+                if (booking.getAppointmentDate() != null && booking.getAppointmentTime() != null) {
+                    long conflictCount = bookingRepository.countBySurveyor_IdAndAppointmentDateAndAppointmentTimeAndStatusIn(
+                            u.getId(),
+                            booking.getAppointmentDate(),
+                            booking.getAppointmentTime(),
+                            List.of(BookingStatus.SURVEY_ASSIGNED, BookingStatus.ACCEPTED));
+                    if (conflictCount > 0) {
+                        hasTimeConflict = true;
+                        score -= 500.0; // Phạt cực nặng nếu trùng đúng giờ hẹn khảo sát với công trình khác
+                        log.warn("[Auto-Assign-Supervisor] Ứng viên @{} (id={}) đã có lịch khảo sát trùng vào ngày {} lúc {} (-500 điểm)",
+                                u.getUsername(), u.getId(), booking.getAppointmentDate(), booking.getAppointmentTime());
+                    }
                 }
 
-                // 2. Khớp khu vực (Location Match)
+                // 2. Điểm công bằng phân chia công việc tích lũy (Cumulative Job Equity: Tối đa +70 điểm)
+                // Ưu tiên nhân viên nhận ít đơn nhất trong 30 ngày qua để kéo đều cơ hội và thu nhập
+                long recentAssigned = recentBookingCountMap.getOrDefault(u.getId(), 0L);
+                long diffFromMin = Math.max(0, recentAssigned - minRecentCount);
+                double cumulativeFairnessScore = Math.max(0.0, 70.0 - (diffFromMin * 10.0));
+                score += cumulativeFairnessScore;
+
+                // 3. Cân bằng tải công việc tức thời (Active Workload Balancing: Tối đa +40 điểm)
+                long activeSurveys = bookingRepository.countBySurveyor_IdAndStatusIn(
+                        u.getId(),
+                        List.of(BookingStatus.SURVEY_ASSIGNED, BookingStatus.ACCEPTED));
+                long activeProcessingProjects = bookingRepository.countBySurveyor_IdAndStatusIn(
+                        u.getId(),
+                        List.of(BookingStatus.PROCESSING, BookingStatus.WORKER_COMPLETED));
+
+                double activeWorkloadPenalty = (activeSurveys * 15.0) + (activeProcessingProjects * 8.0);
+                double activeWorkloadScore = Math.max(0.0, 40.0 - activeWorkloadPenalty);
+                score += activeWorkloadScore;
+
+                // Chặn quá tải: nếu đang có từ 3 ca khảo sát chưa lập biên bản thì phạt thêm điểm để san việc
+                if (activeSurveys >= 3) {
+                    score -= (activeSurveys - 2) * 35.0;
+                }
+
+                // 4. Phân bổ tải khảo sát trong cùng ngày (Same-day Survey Balancing: Tối đa +30 điểm)
+                if (booking.getAppointmentDate() != null) {
+                    long sameDaySurveys = bookingRepository.countBySurveyor_IdAndAppointmentDateAndStatusIn(
+                            u.getId(),
+                            booking.getAppointmentDate(),
+                            List.of(BookingStatus.SURVEY_ASSIGNED, BookingStatus.ACCEPTED));
+                    if (sameDaySurveys == 0) {
+                        score += 30.0; // Ngày đó chưa có ca nào -> ưu tiên phân bổ
+                    } else if (sameDaySurveys == 1) {
+                        score += 15.0; // Đã có 1 ca -> vẫn nhận tốt
+                    } else if (sameDaySurveys >= 3) {
+                        score -= (sameDaySurveys - 2) * 30.0; // Đã quá 2 ca trong ngày -> trừ điểm tránh quá tải di chuyển
+                    }
+                }
+
+                // 5. Khớp khu vực công trình (Location Match: Tối đa +60 điểm)
                 String serviceArea = (sp != null && sp.getServiceArea() != null) ? sp.getServiceArea().toLowerCase() : "";
                 boolean matchedArea = false;
                 if (!serviceArea.isBlank() && !rawAddress.isBlank()) {
@@ -200,28 +212,32 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                 }
 
                 if (matchedArea) {
-                    score += 100.0;
+                    score += 60.0;
                 } else if (serviceArea.contains("toàn hà nội") || serviceArea.contains("hà nội") || serviceArea.isBlank()) {
-                    score += 50.0;
+                    score += 30.0;
                 }
 
-                // 3. Cân bằng tải công việc (Workload Balancing)
-                long activeSurveyCount = bookingRepository.countBySurveyor_IdAndStatusIn(
-                        u.getId(),
-                        List.of(BookingStatus.SURVEY_ASSIGNED, BookingStatus.ACCEPTED));
-                double workloadScore = Math.max(0.0, 50.0 - (activeSurveyCount * 10.0));
-                score += workloadScore;
+                // 6. Ưu tiên Giám sát viên cũ do khách hàng chọn (+50 điểm nếu không trùng giờ và chưa quá tải)
+                if (preferredSupervisorId != null && preferredSupervisorId.equals(u.getId())
+                        && (excludedUserIds == null || !excludedUserIds.contains(preferredSupervisorId))) {
+                    if (!hasTimeConflict && activeSurveys < 3) {
+                        score += 50.0;
+                        log.info("[Auto-Assign-Supervisor] Giám sát viên cũ được chọn @{} khớp đơn và còn tải, cộng 50 điểm ưu tiên",
+                                u.getUsername());
+                    } else {
+                        score += 10.0;
+                    }
+                }
 
-                // 4. Điểm đánh giá (Rating)
+                // 7. Điểm đánh giá & kinh nghiệm chuẩn hóa (Merit Neutrality: Tối đa 8 điểm để tránh thiên vị thâm niên)
                 double rating = (sp != null && sp.getRating() != null) ? sp.getRating() : 5.0;
-                score += (rating * 2.0);
+                score += (rating * 1.0); // Tối đa 5.0 điểm
 
-                // 5. Kinh nghiệm (Experience)
                 int exp = (sp != null && sp.getExperienceYears() != null) ? sp.getExperienceYears() : 3;
-                score += Math.min(exp, 10) * 0.5;
+                score += Math.min(exp, 10) * 0.3; // Tối đa 3.0 điểm
 
-                log.info("[Auto-Assign-Supervisor] Candidate @{} (id={}) | Area Match: {} | Active Tasks: {} | Total Score: {}",
-                        u.getUsername(), u.getId(), matchedArea, activeSurveyCount, score);
+                log.info("[Auto-Assign-Supervisor] Candidate @{} (id={}) | 30d Tasks: {} | Active: {} | Projects: {} | Fairness: {} | Score: {}",
+                        u.getUsername(), u.getId(), recentAssigned, activeSurveys, activeProcessingProjects, cumulativeFairnessScore, score);
 
                 if (score > bestScore) {
                     bestScore = score;
@@ -331,17 +347,32 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                     score += 50.0;
                 }
 
-                // 3. Khớp chuyên môn dịch vụ (Specialty Match: +40 điểm)
+                // 3. Khớp chuyên môn dịch vụ (Specialty Match: Phân cấp rõ rệt)
                 String specialty = (sp != null && sp.getSpecialty() != null) ? sp.getSpecialty().toLowerCase() : "";
-                if (!serviceName.isBlank()) {
-                    if (specialty.contains(serviceName) || serviceName.contains(specialty)
-                            || specialty.contains("tất cả")
-                            || specialty.contains("sơn nhà")
-                            || specialty.contains("sơn")) {
-                        score += 40.0;
+                if (!serviceName.isBlank() && !specialty.isBlank()) {
+                    String[] specificKeywords = {
+                            "chống thấm", "epoxy", "bả", "thạch cao", "ngoại thất", "nội thất",
+                            "hiệu ứng", "cửa sắt", "gỗ", "sàn", "mái", "thẩm mỹ", "tường"
+                    };
+                    boolean matchedSpecificKeyword = false;
+                    for (String kw : specificKeywords) {
+                        if (serviceName.contains(kw) && specialty.contains(kw)) {
+                            matchedSpecificKeyword = true;
+                            break;
+                        }
+                    }
+
+                    if (matchedSpecificKeyword) {
+                        score += 70.0; // Khớp chuẩn chuyên môn ngành hẹp
+                    } else if (specialty.contains(serviceName) || serviceName.contains(specialty)) {
+                        score += 50.0; // Khớp trực tiếp tên gói dịch vụ
+                    } else if (specialty.contains("tất cả") || specialty.contains("trọn gói")) {
+                        score += 25.0; // Thợ đa năng
+                    } else if (specialty.contains("sơn")) {
+                        score += 10.0; // Thợ sơn thông thường
                     }
                 } else {
-                    score += 20.0;
+                    score += 15.0;
                 }
 
                 // 4. Cân bằng tải công việc (Workload Balancing: tối đa 50 điểm)
@@ -404,16 +435,39 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
         }
 
         Set<User> assignedWorkers = new LinkedHashSet<>();
+        Set<Long> alreadyAssignedWorkerIds = new HashSet<>();
 
-        // 1. Phân công cho từng hạng mục dịch vụ (Multi-service dispatch)
+        // Ghi nhận trước các thợ đã được phân công thủ công trên từng gói
         if (!serviceItems.isEmpty()) {
+            for (BookingServiceItem item : serviceItems) {
+                if (item.getTechnician() != null) {
+                    assignedWorkers.add(item.getTechnician());
+                    alreadyAssignedWorkerIds.add(item.getTechnician().getId());
+                }
+            }
+        }
+
+        // 1. Phân công cho từng hạng mục dịch vụ (Multi-service dispatch: phân bổ đa thợ)
+        if (!serviceItems.isEmpty()) {
+            boolean preferredTechAssigned = (preferredTech != null && alreadyAssignedWorkerIds.contains(preferredTech.getId()));
+
             for (BookingServiceItem item : serviceItems) {
                 if (item.getTechnician() == null) {
                     User itemWorker = null;
-                    if (preferredTech != null) {
+
+                    // Nếu khách có chọn thợ ưu tiên và thợ này chưa nhận gói nào trong đơn -> gán cho gói đầu tiên
+                    if (preferredTech != null && !preferredTechAssigned) {
                         itemWorker = preferredTech;
+                        preferredTechAssigned = true;
                     } else {
-                        itemWorker = autoAssignTechnicianForService(booking, item.getService(), null);
+                        // Tìm thợ chuyên trách khác cho dịch vụ này (loại trừ các thợ đã nhận việc trong đơn để gán thợ khác)
+                        List<Long> excludeList = new ArrayList<>(alreadyAssignedWorkerIds);
+                        itemWorker = autoAssignTechnicianForService(booking, item.getService(), excludeList);
+
+                        // Nếu không còn thợ khả dụng nào khác ở khu vực đó, mới fallback cho phép thợ đã gán nhận thêm gói
+                        if (itemWorker == null) {
+                            itemWorker = autoAssignTechnicianForService(booking, item.getService(), null);
+                        }
                     }
 
                     if (itemWorker == null && primaryWorker != null) {
@@ -423,6 +477,7 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                     if (itemWorker != null) {
                         item.setTechnician(itemWorker);
                         assignedWorkers.add(itemWorker);
+                        alreadyAssignedWorkerIds.add(itemWorker.getId());
                         log.info("[Auto-Assign-Worker] Đã gán đội thợ @{} cho hạng mục dịch vụ '{}' (#{}) của đơn #{}",
                                 itemWorker.getUsername(),
                                 item.getService() != null ? item.getService().getName() : "N/A",
@@ -431,6 +486,7 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                     }
                 } else {
                     assignedWorkers.add(item.getTechnician());
+                    alreadyAssignedWorkerIds.add(item.getTechnician().getId());
                 }
             }
             bookingServiceItemRepository.saveAll(serviceItems);
@@ -456,6 +512,7 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                 if (item.getTechnician() == null) {
                     item.setTechnician(primaryWorker);
                     assignedWorkers.add(primaryWorker);
+                    alreadyAssignedWorkerIds.add(primaryWorker.getId());
                     hasUpdatedItem = true;
                 }
             }
@@ -473,15 +530,14 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
             BigDecimal total = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
             BigDecimal workerFee = total.multiply(AppConstants.TECHNICIAN_COMMISSION_RATE);
 
-            // Gửi thông báo cho TẤT CẢ các thợ được phân công
+            // Gửi thông báo cho TẤT CẢ các thợ được phân công (ngắn gọn, xúc tích)
             for (User worker : assignedWorkers) {
                 notificationService.save(Notification.builder()
                         .user(worker)
-                        .title("Phân công thi công tự động #" + booking.getId())
+                        .title("Phân công thi công đơn #" + booking.getId())
                         .content(String.format(
-                                "Bạn đã được hệ thống tự động phân công thi công đơn hàng #%d (Địa chỉ: %s). Thù lao dự kiến: %s đ. Vui lòng vào hệ thống để tiếp nhận công việc.",
+                                "Bạn được phân công thi công đơn hàng #%d. Thù lao dự kiến: %s đ. Vui lòng vào hệ thống tiếp nhận.",
                                 booking.getId(),
-                                booking.getAddress() != null ? booking.getAddress() : "Theo đơn",
                                 String.format("%,d", workerFee.longValue())))
                         .createdAt(LocalDateTime.now())
                         .isRead(false)
@@ -491,15 +547,15 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
             // Gửi thông báo cho khách hàng
             if (booking.getCustomer() != null) {
                 String workerNames = assignedWorkers.stream()
-                        .map(w -> "@" + w.getUsername() + (w.getPhoneNumber() != null ? " (" + w.getPhoneNumber() + ")" : ""))
+                        .map(w -> "@" + w.getUsername())
                         .reduce((a, b) -> a + ", " + b)
                         .orElse("@" + primaryWorker.getUsername());
 
                 notificationService.save(Notification.builder()
                         .user(booking.getCustomer())
-                        .title("Đã phân công Đội thợ thi công #" + booking.getId())
+                        .title("Đã phân công đội thợ đơn #" + booking.getId())
                         .content(String.format(
-                                "Đơn hàng #%d đã hoàn tất đặt cọc thành công và được hệ thống phân công cho Đội thợ: %s. Đội thợ sẽ sớm liên hệ và tiếp nhận thi công theo lịch hẹn.",
+                                "Đơn hàng #%d đã được phân công đội thợ: %s.",
                                 booking.getId(),
                                 workerNames))
                         .createdAt(LocalDateTime.now())

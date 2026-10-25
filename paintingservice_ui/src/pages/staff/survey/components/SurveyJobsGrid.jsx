@@ -237,7 +237,7 @@ export default function SurveyJobsGrid({
                 <button
                   type="button"
                   onClick={() => handleSupervisorAccept(job.id)}
-                  className="flex-1 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>Nghiệm thu</span>

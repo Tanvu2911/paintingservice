@@ -138,12 +138,12 @@ export default function TechnicianDashboard() {
             {/* Nút Xem công trình */}
             <Link
               to="/staff/technician/jobs"
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-emerald-400/30 shadow-md cursor-pointer"
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-blue-400/30 shadow-md cursor-pointer"
             >
               <Briefcase className="w-4 h-4 text-white" />
               <span>Xem công trình</span>
               {Number(stats?.inProgress) > 0 && (
-                <span className="px-1.5 py-0.5 bg-white text-emerald-900 rounded-full text-[10px] font-black">
+                <span className="px-1.5 py-0.5 bg-white text-blue-900 rounded-full text-[10px] font-black">
                   {stats.inProgress}
                 </span>
               )}
