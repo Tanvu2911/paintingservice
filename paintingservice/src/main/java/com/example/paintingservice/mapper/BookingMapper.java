@@ -2,10 +2,11 @@ package com.example.paintingservice.mapper;
 
 import com.example.paintingservice.dto.BookingDto;
 import com.example.paintingservice.entity.Booking;
-import com.example.paintingservice.entity.ServiceEntity;
 import com.example.paintingservice.entity.User;
 import com.example.paintingservice.enums.BookingStatus;
 import com.example.paintingservice.enums.PaymentStatus;
+
+import java.math.BigDecimal;
 
 public class BookingMapper {
 
@@ -49,6 +50,8 @@ public class BookingMapper {
                 .depositPaidAt(booking.getDepositPaidAt())
                 .finalPaidAt(booking.getFinalPaidAt())
                 .completedAt(booking.getCompletedAt())
+                .suggestedTotalPrice(booking.getSuggestedTotalPrice())
+                .quoteExpiresAt(booking.getQuoteExpiresAt())
                 .address(booking.getAddress())
                 .description(booking.getDescription())
                 .createdAt(booking.getCreatedAt())
@@ -108,11 +111,14 @@ public class BookingMapper {
                             .serviceName(item.getService() != null ? item.getService().getName() : null)
                             .servicePrice(item.getService() != null ? item.getService().getBasePrice() : null)
                             .serviceDescription(item.getService() != null ? item.getService().getDescription() : null)
-                            .technicianId(item.getTechnician() != null ? item.getTechnician().getId() : null)
-                            .technicianName(getUserDisplayName(item.getTechnician()))
-                            .technicianPhone(item.getTechnician() != null ? item.getTechnician().getPhoneNumber() : null)
-                            .technicianAvatar(item.getTechnician() != null ? item.getTechnician().getAvatar() : null)
+                            .technicianId(item.getTechnician() != null ? item.getTechnician().getId() : (booking.getTechnician() != null ? booking.getTechnician().getId() : null))
+                            .technicianName(item.getTechnician() != null ? getUserDisplayName(item.getTechnician()) : (booking.getTechnician() != null ? getUserDisplayName(booking.getTechnician()) : null))
+                            .technicianPhone(item.getTechnician() != null ? item.getTechnician().getPhoneNumber() : (booking.getTechnician() != null ? booking.getTechnician().getPhoneNumber() : null))
+                            .technicianAvatar(item.getTechnician() != null ? item.getTechnician().getAvatar() : (booking.getTechnician() != null ? booking.getTechnician().getAvatar() : null))
+                            .technicianEmail(item.getTechnician() != null ? item.getTechnician().getEmail() : (booking.getTechnician() != null ? booking.getTechnician().getEmail() : null))
+                            .technicianAddress(item.getTechnician() != null ? item.getTechnician().getAddress() : (booking.getTechnician() != null ? booking.getTechnician().getAddress() : null))
                             .estimatedArea(item.getEstimatedArea())
+                            .actualArea(item.getActualArea())
                             .price(item.getPrice())
                             .note(item.getNote())
                             .technicianAccepted(item.getTechnicianAccepted())
@@ -130,12 +136,16 @@ public class BookingMapper {
                             .build())
                     .collect(java.util.stream.Collectors.toList());
             dto.setBookingServices(serviceItemDtos);
-            dto.setServiceIds(serviceItemDtos.stream()
+            java.util.List<com.example.paintingservice.dto.BookingServiceItemDto> activeItemDtos = serviceItemDtos.stream()
+                    .filter(item -> !Boolean.TRUE.equals(item.getCancelled()))
+                    .collect(java.util.stream.Collectors.toList());
+
+            dto.setServiceIds(activeItemDtos.stream()
                     .map(com.example.paintingservice.dto.BookingServiceItemDto::getServiceId)
                     .filter(java.util.Objects::nonNull)
                     .collect(java.util.stream.Collectors.toList()));
 
-            String combinedServiceName = serviceItemDtos.stream()
+            String combinedServiceName = activeItemDtos.stream()
                     .map(com.example.paintingservice.dto.BookingServiceItemDto::getServiceName)
                     .filter(java.util.Objects::nonNull)
                     .filter(s -> !s.isBlank())
@@ -147,6 +157,28 @@ public class BookingMapper {
             if (!dto.getServiceIds().isEmpty()) {
                 dto.setServiceId(dto.getServiceIds().get(0));
             }
+        }
+
+        try {
+            if (booking.getDetails() != null && !booking.getDetails().isEmpty()) {
+                java.util.List<com.example.paintingservice.dto.BookingDetailDto> detailDtos = booking.getDetails().stream()
+                        .map(BookingDetailMapper::toDto)
+                        .collect(java.util.stream.Collectors.toList());
+                dto.setBookingDetails(detailDtos);
+                com.example.paintingservice.dto.BookingDetailDto latest = detailDtos.get(detailDtos.size() - 1);
+                if (booking.getBookingServices() != null) {
+                    double totalActualArea = booking.getBookingServices().stream()
+                            .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                            .mapToDouble(i -> i.getActualArea() != null ? i.getActualArea() : 0.0)
+                            .sum();
+                    if (totalActualArea > 0 && (latest.getActualArea() == null || latest.getActualArea() <= 0)) {
+                        latest.setActualArea(totalActualArea);
+                    }
+                }
+                dto.setLatestDetail(latest);
+            }
+        } catch (Exception ignored) {
+            // Phòng hờ LazyInitializationException
         }
 
         return dto;
@@ -162,8 +194,8 @@ public class BookingMapper {
                 .appointmentDate(dto.getAppointmentDate())
                 .appointmentTime(dto.getAppointmentTime())
                 .status(dto.getStatus())
-                .surveyFee(dto.getSurveyFee())
-                .totalAmount(dto.getTotalAmount())
+                .surveyFee(dto.getSurveyFee() != null ? dto.getSurveyFee() : BigDecimal.ZERO)
+                .totalAmount(dto.getTotalAmount() != null ? dto.getTotalAmount() : BigDecimal.ZERO)
                 .depositAmount(dto.getDepositAmount())
                 .remainingAmount(dto.getRemainingAmount())
                 .estimatedDays(dto.getEstimatedDays())
@@ -174,6 +206,8 @@ public class BookingMapper {
                 .completedAt(dto.getCompletedAt())
                 .address(dto.getAddress())
                 .description(dto.getDescription())
+                .suggestedTotalPrice(dto.getSuggestedTotalPrice())
+                .quoteExpiresAt(dto.getQuoteExpiresAt())
                 .createdAt(dto.getCreatedAt())
                 .build();
 
@@ -222,6 +256,8 @@ public class BookingMapper {
         booking.setPaymentStatus(dto.getPaymentStatus());
         booking.setAddress(dto.getAddress());
         booking.setDescription(dto.getDescription());
+        if (dto.getSuggestedTotalPrice() != null) booking.setSuggestedTotalPrice(dto.getSuggestedTotalPrice());
+        if (dto.getQuoteExpiresAt() != null) booking.setQuoteExpiresAt(dto.getQuoteExpiresAt());
 
         if (dto.getCustomerId() != null) booking.setCustomer(User.builder().id(dto.getCustomerId()).build());
         Long surveyorId = dto.getSurveyorId() != null ? dto.getSurveyorId() : dto.getSupervisorId();

@@ -197,8 +197,8 @@ export default function StaffReviewsPage() {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Điểm Đánh Giá Của Bạn
             </span>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <Star className="w-5 h-5" strokeWidth={1.75} />
             </div>
           </div>
           <div className="flex items-baseline gap-2 mt-3">
@@ -209,9 +209,10 @@ export default function StaffReviewsPage() {
             {[1, 2, 3, 4, 5].map((s) => (
               <Star
                 key={s}
+                strokeWidth={1.75}
                 className={`w-3.5 h-3.5 ${
                   s <= Math.round(Number(stats.average))
-                    ? "fill-amber-400 text-amber-400"
+                    ? "fill-slate-700 text-slate-700"
                     : "fill-slate-200 text-slate-200"
                 }`}
               />
@@ -226,14 +227,14 @@ export default function StaffReviewsPage() {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Đánh Giá Xuất Sắc (5 Sao)
             </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <ThumbsUp className="w-5 h-5 text-emerald-600" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <ThumbsUp className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-3xl font-black text-emerald-600 mt-3">{stats.fiveStars}</p>
+          <p className="text-3xl font-black text-slate-900 mt-3">{stats.fiveStars}</p>
           <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-500 flex items-center justify-between">
             <span>Tỷ lệ hài lòng tuyệt đối:</span>
-            <span className="font-bold text-emerald-600">{stats.fiveStarPct}%</span>
+            <span className="font-bold text-slate-900">{stats.fiveStarPct}%</span>
           </div>
         </div>
 
@@ -243,8 +244,8 @@ export default function StaffReviewsPage() {
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               Cấp Bậc Uy Tín
             </span>
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Award className="w-5 h-5 text-indigo-600" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <Award className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
             </div>
           </div>
           <p className="text-xl font-black text-slate-900 mt-3">
@@ -378,8 +379,8 @@ export default function StaffReviewsPage() {
       {/* ── DANH SÁCH THẺ ĐÁNH GIÁ ── */}
       {filteredReviews.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200/80 p-12 text-center shadow-xs">
-          <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3">
-            <Star className="w-8 h-8 fill-amber-400 text-amber-400" />
+          <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center mx-auto mb-3">
+            <Star className="w-8 h-8 text-slate-400" strokeWidth={1.75} />
           </div>
           <h3 className="font-bold text-slate-800 text-base">Chưa có đánh giá nào</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">

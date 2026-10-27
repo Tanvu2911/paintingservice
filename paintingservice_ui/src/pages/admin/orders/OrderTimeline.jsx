@@ -32,7 +32,7 @@ export default function OrderTimeline({ status, history = [] }) {
               key={stg.id}
               className={`p-3.5 rounded-2xl border transition relative overflow-hidden flex flex-col justify-between ${
                 isCurrent
-                  ? "bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-blue-500/40"
+                  ? "bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-md ring-2 ring-[#F59E0B]/30"
                   : isPassed
                   ? "bg-blue-50/60 text-blue-950 border-blue-200"
                   : "bg-slate-50 text-slate-400 border-slate-200/80 opacity-60"
@@ -43,9 +43,9 @@ export default function OrderTimeline({ status, history = [] }) {
                   <div
                     className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black ${
                       isCurrent
-                        ? "bg-amber-500 text-slate-950"
+                        ? "bg-[#F59E0B] text-white shadow-2xs"
                         : isPassed
-                        ? "bg-blue-600 text-white"
+                        ? "bg-[#1E3A8A] text-white"
                         : "bg-slate-200 text-slate-600"
                     }`}
                   >
@@ -55,9 +55,9 @@ export default function OrderTimeline({ status, history = [] }) {
                     <Icon
                       className={`w-4 h-4 ${
                         isCurrent
-                          ? "text-amber-400"
+                          ? "text-white"
                           : isPassed
-                          ? "text-blue-600"
+                          ? "text-[#1E3A8A]"
                           : "text-slate-400"
                       }`}
                     />

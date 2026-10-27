@@ -3,7 +3,7 @@ import Modal from "./Modal";
 import { formatMoney } from "../../util/formatters";
 import { formatDate } from "../../util/orderFlowUtils";
 import { exportContractPDF } from "../../util/contractPdfExport";
-import { FileSignature, ShieldCheck, Printer, CheckCircle2 } from "lucide-react";
+import { FileSignature, ShieldCheck, Printer, CheckCircle2, X } from "lucide-react";
 import AxiosConfig from "../../util/AxiosConfig";
 
 export default function ContractModal({
@@ -127,7 +127,12 @@ export default function ContractModal({
       onClose();
     } catch (error) {
       console.error(error);
-      showToast?.(error.response?.data?.message || "Không thể lưu chữ ký!", "error");
+      const errorMsg =
+        error.response?.data?.messages?.[0] ||
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        "Không thể lưu chữ ký!";
+      showToast?.(errorMsg, "error");
     } finally {
       setSaving(false);
     }
@@ -164,11 +169,11 @@ export default function ContractModal({
           <div className="flex items-center gap-2">
             <span className="font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
               {contract?.adminSigned && contract?.customerSigned
-                ? "✓ Đã có đủ 2 chữ ký pháp lý"
+                ? "Đã có đủ 2 chữ ký pháp lý"
                 : contract?.adminSigned
-                  ? "✓ Admin đã ký duyệt • Chờ khách ký"
+                  ? "Admin đã ký duyệt • Chờ khách ký"
                   : contract?.customerSigned
-                    ? "✓ Khách đã ký • Chờ Admin duyệt cọc"
+                    ? "Khách đã ký • Chờ Admin duyệt cọc"
                     : "Chờ hai bên ký kết"}
             </span>
           </div>
@@ -334,10 +339,10 @@ export default function ContractModal({
               type="button"
               onClick={handleCustomerSaveSignature}
               disabled={saving}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#F59E0B] hover:bg-[#D97706] disabled:bg-slate-300 text-white font-bold rounded-xl text-xs transition shadow-xs cursor-pointer flex items-center justify-center gap-2"
             >
               <FileSignature className="w-4 h-4 text-white" />
-              <span>{saving ? "Đang lưu chữ ký..." : "✓ Xác nhận & Lưu Chữ Ký Hợp Đồng"}</span>
+              <span>{saving ? "Đang lưu chữ ký..." : "Xác nhận & Lưu Chữ Ký Hợp Đồng"}</span>
             </button>
           </div>
         )}
@@ -351,7 +356,7 @@ export default function ContractModal({
                 exportContractPDF(contract, b);
                 showToast?.("Đã tải xuống file PDF hợp đồng thành công!", "success");
               }}
-              className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="w-full sm:w-auto px-4 py-2.5 bg-[#1E3A8A] hover:bg-blue-950 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               <Printer className="w-4 h-4 text-white" />
               <span>Xuất File PDF</span>
@@ -364,9 +369,10 @@ export default function ContractModal({
                   onClose();
                   onRejectQuote();
                 }}
-                className="w-full sm:w-auto px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs transition border border-rose-200 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs transition border border-rose-200 cursor-pointer flex items-center justify-center gap-1.5"
               >
-                ✕ Từ chối báo giá
+                <X className="w-3.5 h-3.5" />
+                <span>Từ chối báo giá</span>
               </button>
             )}
           </div>

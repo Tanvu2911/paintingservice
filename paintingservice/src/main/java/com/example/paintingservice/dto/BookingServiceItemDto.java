@@ -31,6 +31,7 @@ public class BookingServiceItemDto {
     private String technicianServiceArea;
 
     private Double estimatedArea;
+    private Double actualArea;
     private BigDecimal price;
     private String note;
 

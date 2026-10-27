@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Modal from "../../../../components/common/Modal";
 import { formatMoney } from "../../../../util/formatters";
 import { parseNegotiationInfo } from "../../../../util/orderFlowUtils";
-import { PenTool, CheckCircle, RotateCcw } from "lucide-react";
+import { PenTool, CheckCircle, RotateCcw, X } from "lucide-react";
 
 export default function SendQuoteModal({
   quoteModalOpen,
@@ -47,22 +47,40 @@ export default function SendQuoteModal({
     }
     setHasDrawnSignature(false);
 
-    // Lưu lại giá trị tổng ban đầu để dùng khi chỉ có 1 dịch vụ
-    initialTotalRef.current = String(order?.totalAmount || quoteTotal || "");
+    // Lưu lại giá trị tổng ban đầu để dùng khi chỉ có 1 dịch vụ (ưu tiên suggestedTotalPrice nếu chưa có totalAmount)
+    const fallbackTotal = order?.totalAmount || order?.suggestedTotalPrice || quoteTotal || "";
+    initialTotalRef.current = String(fallbackTotal);
+
+    if (order?.suggestedTotalPrice && Number(order.suggestedTotalPrice) > 0) {
+      if (!quoteTotal || Number(quoteTotal) === 0 || order?.status === "WAITING_ADMIN_QUOTE") {
+        setQuoteTotal(String(order.suggestedTotalPrice));
+        setQuoteDeposit(String(Math.round(Number(order.suggestedTotalPrice) * 0.3)));
+      }
+    }
 
     if (order?.bookingServices && order.bookingServices.length > 0) {
       // Chỉ hiển thị gói dịch vụ chưa bị hủy
       const activeServices = order.bookingServices.filter((s) => !s.cancelled);
       setServiceItemsList(
-        activeServices.map((s) => ({
-          id: s.id,
-          serviceName: s.serviceName || "Dịch vụ sơn",
-          servicePrice: s.servicePrice,
-          serviceDescription: s.serviceDescription,
-          price: s.price !== undefined && s.price !== null && Number(s.price) > 0
-            ? String(s.price)
-            : (activeServices.length === 1 ? initialTotalRef.current : ""),
-        }))
+        activeServices.map((s) => {
+          let itemPriceStr = "";
+          if (s.price !== undefined && s.price !== null && Number(s.price) > 0) {
+            itemPriceStr = String(s.price);
+          } else if (s.suggestedPrice !== undefined && s.suggestedPrice !== null && Number(s.suggestedPrice) > 0) {
+            itemPriceStr = String(s.suggestedPrice);
+          } else if (activeServices.length === 1) {
+            itemPriceStr = initialTotalRef.current;
+          }
+
+          return {
+            id: s.id,
+            serviceName: s.serviceName || "Dịch vụ sơn",
+            servicePrice: s.servicePrice,
+            serviceDescription: s.serviceDescription,
+            actualArea: s.actualArea,
+            price: itemPriceStr,
+          };
+        })
       );
     } else {
       setServiceItemsList([]);
@@ -265,12 +283,74 @@ export default function SendQuoteModal({
                     "success"
                   );
                 }}
-                className="w-full py-2 bg-blue-600 hover:bg-blue-600 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                className="w-full py-2 bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
               >
-                <span>✨</span>
                 <span>Áp dụng mức giá đề xuất ({negInfo.proposedPrice})</span>
               </button>
             )}
+          </div>
+        )}
+
+        {order?.suggestedTotalPrice && Number(order.suggestedTotalPrice) > 0 && (
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                <span>Dự toán đề xuất từ Giám sát khảo sát:</span>
+              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-black text-slate-900 text-sm">
+                  {formatMoney(order.suggestedTotalPrice)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const st = String(order.suggestedTotalPrice);
+                    setQuoteTotal(st);
+                    setQuoteDeposit(String(Math.round(Number(order.suggestedTotalPrice) * 0.3)));
+                    if (order?.bookingServices) {
+                      const activeServices = order.bookingServices.filter((s) => !s.cancelled);
+                      setServiceItemsList(
+                        activeServices.map((s) => ({
+                          id: s.id,
+                          serviceName: s.serviceName || "Dịch vụ sơn",
+                          servicePrice: s.servicePrice,
+                          serviceDescription: s.serviceDescription,
+                          actualArea: s.actualArea,
+                          price: s.price ? String(s.price) : "",
+                        }))
+                      );
+                    }
+                    showToast?.("Đã tự động điền toàn bộ dự toán khảo sát!", "success");
+                  }}
+                  className="px-2.5 py-1 bg-[#1E3A8A] hover:bg-blue-950 text-white font-bold text-[11px] rounded-lg shadow-xs transition cursor-pointer"
+                >
+                  Áp dụng nhanh
+                </button>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Giám sát viên đã đo đạc diện tích thực tế tại hiện trường. Bạn có thể bấm "Áp dụng nhanh" để tự động điền vào các ô báo giá bên dưới.
+            </p>
+          </div>
+        )}
+
+        {/* Các gói đã hủy nếu có */}
+        {order?.bookingServices?.some((s) => s.cancelled) && (
+          <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl text-xs space-y-1.5">
+            <span className="font-bold text-rose-800 flex items-center gap-1.5 text-[11px] uppercase tracking-wide">
+              <X className="w-3.5 h-3.5 text-rose-600" />
+              <span>Gói dịch vụ đã bị khách hủy (Không tính vào báo giá / Hợp đồng):</span>
+            </span>
+            <div className="space-y-1">
+              {order.bookingServices
+                .filter((s) => s.cancelled)
+                .map((s) => (
+                  <div key={s.id} className="flex items-center justify-between text-slate-500 line-through opacity-70">
+                    <span>• {s.serviceName}</span>
+                    <span className="font-mono text-rose-600 font-bold">0 đ (Đã hủy)</span>
+                  </div>
+                ))}
+            </div>
           </div>
         )}
 
@@ -280,10 +360,9 @@ export default function SendQuoteModal({
 
         {/* Báo giá chi tiết từng gói dịch vụ */}
         {serviceItemsList.length > 0 && (
-          <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-3">
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
-                <span>📋</span>
                 <span>Báo giá chi tiết từng dịch vụ ({serviceItemsList.length} gói)</span>
               </span>
               <span className="text-[10px] text-blue-700 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">
@@ -298,11 +377,18 @@ export default function SendQuoteModal({
                     <span className="font-bold text-slate-900 text-xs">
                       {idx + 1}. {item.serviceName}
                     </span>
-                    {item.servicePrice && (
-                      <span className="text-[10.5px] text-slate-500 font-medium">
-                        Giá niêm yết: {formatMoney(item.servicePrice)}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {item.actualArea && (
+                        <span className="text-[10.5px] text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                          Khối lượng KS: {item.actualArea} m²
+                        </span>
+                      )}
+                      {item.servicePrice && (
+                        <span className="text-[10.5px] text-slate-500 font-medium">
+                          Giá niêm yết: {formatMoney(item.servicePrice)}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {item.serviceDescription && (
@@ -404,18 +490,18 @@ export default function SendQuoteModal({
               <button
                 type="button"
                 onClick={() => setUseExisting(false)}
-                className="text-xs text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
+                className="text-xs text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
               >
-                ✍️ Ký nét mới
+                Ký nét mới
               </button>
             )}
             {!useExisting && existingSig && (
               <button
                 type="button"
                 onClick={() => setUseExisting(true)}
-                className="text-xs text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
+                className="text-xs text-slate-700 hover:text-slate-900 font-semibold cursor-pointer"
               >
-                ↩️ Dùng chữ ký đã lưu
+                Dùng chữ ký đã lưu
               </button>
             )}
           </div>
@@ -423,8 +509,8 @@ export default function SendQuoteModal({
           {useExisting && existingSig ? (
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
-                  <CheckCircle className="w-3.5 h-3.5" />
+                <span className="text-xs text-slate-800 font-bold flex items-center gap-1">
+                  <CheckCircle className="w-3.5 h-3.5 text-slate-600" />
                   <span>Sử dụng chữ ký đại diện đã lưu</span>
                 </span>
                 <span className="text-[11px] text-slate-400">Đã xác thực</span>
@@ -444,7 +530,7 @@ export default function SendQuoteModal({
                 <button
                   type="button"
                   onClick={clearCanvas}
-                  className="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer"
+                  className="text-slate-600 hover:text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" />
                   Xóa nét ký
@@ -465,14 +551,14 @@ export default function SendQuoteModal({
                     type="checkbox"
                     checked={saveAsDefault}
                     onChange={(e) => setSaveAsDefault(e.target.checked)}
-                    className="rounded text-blue-600 focus:ring-blue-500"
+                    className="rounded text-slate-900 focus:ring-slate-500"
                   />
                   <span>Lưu làm chữ ký mặc định cho các đơn sau</span>
                 </label>
                 {hasDrawnSignature ? (
-                  <span className="text-xs text-emerald-600 font-bold">✓ Đã ký</span>
+                  <span className="text-xs text-slate-800 font-bold">Đã ký</span>
                 ) : (
-                  <span className="text-xs text-amber-600">⚠️ Chưa ký</span>
+                  <span className="text-xs text-slate-500 font-medium">Chưa ký</span>
                 )}
               </div>
             </div>
@@ -490,7 +576,7 @@ export default function SendQuoteModal({
           <button
             type="button"
             onClick={onSubmit}
-            className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-md flex items-center justify-center gap-2"
+            className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-md flex items-center justify-center gap-2"
           >
             <PenTool className="w-3.5 h-3.5" />
             <span>Ký &amp; Gửi Báo Giá Cho Khách</span>

@@ -8,11 +8,12 @@ import {
   Calendar,
 } from "lucide-react";
 import Modal from "./Modal";
+import { ROLES, hasRole, getRoleLabel } from "../../util/roleUtils";
 
 export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
   if (!staff) return null;
 
-  const isSupervisor = staff.role === "ROLE_SUPERVISOR" || staff.role === "SUPERVISOR";
+  const isSupervisor = hasRole(staff, ROLES.SURVEYOR);
   const displayName = staff.fullName || staff.username || "Nhân viên kỹ thuật";
   const avatarUrl = staff.avatar;
   const rating = staff.rating || 5.0;
@@ -44,15 +45,15 @@ export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
               <div
                 className={`w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center font-black text-3xl shadow-md border-2 border-white ring-2 ring-slate-200 ${
                   isSupervisor
-                    ? "bg-gradient-to-tr from-blue-600 to-indigo-600 text-white"
-                    : "bg-gradient-to-tr from-emerald-600 to-teal-600 text-white"
+                    ? "bg-gradient-to-tr from-[#1E3A8A] to-blue-700 text-white"
+                    : "bg-gradient-to-tr from-[#F59E0B] to-amber-600 text-white"
                 }`}
               >
                 {displayName.charAt(0).toUpperCase()}
               </div>
             )}
-            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center shadow-xs text-[10px] text-white font-bold">
-              ✓
+            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#1E3A8A] border-2 border-white flex items-center justify-center shadow-xs text-white">
+              <CheckCircle2 className="w-3.5 h-3.5 text-white" strokeWidth={1.75} />
             </span>
           </div>
 
@@ -70,21 +71,21 @@ export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
               <span
                 className={`px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                   isSupervisor
-                    ? "bg-blue-100 text-blue-800 border border-blue-200"
-                    : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                    ? "bg-slate-100 text-slate-800 border border-slate-200"
+                    : "bg-slate-100 text-slate-800 border border-slate-200"
                 }`}
               >
-                {isSupervisor ? "🔍 Giám Sát Khảo Sát" : "🛠️ Đội Thợ Thi Công"}
+                {isSupervisor ? "Giám Sát Khảo Sát" : "Đội Thợ Thi Công"}
               </span>
 
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-50 text-amber-800 border border-amber-200">
-                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                <Star className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />
                 <span>{rating.toFixed(1)} / 5.0</span>
               </span>
             </div>
 
             <p className="text-[11px] text-slate-500 font-medium">
-              Trạng thái: <strong className="text-emerald-700 font-bold">● Đang sẵn sàng nhận lịch thi công</strong>
+              Trạng thái: <strong className="text-slate-900 font-bold">Đang sẵn sàng nhận việc</strong>
             </p>
           </div>
         </div>
@@ -92,7 +93,7 @@ export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
         {/* Chuyên môn / Kỹ năng */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <Award className="w-4 h-4 text-blue-600" />
+            <Award className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
             <span>Kỹ năng &amp; Chuyên môn:</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -101,7 +102,7 @@ export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
                 key={i}
                 className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-semibold border border-slate-200 transition"
               >
-                ✓ {spec}
+                {spec}
               </span>
             ))}
           </div>
@@ -110,16 +111,16 @@ export default function StaffDetailModal({ isOpen, onClose, staff, onBook }) {
         {/* Khu vực phụ trách */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 font-bold text-slate-800">
-            <MapPin className="w-4 h-4 text-emerald-600" />
+            <MapPin className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
             <span>Khu vực hoạt động tại Hà Nội:</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {serviceAreas.map((area, i) => (
               <span
                 key={i}
-                className="px-2.5 py-1 bg-emerald-50 text-emerald-800 rounded-lg font-medium border border-emerald-200/70"
+                className="px-2.5 py-1 bg-slate-50 text-slate-700 rounded-lg font-medium border border-slate-200"
               >
-                📍 {area}
+                {area}
               </span>
             ))}
           </div>

@@ -59,7 +59,7 @@ export function getNotificationDestination(notification, user) {
 
   // 4. Khách hàng (Customer)
   if (bookingId) return `/customer/bookings/${bookingId}`;
-  if (isWarrantyNoti) return "/customer/ongoing";
+  if (isWarrantyNoti) return "/customer/ongoing?tab=WARRANTY";
   if (/ví|nạp tiền|thanh toán/i.test(fullText)) return "/customer/wallet";
   if (/lịch sử/i.test(fullText)) return "/customer/ongoing";
   if (/đặt lịch|tạo yêu cầu/i.test(fullText)) return "/customer/booking";

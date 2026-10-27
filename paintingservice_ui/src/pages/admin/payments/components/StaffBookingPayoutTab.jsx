@@ -1,7 +1,7 @@
 import React from "react";
-import { Eye, QrCode } from "lucide-react";
+import { Eye, QrCode, Check } from "lucide-react";
 import { formatMoney } from "../../../../util/formatters";
-import { calculateFinancials } from "../../../../util/orderFlowUtils";
+import { calculateFinancials, getItemPriceInfo } from "../../../../util/orderFlowUtils";
 import PayoutBadge from "../../../../components/common/PayoutBadge";
 
 function extractTechnicians(order, total, getSalary) {
@@ -22,10 +22,11 @@ function extractTechnicians(order, total, getSalary) {
         };
       }
       techMap[tId].services.push(bs.serviceName || "Dịch vụ");
-      techMap[tId].subtotalPrice += Number(bs.price) || 0;
+      const itemPrice = getItemPriceInfo(bs, order).finalPrice;
+      techMap[tId].subtotalPrice += itemPrice;
     });
 
-    const totalServicePrice = srvItems.reduce((acc, cur) => acc + (Number(cur.price) || 0), 0);
+    const totalServicePrice = srvItems.reduce((acc, cur) => acc + getItemPriceInfo(cur, order).finalPrice, 0);
     const uniqueTechs = Object.values(techMap);
 
     return uniqueTechs.map((tInfo) => {

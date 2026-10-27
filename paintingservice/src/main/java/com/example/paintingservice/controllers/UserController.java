@@ -172,7 +172,7 @@ public class UserController {
      * Quyền hạn: ADMIN hoặc chính chủ tài khoản
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('TECHNICIAN') or hasRole('CUSTOMER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SURVEYOR', 'TECHNICIAN', 'CUSTOMER')")
     public ResponseEntity<UserDto> update(@PathVariable Long id, @Valid @RequestBody UserDto dto,
             org.springframework.security.core.Authentication authentication) {
         Optional<User> userOptional = userRepository.findById(id);
@@ -184,7 +184,7 @@ public class UserController {
 
         // Kiểm tra bảo mật: Chỉ Admin hoặc chính chủ tài khoản mới được quyền sửa
         boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(a -> a.getAuthority().equals(Role.ROLE_ADMIN));
 
         if (!isAdmin && !existingUser.getUsername().equals(authentication.getName())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();

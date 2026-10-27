@@ -10,15 +10,15 @@ export default function ImageLightboxModal({ imageUrl, onClose }) {
       onClick={onClose}
     >
       <div
-        className="relative max-w-4xl max-h-[90vh] bg-slate-900 rounded-3xl overflow-hidden shadow-2xl p-2"
+        className="relative max-w-4xl max-h-[90vh] bg-slate-950 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl p-2"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition cursor-pointer"
+          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-[#1E3A8A] hover:bg-blue-950 text-white flex items-center justify-center transition cursor-pointer shadow-lg"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5 text-white" />
         </button>
         <img
           src={imageUrl}

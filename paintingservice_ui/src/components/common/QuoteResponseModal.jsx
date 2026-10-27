@@ -140,7 +140,10 @@ function ServiceTechnicianPicker({
           {/* Thợ cũ đã từng làm cho khách */}
           {formerTechnicians.length > 0 && (
             <>
-              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pt-1">★ Thợ quen thuộc đã từng phục vụ bạn</div>
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider pt-1 flex items-center gap-1">
+                <Star className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+                <span>Thợ quen thuộc đã từng phục vụ bạn</span>
+              </div>
               {formerTechnicians.map((tech) => {
                 const isSelected = selectedTechId === tech.userId;
                 return (
@@ -416,11 +419,11 @@ export default function QuoteResponseModal({
             onClick={() => setActiveTab("accept")}
             className={`py-3 px-2 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === "accept"
-                ? "border-[#1E3A8A] text-[#1E3A8A] font-bold"
+                ? "border-[#F59E0B] text-[#1E3A8A] font-bold"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
             <span>Ký Hợp Đồng ({formatMoney(total)})</span>
           </button>
 
@@ -429,14 +432,14 @@ export default function QuoteResponseModal({
             onClick={() => setActiveTab("negotiate")}
             className={`py-3 px-2 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === "negotiate"
-                ? "border-[#1E3A8A] text-[#1E3A8A] font-bold"
+                ? "border-[#F59E0B] text-[#1E3A8A] font-bold"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <MessageSquare className="w-4 h-4 text-blue-600" />
+            <MessageSquare className="w-4 h-4" strokeWidth={1.75} />
             <span>Thương lượng giá</span>
             {hasActiveNeg && (
-              <span className="w-2 h-2 rounded-full bg-blue-600" />
+              <span className="w-2 h-2 rounded-full bg-[#1E3A8A]" />
             )}
           </button>
 
@@ -445,11 +448,11 @@ export default function QuoteResponseModal({
             onClick={() => setActiveTab("reject")}
             className={`py-3 px-2 sm:px-3 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === "reject"
-                ? "border-[#1E3A8A] text-[#1E3A8A] font-bold"
+                ? "border-[#F59E0B] text-[#1E3A8A] font-bold"
                 : "border-transparent text-slate-500 hover:text-slate-800"
             }`}
           >
-            <XCircle className="w-4 h-4 text-slate-400" />
+            <XCircle className="w-4 h-4" strokeWidth={1.75} />
             <span>Từ chối</span>
           </button>
         </div>
@@ -654,7 +657,7 @@ export default function QuoteResponseModal({
                   type="button"
                   onClick={handleAcceptSubmit}
                   disabled={!selectedStartDate}
-                  className="px-5 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-[#1e40a6] text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-xs transition flex items-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   <FileSignature className="w-4 h-4" />
                   <span>Xác Nhận &amp; Ký Hợp Đồng</span>
@@ -717,7 +720,7 @@ export default function QuoteResponseModal({
                     <button
                       type="button"
                       onClick={() => setIsEditingNegotiation(true)}
-                      className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5"
+                      className="px-4 py-2.5 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Chỉnh sửa nội dung</span>

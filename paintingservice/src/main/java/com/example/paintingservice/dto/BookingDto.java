@@ -57,6 +57,9 @@ public class BookingDto {
     private java.util.List<Long> serviceIds;
     private java.util.List<BookingServiceItemDto> bookingServices;
 
+    private BookingDetailDto latestDetail;
+    private java.util.List<BookingDetailDto> bookingDetails;
+
     @NotNull(message = "appointmentDate is required")
     private LocalDate appointmentDate;
 
@@ -86,6 +89,9 @@ public class BookingDto {
     private LocalDateTime depositPaidAt;
     private LocalDateTime finalPaidAt;
     private LocalDateTime completedAt;
+
+    private BigDecimal suggestedTotalPrice;
+    private LocalDateTime quoteExpiresAt;
     // ================================
 
     private LocalDateTime createdAt;

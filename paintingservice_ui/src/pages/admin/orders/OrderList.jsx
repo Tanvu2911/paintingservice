@@ -30,12 +30,17 @@ import {
   Sparkles,
   ArrowRight,
   TrendingUp,
+  ClipboardList,
+  FileSignature,
+  Wrench,
+  X,
 } from "lucide-react";
 
 function getOrderTechnicians(o) {
   const techs = [];
   if (o.bookingServices && o.bookingServices.length > 0) {
     o.bookingServices.forEach((s) => {
+      if (s.cancelled) return;
       const name = s.technicianName || s.technician?.username;
       if (name && !techs.includes(name)) {
         techs.push(name);
@@ -50,7 +55,10 @@ function getOrderTechnicians(o) {
 
 function getOrderServices(o) {
   if (o.bookingServices && o.bookingServices.length > 0) {
-    const list = o.bookingServices.map((s) => s.serviceName).filter(Boolean);
+    const list = o.bookingServices
+      .filter((s) => !s.cancelled)
+      .map((s) => s.serviceName)
+      .filter(Boolean);
     if (list.length > 0) return list;
   }
   const name = o.serviceName || o.service?.name;
@@ -234,7 +242,7 @@ export default function OrderList() {
           const sServices = getOrderServices(o);
           const hasServiceMatch = sServices.some((sn) =>
             sn.toLowerCase().includes(target)
-          ) || String(o.serviceId) === selectedService || (o.bookingServices || []).some(s => String(s.serviceId) === selectedService);
+          ) || String(o.serviceId) === selectedService || (o.bookingServices || []).filter(s => !s.cancelled).some(s => String(s.serviceId) === selectedService);
           if (!hasServiceMatch) return false;
         }
 
@@ -344,42 +352,42 @@ export default function OrderList() {
             <div className="text-3xl font-black text-slate-900">{counts.total}</div>
             <span className="text-[11px] text-slate-500 font-medium">Toàn bộ hồ sơ trên hệ thống</span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl font-black shrink-0">
-            📋
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <ClipboardList className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between hover:shadow-md transition border-l-4 border-l-amber-500">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between hover:shadow-md transition border-l-4 border-l-[#F59E0B]">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-amber-700 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-amber-800 uppercase tracking-wider block">
               Chờ tiếp nhận &amp; Khảo sát
             </span>
-            <div className="text-3xl font-black text-amber-600">
+            <div className="text-3xl font-black text-amber-700">
               {counts.pending + counts.surveyAssigned}
             </div>
             <span className="text-[11px] text-slate-500 font-medium">
               {counts.pending} đơn mới chưa gán GS
             </span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl font-black shrink-0">
-            ⏳
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between hover:shadow-md transition border-l-4 border-l-indigo-500">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between hover:shadow-md transition border-l-4 border-l-[#1E3A8A]">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-indigo-700 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-[#1E3A8A] uppercase tracking-wider block">
               Báo giá &amp; Ký HĐ, Cọc
             </span>
-            <div className="text-3xl font-black text-indigo-700">
+            <div className="text-3xl font-black text-[#1E3A8A]">
               {counts.waitingQuote + counts.waitingContract + counts.waitingDeposit + counts.depositConfirmed}
             </div>
             <span className="text-[11px] text-slate-500 font-medium">
               {counts.depositConfirmed} đơn đã cọc chờ thợ
             </span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center text-xl font-black shrink-0">
-            ✍️
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <FileSignature className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
           </div>
         </div>
 
@@ -395,8 +403,8 @@ export default function OrderList() {
               {counts.completed} đơn đã hoàn tất
             </span>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl font-black shrink-0">
-            🛠️
+          <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Wrench className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
           </div>
         </div>
       </div>
@@ -404,132 +412,40 @@ export default function OrderList() {
       {/* Tabs Chuyển Nhanh Trạng Thái (Status Pills) */}
       <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
         <div className="flex items-center gap-1.5 min-w-max">
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("ALL")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "ALL"
-              ? "bg-slate-900 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-              }`}
-          >
-            <span>Tất cả</span>
-            <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${selectedStatusTab === "ALL" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
-              }`}>
-              {counts.total}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("PENDING")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "PENDING"
-              ? "bg-amber-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-700"
-              }`}
-          >
-            <span>Chờ tiếp nhận</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-amber-100 text-amber-800">
-              {counts.pending}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("SURVEY")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "SURVEY"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
-              }`}
-          >
-            <span>Đang khảo sát</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-blue-100 text-blue-800">
-              {counts.surveyAssigned}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("QUOTE")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "QUOTE"
-              ? "bg-amber-700 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-800"
-              }`}
-          >
-            <span>Chờ gửi báo giá</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-amber-100 text-amber-900 font-black">
-              {counts.waitingQuote}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("DEPOSIT")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "DEPOSIT"
-              ? "bg-amber-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-amber-50 hover:text-amber-700"
-              }`}
-          >
-            <span>Ký HĐ &amp; Cọc</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-amber-100 text-amber-800 font-bold">
-              {counts.waitingDeposit + counts.depositConfirmed}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("PROGRESS")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "PROGRESS"
-              ? "bg-indigo-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
-              }`}
-          >
-            <span>Đang thi công</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-indigo-100 text-indigo-800">
-              {counts.inProgress}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("ACCEPTANCE")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "ACCEPTANCE"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
-              }`}
-          >
-            <span>Nghiệm thu</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-blue-100 text-blue-800">
-              {counts.workerCompleted}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("COMPLETED")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "COMPLETED"
-              ? "bg-blue-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
-              }`}
-          >
-            <span>Hoàn thành</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-blue-100 text-blue-800">
-              {counts.completed}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedStatusTab("CANCELLED")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${selectedStatusTab === "CANCELLED"
-              ? "bg-rose-600 text-white shadow-xs"
-              : "bg-slate-50 text-slate-600 hover:bg-rose-50 hover:text-rose-700"
-              }`}
-          >
-            <span>Đã hủy</span>
-            <span className="px-1.5 py-0.2 rounded-md text-[10px] bg-rose-100 text-rose-800">
-              {counts.cancelled}
-            </span>
-          </button>
+          {[
+            { key: "ALL", label: "Tất cả", count: counts.total },
+            { key: "PENDING", label: "Chờ tiếp nhận", count: counts.pending },
+            { key: "SURVEY", label: "Đang khảo sát", count: counts.surveyAssigned },
+            { key: "QUOTE", label: "Chờ gửi báo giá", count: counts.waitingQuote },
+            { key: "DEPOSIT", label: "Ký HĐ & Cọc", count: counts.waitingDeposit + counts.depositConfirmed },
+            { key: "PROGRESS", label: "Đang thi công", count: counts.inProgress },
+            { key: "ACCEPTANCE", label: "Nghiệm thu", count: counts.workerCompleted },
+            { key: "COMPLETED", label: "Hoàn thành", count: counts.completed },
+            { key: "CANCELLED", label: "Đã hủy", count: counts.cancelled },
+          ].map((tab) => {
+            const active = selectedStatusTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setSelectedStatusTab(tab.key)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  active
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-[#1E3A8A]"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${
+                    active ? "bg-[#F59E0B] text-white font-black" : "bg-slate-200 text-slate-700 font-bold"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -550,9 +466,9 @@ export default function OrderList() {
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -668,8 +584,8 @@ export default function OrderList() {
         <LoadingSpinner />
       ) : paginatedOrders.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
-          <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-3xl flex items-center justify-center mx-auto text-2xl font-black">
-            🔍
+          <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-3xl flex items-center justify-center mx-auto">
+            <Search className="w-6 h-6 text-slate-400" strokeWidth={1.75} />
           </div>
           <h3 className="font-bold text-slate-900 text-base">Không tìm thấy yêu cầu nào</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">

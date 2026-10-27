@@ -23,9 +23,10 @@ export function getTechWorkflowState(job, currentUser) {
   const isFinalDone = ["WAITING_FINAL_PAYMENT", "COMPLETED", "PAID_TO_STAFF"].includes(status);
   const isCancelled = status === "CANCELLED" || status === "WORKER_REJECTED";
 
-  // Check matching items assigned to this technician
+  // Check matching items assigned to this technician (excluding cancelled services)
   const items = job.bookingServices || [];
   const myItems = items.filter((bs) => {
+    if (bs.cancelled) return false;
     if (currentUser?.username && bs.technicianName?.toLowerCase() === currentUser.username.toLowerCase()) {
       return true;
     }
@@ -38,6 +39,20 @@ export function getTechWorkflowState(job, currentUser) {
     }
     return false;
   });
+
+  if (items.length > 0 && myItems.length === 0) {
+    return {
+      myStatus: "CANCELLED",
+      canAccept: false,
+      canReject: false,
+      canStart: false,
+      canComplete: false,
+      isWaitingAcceptance: false,
+      isDone: false,
+      isCancelled: true,
+      myItems: [],
+    };
+  }
 
   if (myItems.length > 0) {
     const allMyAccepted = myItems.every((i) => i.technicianAccepted);

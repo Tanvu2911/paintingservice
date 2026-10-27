@@ -148,7 +148,7 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
                       : "text-slate-600 hover:text-slate-900 hover:bg-white/80"
                   }`}
                 >
-                  <IconComp className={`w-4 h-4 ${active ? "text-amber-400" : "text-slate-400"}`} />
+                  <IconComp className={`w-4 h-4 ${active ? "text-white" : "text-slate-400"}`} strokeWidth={1.75} />
                   <span>{item.label}</span>
                 </Link>
               );

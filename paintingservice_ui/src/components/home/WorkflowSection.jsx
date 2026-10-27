@@ -75,16 +75,15 @@ export default function WorkflowSection({ onBookingCTA }) {
               <ScrollReveal
                 key={step.step}
                 animation="fade-up"
-                delay={index * 140}
                 className="h-full"
               >
                 <div
-                  className={`h-full bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-3xl p-7 relative hover:shadow-2xl transition-all duration-300 group hover:-translate-y-2 hover:scale-[1.02] cursor-default ${step.borderHover}`}
+                  className="h-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 relative transition-colors duration-200 group hover:border-slate-700 cursor-default"
                 >
-                  <div className={`w-13 h-13 rounded-2xl flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-115 shadow-xs ${step.iconBg}`}>
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shadow-2xs ${step.iconBg}`}>
                     <StepIcon className="w-6 h-6" />
                   </div>
-                  <span className={`absolute top-6 right-6 text-5xl font-black select-none pointer-events-none transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1 ${step.stepNumColor}`}>
+                  <span className={`absolute top-6 right-6 text-4xl sm:text-5xl font-black select-none pointer-events-none ${step.stepNumColor}`}>
                     {step.step}
                   </span>
                   <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border mb-2.5 ${step.badgeBg}`}>
@@ -99,11 +98,11 @@ export default function WorkflowSection({ onBookingCTA }) {
         </div>
 
         {/* Banner lưu ý */}
-        <ScrollReveal animation="zoom-in" delay={180}>
-          <div className="mt-14 bg-gradient-to-r from-blue-950/80 via-slate-900/90 to-slate-950/90 backdrop-blur-md border border-blue-800/60 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-xl">
+        <ScrollReveal animation="fade-up">
+          <div className="mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-md">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0 shadow-xs">
-                <Clock className="w-6 h-6" />
+              <div className="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
               </div>
               <div>
                 <h5 className="font-bold text-white text-sm sm:text-base">
@@ -117,10 +116,10 @@ export default function WorkflowSection({ onBookingCTA }) {
             <button
               type="button"
               onClick={onBookingCTA}
-              className="whitespace-nowrap px-7 py-3.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl transition-all duration-300 cursor-pointer shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 shrink-0 flex items-center gap-1.5 group/btn"
+              className="whitespace-nowrap px-6 py-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-md shrink-0 flex items-center gap-1.5"
             >
               <span>Đặt Lịch Ngay</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-1" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </ScrollReveal>

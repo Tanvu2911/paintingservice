@@ -105,9 +105,29 @@ public class PaymentController {
     public ResponseEntity<?> payStaffPayout(
             @RequestParam Long bookingId,
             @RequestParam Long staffId,
-            @RequestParam(required = false, defaultValue = "STAFF") String role) {
+            @RequestParam(required = false, defaultValue = "STAFF") String role,
+            @RequestParam(required = false) BigDecimal materialCost,
+            @RequestParam(required = false) BigDecimal advanceAmount) {
         try {
-            return ResponseEntity.ok(paymentService.payStaffPayout(bookingId, staffId, role));
+            return ResponseEntity.ok(paymentService.payStaffPayout(bookingId, staffId, role, materialCost, advanceAmount));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
+    }
+
+    /**
+     * API: Admin tạm ứng thù lao cho thợ khi tiến độ công trình đạt >= 50%
+     * Đường dẫn: POST /api/payments/staff-advance
+     * Quyền hạn: ADMIN
+     */
+    @PostMapping("/staff-advance")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> payStaffAdvance(
+            @RequestParam Long bookingId,
+            @RequestParam Long staffId,
+            @RequestParam BigDecimal advanceAmount) {
+        try {
+            return ResponseEntity.ok(paymentService.payStaffAdvance(bookingId, staffId, advanceAmount));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }

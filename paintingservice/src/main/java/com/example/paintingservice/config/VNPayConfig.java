@@ -28,11 +28,11 @@ public class VNPayConfig {
     private String vnp_ReturnUrl;
 
     // Mã định danh website/merchant của doanh nghiệp đăng ký với VNPay (Terminal ID)
-    @Value("${vnpay.tmn-code:}")
+    @Value("${vnpay.tmn-code:GMVORR6R}")
     private String vnp_TmnCode;
 
     // Chuỗi bí mật dùng để tạo chữ ký số kiểm tra toàn vẹn dữ liệu giao dịch (Checksum/Hash Secret)
-    @Value("${vnpay.hash-secret:}")
+    @Value("${vnpay.hash-secret:BJDYNDEQQIDCYXRWYVMNPDRVCMZVSPUK}")
     private String secretKey;
 
     // Phiên bản giao thức API của VNPay hiện tại
@@ -153,17 +153,17 @@ public class VNPayConfig {
         List<String> fieldNames = new ArrayList<>(fields.keySet());
         Collections.sort(fieldNames);
         StringBuilder sb = new StringBuilder();
-        Iterator<String> itr = fieldNames.iterator();
-        while (itr.hasNext()) {
-            String fieldName = itr.next();
+        boolean first = true;
+        for (String fieldName : fieldNames) {
             String fieldValue = fields.get(fieldName);
-            if ((fieldValue != null) && (fieldValue.length() > 0)) {
-                sb.append(fieldName);
-                sb.append("=");
-                sb.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
-                if (itr.hasNext()) {
-                    sb.append("&");
+            if (fieldValue != null && !fieldValue.isEmpty()) {
+                if (!first) {
+                    sb.append('&');
                 }
+                sb.append(fieldName);
+                sb.append('=');
+                sb.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
+                first = false;
             }
         }
         return hmacSHA512(secretKey, sb.toString());

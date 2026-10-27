@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import Modal from "../../../../components/common/Modal";
 
 export default function AssignStaffModal({
@@ -41,7 +41,7 @@ export default function AssignStaffModal({
         {assignModal === "supervisor" ? (
           <div className="space-y-3">
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 leading-relaxed">
-              <span className="font-bold block text-slate-900">💡 Hướng dẫn phân công Giám Sát:</span>
+              <span className="font-bold block text-slate-900">Hướng dẫn phân công Giám Sát:</span>
               • Hệ thống hiển thị các Giám sát viên đang <strong>BẬT trạng thái hoạt động</strong>.
               <br />
               • Ưu tiên chọn giám sát cùng khu vực <strong>{projectDistrict || "Hà Nội"}</strong> hoặc đang rảnh để khảo sát nhanh nhất.
@@ -53,8 +53,8 @@ export default function AssignStaffModal({
                 onClick={() => setSupervisorModalTab("all")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   supervisorModalTab === "all"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
                 Tất cả ({eligibleSupervisors.length})
@@ -64,29 +64,29 @@ export default function AssignStaffModal({
                 onClick={() => setSupervisorModalTab("district")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   supervisorModalTab === "district"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                ★ Cùng khu vực ({districtSupervisors.length})
+                Cùng khu vực ({districtSupervisors.length})
               </button>
               <button
                 type="button"
                 onClick={() => setSupervisorModalTab("idle")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   supervisorModalTab === "idle"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                ⚡ Đang rảnh ({idleSupervisors.length})
+                Đang rảnh ({idleSupervisors.length})
               </button>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 leading-relaxed">
-              <span className="font-bold block text-slate-900">💡 Hướng dẫn phân công Đội Thợ:</span>
+              <span className="font-bold block text-slate-900">Hướng dẫn phân công Đội Thợ:</span>
               • Dịch vụ yêu cầu: <strong className="text-slate-900">{orderServiceName || "Tất cả"}</strong>.
               <br />
               • Hệ thống <strong>chỉ hiển thị thợ cùng chuyên môn dịch vụ</strong> và đang <strong>BẬT trạng thái hoạt động</strong>.
@@ -98,8 +98,8 @@ export default function AssignStaffModal({
                 onClick={() => setWorkerModalTab("all")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   workerModalTab === "all"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
                 Tất cả ({eligibleWorkers.length})
@@ -109,22 +109,22 @@ export default function AssignStaffModal({
                 onClick={() => setWorkerModalTab("district")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   workerModalTab === "district"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                ★ Cùng khu vực ({districtWorkers.length})
+                Cùng khu vực ({districtWorkers.length})
               </button>
               <button
                 type="button"
                 onClick={() => setWorkerModalTab("idle")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   workerModalTab === "idle"
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                    ? "bg-[#1E3A8A] text-white shadow-xs"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                 }`}
               >
-                ⚡ Đang rảnh ({idleWorkers.length})
+                Đang rảnh ({idleWorkers.length})
               </button>
             </div>
           </div>
@@ -189,8 +189,8 @@ export default function AssignStaffModal({
                         </span>
 
                         {isDistrictMatch && (
-                          <span className="text-[10px] font-semibold bg-blue-600 text-white px-1.5 py-0.2 rounded shrink-0">
-                            ★ Cùng khu vực
+                          <span className="text-[10px] font-semibold bg-[#1E3A8A] text-white px-1.5 py-0.2 rounded shrink-0">
+                            Cùng khu vực
                           </span>
                         )}
                       </div>
@@ -212,7 +212,7 @@ export default function AssignStaffModal({
                           : "bg-slate-50 text-slate-900"
                       }`}
                     >
-                      {currentLoad === 0 ? "⚡ Đang rảnh (0 đơn)" : `Đang làm: ${currentLoad} đơn`}
+                      {currentLoad === 0 ? "Đang rảnh (0 đơn)" : `Đang làm: ${currentLoad} đơn`}
                     </span>
                   </div>
                 </div>
@@ -233,7 +233,7 @@ export default function AssignStaffModal({
             type="button"
             onClick={handleAssign}
             disabled={!selectedId}
-            className="flex-1 py-2 bg-blue-600 hover:bg-blue-600 disabled:opacity-50 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs"
+            className="flex-1 py-2 bg-[#1E3A8A] hover:bg-blue-950 disabled:opacity-50 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs"
           >
             Xác Nhận Phân Công
           </button>

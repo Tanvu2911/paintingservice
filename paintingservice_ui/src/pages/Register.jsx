@@ -99,11 +99,11 @@ function Register({ showToast }) {
       {/* 2. Floating Card with Premium Depth */}
       <div className="relative z-10 max-w-4xl w-full bg-white rounded-3xl shadow-2xl shadow-black/60 border border-slate-700/50 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px] backdrop-blur-sm">
 
-        {/* Left Side: Brand Hero Showcase (Dark Minimalist Slate) */}
-        <div className="lg:col-span-5 bg-slate-900/95 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden border-r border-slate-800">
+        {/* Left Side: Brand Hero Showcase (Dark Navy Brand Gradient) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#1E3A8A] via-blue-950 to-slate-950 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden border-r border-blue-900/40">
           {/* Subtle ambient blur */}
-          <div className="absolute -top-24 -left-24 w-64 h-64 bg-slate-800/80 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-emerald-950/40 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-24 -left-24 w-64 h-64 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
           {/* Top Brand Header */}
           <div className="relative z-10">
@@ -135,22 +135,22 @@ function Register({ showToast }) {
           {/* Middle Feature Highlights */}
           <div className="relative z-10 my-8 space-y-3.5">
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Đặt lịch hẹn khảo sát chỉ với vài thao tác</span>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Báo giá minh bạch, hợp đồng điện tử ký số</span>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Cập nhật báo cáo ảnh tiến độ thi công mỗi ngày</span>
             </div>

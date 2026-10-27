@@ -34,6 +34,7 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
+import { ROLES, hasRole, getRoleLabel } from "../../../util/roleUtils";
 
 export default function WarrantyManagement() {
   const context = useOutletContext() || {};
@@ -78,7 +79,7 @@ export default function WarrantyManagement() {
   const fetchStaff = async () => {
     try {
       const [supRes, workerRes] = await Promise.all([
-        AxiosConfig.get("/staff?role=ROLE_SUPERVISOR").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_SURVEYOR").catch(() => ({ data: [] })),
         AxiosConfig.get("/staff?role=ROLE_TECHNICIAN").catch(() => ({ data: [] })),
       ]);
 
@@ -88,18 +89,8 @@ export default function WarrantyManagement() {
       if (rawSup.length === 0 && rawWorker.length === 0) {
         const allRes = await AxiosConfig.get("/staff").catch(() => ({ data: [] }));
         const list = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || allRes.data?.data || []);
-        rawSup = list.filter(
-          (s) =>
-            s.role === "ROLE_SUPERVISOR" ||
-            s.role === "ROLE_SURVEYOR" ||
-            s.role === "SUPERVISOR"
-        );
-        rawWorker = list.filter(
-          (s) =>
-            s.role === "ROLE_TECHNICIAN" ||
-            s.role === "ROLE_WORKER" ||
-            s.role === "TECHNICIAN"
-        );
+        rawSup = list.filter((s) => hasRole(s, ROLES.SURVEYOR));
+        rawWorker = list.filter((s) => hasRole(s, ROLES.TECHNICIAN));
       }
 
       setSurveyors(rawSup);
@@ -185,8 +176,8 @@ export default function WarrantyManagement() {
         );
       case "SURVEYED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-purple-50 text-purple-900 border border-purple-200">
-            <ClipboardCheck className="w-3 h-3 text-purple-600" /> 3. Đã Có Báo Cáo
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200">
+            <ClipboardCheck className="w-3 h-3 text-slate-700" strokeWidth={1.75} /> 3. Đã Có Báo Cáo
           </span>
         );
       case "CUSTOMER_ACCEPTED_SUPPORT":
@@ -421,15 +412,17 @@ export default function WarrantyManagement() {
                 setStatusFilter(tab.id);
                 setCurrentPage(1);
               }}
-              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer text-xs font-semibold shrink-0 ${statusFilter === tab.id
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "text-slate-500 hover:bg-slate-50"
-                }`}
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer text-xs font-semibold shrink-0 ${
+                statusFilter === tab.id
+                  ? "bg-[#1E3A8A] text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-[#1E3A8A]"
+              }`}
             >
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold leading-none ${statusFilter === tab.id ? "bg-white/20 text-white" : "bg-slate-50 text-slate-900"
-                  }`}
+                className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold leading-none ${
+                  statusFilter === tab.id ? "bg-[#F59E0B] text-white font-black" : "bg-slate-100 text-slate-700"
+                }`}
               >
                 {tab.count}
               </span>
@@ -599,16 +592,16 @@ export default function WarrantyManagement() {
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-slate-500 shrink-0">GS:</span>
                             <span className="font-semibold text-slate-900 truncate max-w-[100px]">
-                              {claim.surveyorName ? `@${claim.surveyorName}` : claim.status === "SURVEYOR_REJECTED" ? "⚠ Từ chối" : "Chưa gán"}
+                              {claim.surveyorName ? `@${claim.surveyorName}` : claim.status === "SURVEYOR_REJECTED" ? "Từ chối" : "Chưa gán"}
                             </span>
                             {claim.status === "COMPLETED" && (
                               claim.surveyorPaid ? (
                                 <span className="text-[10px] bg-slate-50 text-slate-900 font-bold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
-                                  ✓ {formatMoney(surAmt)}
+                                  {formatMoney(surAmt)}
                                 </span>
                               ) : surAmt === 0 ? (
                                 <span className="text-[10px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
-                                  ✓ 0đ (Trách nhiệm)
+                                  0đ (Trách nhiệm)
                                 </span>
                               ) : (
                                 <span className="text-[10px] bg-slate-50 text-slate-900 font-semibold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
@@ -620,16 +613,16 @@ export default function WarrantyManagement() {
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-slate-500 shrink-0">Thợ:</span>
                             <span className="font-semibold text-slate-900 truncate max-w-[100px]">
-                              {claim.technicianName ? `@${claim.technicianName}` : claim.status === "TECHNICIAN_REJECTED" ? "⚠ Từ chối" : "Chưa gán"}
+                              {claim.technicianName ? `@${claim.technicianName}` : claim.status === "TECHNICIAN_REJECTED" ? "Từ chối" : "Chưa gán"}
                             </span>
                             {claim.status === "COMPLETED" && (
                               claim.workerPaid ? (
                                 <span className="text-[10px] bg-slate-50 text-slate-900 font-bold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
-                                  ✓ {formatMoney(worAmt)}
+                                  {formatMoney(worAmt)}
                                 </span>
                               ) : worAmt === 0 ? (
                                 <span className="text-[10px] bg-slate-100 text-slate-600 font-semibold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
-                                  ✓ 0đ (Trách nhiệm)
+                                  0đ (Trách nhiệm)
                                 </span>
                               ) : (
                                 <span className="text-[10px] bg-slate-50 text-slate-900 font-semibold px-1.5 py-0.5 rounded border border-slate-200 leading-none shrink-0">
@@ -645,7 +638,7 @@ export default function WarrantyManagement() {
                               className="inline-flex items-center gap-1 text-[10.5px] text-slate-900 font-bold hover:underline pt-0.5"
                             >
                               <QrCode className="w-2.5 h-2.5 text-slate-900 shrink-0" />
-                              <span>Quyết toán VietQR ➔</span>
+                              <span>Quyết toán VietQR</span>
                             </Link>
                           )}
                         </div>
@@ -821,16 +814,16 @@ export default function WarrantyManagement() {
                 <div className="flex gap-1">
                   {[
                     { id: "all", label: `Tất cả (${surveyors.length})` },
-                    { id: "district", label: "★ Cùng khu vực" },
-                    { id: "idle", label: "⚡ Đang rảnh / Hoạt động" },
+                    { id: "district", label: "Cùng khu vực" },
+                    { id: "idle", label: "Đang rảnh / Hoạt động" },
                   ].map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       onClick={() => setSupervisorModalTab(tab.id)}
                       className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition cursor-pointer ${supervisorModalTab === tab.id
-                          ? "bg-blue-600 text-white shadow-xs"
-                          : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                          ? "bg-[#1E3A8A] text-white shadow-xs"
+                          : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                         }`}
                     >
                       {tab.label}
@@ -897,8 +890,8 @@ export default function WarrantyManagement() {
                               </span>
 
                               {isDistrictMatch && (
-                                <span className="text-[10px] font-semibold bg-slate-50 text-slate-900 px-1.5 py-0.2 rounded shrink-0">
-                                  ★ Cùng khu vực
+                                <span className="text-[10px] font-semibold bg-[#1E3A8A] text-white px-1.5 py-0.2 rounded shrink-0">
+                                  Cùng khu vực
                                 </span>
                               )}
                             </div>
@@ -948,7 +941,7 @@ export default function WarrantyManagement() {
               <button
                 type="submit"
                 disabled={submittingSurveyor}
-                className="px-5 py-2 bg-blue-600 hover:bg-blue-600 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5"
+                className="px-5 py-2 bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5"
               >
                 <UserCheck className="w-4 h-4" />
                 <span>{submittingSurveyor ? "Đang gán..." : "Xác Nhận Phân Công"}</span>

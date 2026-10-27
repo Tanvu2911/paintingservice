@@ -359,7 +359,7 @@ export default function ReviewManagement() {
               type="button"
               onClick={() => setStarFilter("ALL")}
               className={`p-3 rounded-2xl border text-left transition cursor-pointer ${starFilter === "ALL"
-                  ? "bg-slate-900 text-white border-slate-900 shadow-sm"
+                  ? "bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm"
                   : "bg-slate-50/70 hover:bg-slate-100/80 text-slate-700 border-slate-200/80"
                 }`}
             >
@@ -435,8 +435,8 @@ export default function ReviewManagement() {
             >
               <option value="NEWEST">Mới nhất trước</option>
               <option value="OLDEST">Cũ nhất trước</option>
-              <option value="RATING_DESC">Điểm sao cao nhất (5★ - 1★)</option>
-              <option value="RATING_ASC">Điểm sao thấp nhất (1★ - 5★)</option>
+              <option value="RATING_DESC">Điểm sao cao nhất (5 sao - 1 sao)</option>
+              <option value="RATING_ASC">Điểm sao thấp nhất (1 sao - 5 sao)</option>
             </select>
           </div>
         </div>
@@ -605,8 +605,8 @@ export default function ReviewManagement() {
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-                  ⭐
+                <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
+                  <Star className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-base">

@@ -34,6 +34,7 @@ public class BookingNotificationServiceImpl implements BookingNotificationServic
         private String getServiceName(Booking booking) {
                 if (booking != null && booking.getBookingServices() != null && !booking.getBookingServices().isEmpty()) {
                         String names = booking.getBookingServices().stream()
+                                        .filter(bs -> !Boolean.TRUE.equals(bs.getCancelled()))
                                         .map(bs -> (bs != null && bs.getService() != null) ? bs.getService().getName() : "")
                                         .filter(s -> !s.isEmpty())
                                         .distinct()

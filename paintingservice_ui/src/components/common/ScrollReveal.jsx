@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * ScrollReveal - Tự động kích hoạt hiệu ứng mờ dần rồi rõ dần từ dưới lên (fade-up, zoom-in, fade-left, fade-right)
- * khi người dùng cuộn trang tới vị trí của phần tử.
- * Sử dụng IntersectionObserver nguyên bản của trình duyệt, tối ưu 60fps phần cứng.
+ * ScrollReveal - Kích hoạt hiệu ứng xuất hiện nhẹ nhàng, tinh tế khi cuộn trang.
+ * Đã được cắt giảm độ xê dịch và thời gian animation để giao diện trang nhã, không gây rối mắt.
  */
 export default function ScrollReveal({
   children,
   animation = "fade-up",
   delay = 0,
-  duration = 650,
+  duration = 320,
   className = "",
-  threshold = 0.1,
-  once = false,
+  threshold = 0.05,
+  once = true,
   as: Component = "div",
   ...props
 }) {
@@ -23,7 +22,6 @@ export default function ScrollReveal({
     const el = ref.current;
     if (!el) return;
 
-    // Nếu trình duyệt không hỗ trợ IntersectionObserver (môi trường đặc biệt), cho hiển thị luôn
     if (!("IntersectionObserver" in window)) {
       setIsVisible(true);
       return;
@@ -40,7 +38,7 @@ export default function ScrollReveal({
       },
       {
         threshold,
-        rootMargin: "0px 0px -25px 0px", // Kích hoạt mượt mà khi cuộn tới
+        rootMargin: "0px 0px -10px 0px",
       }
     );
 
@@ -48,26 +46,26 @@ export default function ScrollReveal({
     return () => observer.disconnect();
   }, [threshold, once]);
 
-  // Các trạng thái CSS khởi tạo và khi visible
+  // Các trạng thái CSS khởi tạo và khi visible (độ lệch nhẹ nhàng, không giật mạnh)
   const animationMap = {
     "fade-up": {
-      init: "opacity-0 translate-y-8 pointer-events-none",
+      init: "opacity-0 translate-y-2 pointer-events-none",
       active: "opacity-100 translate-y-0 pointer-events-auto",
     },
     "fade-down": {
-      init: "opacity-0 -translate-y-8 pointer-events-none",
+      init: "opacity-0 -translate-y-2 pointer-events-none",
       active: "opacity-100 translate-y-0 pointer-events-auto",
     },
     "fade-left": {
-      init: "opacity-0 -translate-x-8 pointer-events-none",
+      init: "opacity-0 -translate-x-2 pointer-events-none",
       active: "opacity-100 translate-x-0 pointer-events-auto",
     },
     "fade-right": {
-      init: "opacity-0 translate-x-8 pointer-events-none",
+      init: "opacity-0 translate-x-2 pointer-events-none",
       active: "opacity-100 translate-x-0 pointer-events-auto",
     },
     "zoom-in": {
-      init: "opacity-0 scale-90 pointer-events-none",
+      init: "opacity-0 scale-[0.98] pointer-events-none",
       active: "opacity-100 scale-100 pointer-events-auto",
     },
     "fade": {

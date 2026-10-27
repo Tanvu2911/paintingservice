@@ -8,6 +8,7 @@ import {
   List,
   ChevronRight,
   Filter,
+  X,
 } from "lucide-react";
 import AxiosConfig from "../../../util/AxiosConfig";
 import { bookingDetailApi, splitImageUrls } from "../../../util/bookingDetailApi";
@@ -68,6 +69,7 @@ export default function SurveyJobs() {
   const [materialShortage, setMaterialShortage] = useState("");
   const [totalAmount, setTotalAmount] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
+  const [serviceAreas, setServiceAreas] = useState({});
 
   // Form Hợp đồng & Thỏa thuận
   const [customerAgreed, setCustomerAgreed] = useState(true);
@@ -93,6 +95,8 @@ export default function SurveyJobs() {
   const [surveyPreviewUrls, setSurveyPreviewUrls] = useState([]);
   const [progressPreviewUrls, setProgressPreviewUrls] = useState([]);
   const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
+  const [isAcceptingJob, setIsAcceptingJob] = useState(false);
+  const [acceptingItemId, setAcceptingItemId] = useState(null);
 
   // =========================================================
   // LOAD JOBS & BOOKING DETAILS
@@ -269,50 +273,48 @@ export default function SurveyJobs() {
 
   const counts = useMemo(() => {
     const total = jobs.length;
-    const pending = jobs.filter((j) =>
-      ["PENDING", "SURVEY_ASSIGNED"].includes(j.status)
-    ).length;
-    const inSurvey = jobs.filter((j) =>
+    const needSurvey = jobs.filter((j) =>
       [
+        "PENDING",
+        "SURVEY_ASSIGNED",
+        "SURVEYOR_ACCEPTED",
         "ACCEPTED",
         "SURVEYING",
         "WAITING_ADMIN_QUOTE",
+        "WAITING_CUSTOMER_QUOTE_APPROVAL",
+        "CUSTOMER_ACCEPTED_QUOTE",
         "WAITING_CONTRACT_APPROVAL",
         "WAITING_CUSTOMER_SIGNATURE",
         "WAITING_DEPOSIT",
       ].includes(j.status)
     ).length;
     const inProgress = jobs.filter((j) =>
-      ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(
-        j.status
-      )
+      ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(j.status)
     ).length;
-    const acceptance = jobs.filter(
-      (j) => j.status === "WORKER_COMPLETED"
+    const waitingAcceptance = jobs.filter((j) =>
+      ["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(j.status)
     ).length;
     const completed = jobs.filter((j) =>
       ["COMPLETED", "PAID_TO_STAFF"].includes(j.status)
     ).length;
-    const cancelled = jobs.filter((j) =>
-      ["CANCELLED", "SURVEY_REJECTED", "WORKER_REJECTED"].includes(j.status)
-    ).length;
 
-    return { total, pending, inSurvey, inProgress, acceptance, completed, cancelled };
+    return { total, needSurvey, inProgress, waitingAcceptance, completed };
   }, [jobs]);
 
   const filteredJobs = useMemo(() => {
     let result = [...jobs];
 
-    if (statusFilter === "PENDING") {
-      result = result.filter((j) =>
-        ["PENDING", "SURVEY_ASSIGNED"].includes(j.status)
-      );
-    } else if (statusFilter === "IN_SURVEY") {
+    if (statusFilter === "NEED_SURVEY") {
       result = result.filter((j) =>
         [
+          "PENDING",
+          "SURVEY_ASSIGNED",
+          "SURVEYOR_ACCEPTED",
           "ACCEPTED",
           "SURVEYING",
           "WAITING_ADMIN_QUOTE",
+          "WAITING_CUSTOMER_QUOTE_APPROVAL",
+          "CUSTOMER_ACCEPTED_QUOTE",
           "WAITING_CONTRACT_APPROVAL",
           "WAITING_CUSTOMER_SIGNATURE",
           "WAITING_DEPOSIT",
@@ -320,19 +322,15 @@ export default function SurveyJobs() {
       );
     } else if (statusFilter === "IN_PROGRESS") {
       result = result.filter((j) =>
-        ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(
-          j.status
-        )
+        ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(j.status)
       );
-    } else if (statusFilter === "ACCEPTANCE") {
-      result = result.filter((j) => j.status === "WORKER_COMPLETED");
+    } else if (statusFilter === "WAITING_ACCEPTANCE") {
+      result = result.filter((j) =>
+        ["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(j.status)
+      );
     } else if (statusFilter === "COMPLETED") {
       result = result.filter((j) =>
         ["COMPLETED", "PAID_TO_STAFF"].includes(j.status)
-      );
-    } else if (statusFilter === "CANCELLED") {
-      result = result.filter((j) =>
-        ["CANCELLED", "SURVEY_REJECTED", "WORKER_REJECTED"].includes(j.status)
       );
     }
 
@@ -430,11 +428,14 @@ export default function SurveyJobs() {
 
   const handleAcceptJob = async (jobId) => {
     try {
+      setIsAcceptingJob(true);
       await AxiosConfig.put(`/staff/survey/jobs/${jobId}/accept`);
       showToast?.("Đã xác nhận nhận việc khảo sát!", "success");
       loadJobs(false);
     } catch (err) {
       showToast?.(err.response?.data?.message || "Lỗi khi nhận việc", "error");
+    } finally {
+      setIsAcceptingJob(false);
     }
   };
 
@@ -515,6 +516,21 @@ export default function SurveyJobs() {
       setMaterialShortage(currentDetail?.materialShortage || "");
       if (job.totalAmount != null) setTotalAmount(String(job.totalAmount));
       if (job.depositAmount != null) setDepositAmount(String(job.depositAmount));
+
+      const initialAreas = {};
+      const targetServices = (bookingRes?.data?.bookingServices || job.bookingServices || []).filter((s) => !s.cancelled);
+      if (targetServices.length > 0) {
+        targetServices.forEach((s) => {
+          if (s.actualArea != null && s.actualArea > 0) {
+            initialAreas[s.id] = String(s.actualArea);
+          } else if (s.estimatedArea != null && s.estimatedArea > 0) {
+            initialAreas[s.id] = String(s.estimatedArea);
+          }
+        });
+      } else if (currentDetail?.actualArea != null) {
+        initialAreas.single = String(currentDetail.actualArea);
+      }
+      setServiceAreas(initialAreas);
     }
 
     if (type === "agreement") {
@@ -565,6 +581,7 @@ export default function SurveyJobs() {
     setDailyReports([]);
     setContractData(null);
     setSelectedPreviewImage(null);
+    setServiceAreas({});
 
     surveyPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     progressPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -632,9 +649,32 @@ export default function SurveyJobs() {
         }
       }
 
+      let singleArea = null;
+      let actualAreasPayload = null;
+      const activeServices = (selectedJob.bookingServices || []).filter((s) => !s.cancelled);
+      if (activeServices.length > 0) {
+        const numericAreas = {};
+        let totalMeasured = 0;
+        activeServices.forEach((s) => {
+          const rawVal = serviceAreas[s.id];
+          const areaNum =
+            rawVal !== undefined && rawVal !== "" && rawVal !== null
+              ? Number(rawVal)
+              : Number(s.actualArea) || Number(s.estimatedArea) || 0;
+          numericAreas[s.id] = areaNum;
+          totalMeasured += areaNum;
+        });
+        actualAreasPayload = JSON.stringify(numericAreas);
+        singleArea = totalMeasured > 0 ? totalMeasured : null;
+      } else if (serviceAreas.single) {
+        singleArea = Number(serviceAreas.single);
+      }
+
       await bookingDetailApi.updateSurvey(detail.id, {
         surveyNote: surveyNote.trim() || null,
         materialNote: materialNote.trim() || null,
+        actualArea: singleArea,
+        actualAreas: actualAreasPayload,
         files: surveyImages,
       });
 
@@ -792,7 +832,11 @@ export default function SurveyJobs() {
       setConfirmAcceptance(null);
       loadJobs(false);
     } catch (err) {
-      showToast?.(err.response?.data?.message || "Lỗi khi nghiệm thu", "error");
+      const errorMsg =
+        err.response?.data?.errors?.[0] ||
+        err.response?.data?.message ||
+        "Lỗi khi nghiệm thu";
+      showToast?.(errorMsg, "error");
     } finally {
       setIsSubmittingAcceptance(false);
     }
@@ -801,6 +845,7 @@ export default function SurveyJobs() {
   const handleSupervisorAcceptServiceItem = async (serviceItemId, note) => {
     if (!selectedJob) return;
     try {
+      setAcceptingItemId(serviceItemId);
       await AxiosConfig.post(
         `/bookings/${selectedJob.id}/services/${serviceItemId}/supervisor-accept`,
         { note: note || "Nghiệm thu đạt chuẩn kỹ thuật" }
@@ -810,10 +855,14 @@ export default function SurveyJobs() {
       setSelectedJob(res.data);
       loadJobs(false);
     } catch (err) {
-      showToast?.(
-        err.response?.data?.message || "Lỗi khi nghiệm thu gói dịch vụ",
-        "error"
-      );
+      const errorMsg =
+        err.response?.data?.message ||
+        err.response?.data?.messages?.[0] ||
+        err.response?.data?.error ||
+        "Lỗi khi nghiệm thu gói dịch vụ";
+      showToast?.(errorMsg, "error");
+    } finally {
+      setAcceptingItemId(null);
     }
   };
 
@@ -860,63 +909,66 @@ export default function SurveyJobs() {
         </div>
       </div>
 
-      {/* 2. Status Summary Tabs */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+      {/* 2. Quick Filter Tabs: Tất cả | Cần khảo sát | Đang giám sát thi công | Chờ nghiệm thu | Đã hoàn thành */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { key: "ALL", label: "Tất cả", count: counts.total, color: "slate" },
-          { key: "PENDING", label: "Cần nhận việc", count: counts.pending, color: "blue" },
-          { key: "IN_SURVEY", label: "Đang khảo sát", count: counts.inSurvey, color: "indigo" },
-          { key: "IN_PROGRESS", label: "Đang thi công", count: counts.inProgress, color: "amber" },
-          { key: "ACCEPTANCE", label: "Chờ nghiệm thu", count: counts.acceptance, color: "teal" },
-          { key: "COMPLETED", label: "Hoàn tất", count: counts.completed, color: "emerald" },
-          { key: "CANCELLED", label: "Đã hủy", count: counts.cancelled, color: "rose" },
+          { key: "ALL", label: "Tất cả", count: counts.total },
+          { key: "NEED_SURVEY", label: "Cần khảo sát", count: counts.needSurvey },
+          { key: "IN_PROGRESS", label: "Đang giám sát thi công", count: counts.inProgress },
+          { key: "WAITING_ACCEPTANCE", label: "Chờ nghiệm thu", count: counts.waitingAcceptance },
+          { key: "COMPLETED", label: "Đã hoàn thành", count: counts.completed },
         ].map((tab) => {
           const active = statusFilter === tab.key;
           return (
             <button
               key={tab.key}
-              onClick={() => setStatusFilter(tab.key)}
-              className={`p-3 rounded-2xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 shadow-2xs ${active
-                  ? "bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/20"
+              onClick={() => {
+                setStatusFilter(tab.key);
+                setCurrentPage(1);
+              }}
+              className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 shadow-xs ${
+                active
+                  ? "bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm"
                   : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                }`}
+              }`}
             >
-              <span className={`text-[11px] font-bold ${active ? "text-blue-100" : "text-slate-500"}`}>
-                {tab.label}
-              </span>
               <div className="flex items-center justify-between">
-                <span className="text-lg font-black font-mono">{tab.count}</span>
-                {tab.count > 0 && (
-                  <span
-                    className={`w-2 h-2 rounded-full ${active ? "bg-white" : "bg-blue-500"
-                      }`}
-                  />
-                )}
+                <span className={`text-xs font-semibold ${active ? "text-blue-100 font-bold" : "text-slate-600"}`}>
+                  {tab.label}
+                </span>
+                <span
+                  className={`text-xs font-mono px-2 py-0.5 rounded-full ${
+                    active ? "bg-[#F59E0B] text-white font-black shadow-2xs" : "bg-slate-100 text-slate-700 font-bold"
+                  }`}
+                >
+                  {tab.count}
+                </span>
               </div>
+              <div className={`text-xl font-bold font-mono ${active ? "text-white" : "text-slate-900"}`}>{tab.count}</div>
             </button>
           );
         })}
       </div>
 
       {/* 3. Search, District Filter, Sort & View Mode */}
-      <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto flex-1">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Tìm theo mã đơn (#12), địa chỉ, tên khách, thợ..."
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-2xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 transition"
               />
               {searchText && (
                 <button
                   onClick={() => setSearchText("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold w-4 h-4 rounded-full flex items-center justify-center cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 w-4 h-4 rounded-full flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -1077,6 +1129,8 @@ export default function SurveyJobs() {
           setSurveyNote={setSurveyNote}
           materialNote={materialNote}
           setMaterialNote={setMaterialNote}
+          serviceAreas={serviceAreas}
+          setServiceAreas={setServiceAreas}
           surveyPreviewUrls={surveyPreviewUrls}
           handleSelectImages={handleSelectImages}
           removeSurveyPreview={removeSurveyPreview}
@@ -1143,6 +1197,7 @@ export default function SurveyJobs() {
         confirmVariant="danger"
         isLoading={isSubmittingReject}
         onConfirm={submitRejectJob}
+        onClose={() => setPromptReject(null)}
         onCancel={() => setPromptReject(null)}
       />
 
@@ -1156,6 +1211,7 @@ export default function SurveyJobs() {
         variant="primary"
         isLoading={isSubmittingAcceptance}
         onConfirm={submitSupervisorAccept}
+        onClose={() => setConfirmAcceptance(null)}
         onCancel={() => setConfirmAcceptance(null)}
       />
     </div>

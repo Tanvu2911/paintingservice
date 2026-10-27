@@ -10,7 +10,7 @@ import PromptDialog from "../../../components/common/PromptDialog";
 import StatusBadge from "../../../components/common/StatusBadge";
 import Pagination from "../../../components/common/Pagination";
 import { formatMoney } from "../../../util/formatters";
-import { formatDate } from "../../../util/orderFlowUtils";
+import { formatDate, calculateStaffWage } from "../../../util/orderFlowUtils";
 import { HANOI_DISTRICTS, parseHanoiAddress } from "../../../data/hanoiLocations";
 import { getTechWorkflowState } from "../../../util/technicianWorkflow";
 import {
@@ -88,6 +88,8 @@ export default function TechnicianJobs() {
   const [confirmAction, setConfirmAction] = useState(null);
   const [promptReject, setPromptReject] = useState(null);
   const [isSubmittingReject, setIsSubmittingReject] = useState(false);
+  const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+  const [completingItemId, setCompletingItemId] = useState(null);
 
   const fetchJobs = useCallback(
     async (isRefresh = false) => {
@@ -152,6 +154,7 @@ export default function TechnicianJobs() {
   const executeConfirm = async () => {
     if (!confirmAction) return;
     try {
+      setIsSubmittingAction(true);
       if (confirmAction.type === "accept") {
         await AxiosConfig.post(`/bookings/${confirmAction.jobId}/accept-job`);
         showToast?.("Đã nhận công trình thành công!", "success");
@@ -177,6 +180,7 @@ export default function TechnicianJobs() {
         "error"
       );
     } finally {
+      setIsSubmittingAction(false);
       setConfirmAction(null);
     }
   };
@@ -184,6 +188,7 @@ export default function TechnicianJobs() {
   const handleCompleteServiceItem = async (serviceItemId, note) => {
     if (!selectedJob) return;
     try {
+      setCompletingItemId(serviceItemId);
       await AxiosConfig.post(
         `/bookings/${selectedJob.id}/services/${serviceItemId}/complete-job`,
         { note: note || "Đã thi công hoàn tất đúng yêu cầu kỹ thuật" }
@@ -197,6 +202,8 @@ export default function TechnicianJobs() {
         err.response?.data?.message || "Không thể báo hoàn thành gói này",
         "error"
       );
+    } finally {
+      setCompletingItemId(null);
     }
   };
 
@@ -229,30 +236,24 @@ export default function TechnicianJobs() {
   const stats = useMemo(() => {
     const total = jobs.length;
     let pending = 0;
-    let accepted = 0;
-    let processing = 0;
+    let inProgress = 0;
     let waitingAcceptance = 0;
     let completed = 0;
-    let cancelled = 0;
 
     jobs.forEach((j) => {
-      const { myStatus, canAccept, isDone, isCancelled } = getTechWorkflowState(j, currentUser);
+      const { myStatus, canAccept, isDone } = getTechWorkflowState(j, currentUser);
       if (canAccept || ["CONTRACT_APPROVED", "DEPOSIT_CONFIRMED", "ASSIGNED"].includes(myStatus)) {
         pending++;
-      } else if (myStatus === "ACCEPTED") {
-        accepted++;
-      } else if (myStatus === "PROCESSING") {
-        processing++;
-      } else if (myStatus === "WORKER_COMPLETED") {
+      } else if (["ACCEPTED", "PROCESSING"].includes(myStatus)) {
+        inProgress++;
+      } else if (["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(myStatus)) {
         waitingAcceptance++;
-      } else if (isDone || ["WAITING_FINAL_PAYMENT", "COMPLETED", "PAID_TO_STAFF"].includes(myStatus)) {
+      } else if (isDone || ["COMPLETED", "PAID_TO_STAFF"].includes(myStatus)) {
         completed++;
-      } else if (isCancelled || ["CANCELLED", "WORKER_REJECTED"].includes(myStatus)) {
-        cancelled++;
       }
     });
 
-    return { total, pending, accepted, processing, waitingAcceptance, completed, cancelled };
+    return { total, pending, inProgress, waitingAcceptance, completed };
   }, [jobs, currentUser]);
 
   // Filter & Search & Sort
@@ -262,19 +263,15 @@ export default function TechnicianJobs() {
     // 1. Status Filter
     if (filter !== "ALL") {
       list = list.filter((j) => {
-        const { myStatus, canAccept, isDone, isCancelled } = getTechWorkflowState(j, currentUser);
+        const { myStatus, canAccept, isDone } = getTechWorkflowState(j, currentUser);
         if (filter === "PENDING") {
           return canAccept || ["CONTRACT_APPROVED", "DEPOSIT_CONFIRMED", "ASSIGNED"].includes(myStatus);
-        } else if (filter === "ACCEPTED") {
-          return myStatus === "ACCEPTED";
-        } else if (filter === "PROCESSING") {
-          return myStatus === "PROCESSING";
-        } else if (filter === "WORKER_COMPLETED") {
-          return myStatus === "WORKER_COMPLETED";
+        } else if (filter === "IN_PROGRESS") {
+          return ["ACCEPTED", "PROCESSING"].includes(myStatus);
+        } else if (filter === "WAITING_ACCEPTANCE") {
+          return ["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(myStatus);
         } else if (filter === "COMPLETED") {
-          return isDone || ["WAITING_FINAL_PAYMENT", "COMPLETED", "PAID_TO_STAFF"].includes(myStatus);
-        } else if (filter === "CANCELLED") {
-          return isCancelled || ["CANCELLED", "WORKER_REJECTED"].includes(myStatus);
+          return isDone || ["COMPLETED", "PAID_TO_STAFF"].includes(myStatus);
         }
         return true;
       });
@@ -337,11 +334,11 @@ export default function TechnicianJobs() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {/* 1. Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-black text-slate-900">
-              Công Việc Đội Thợ Thi Công
+            <h1 className="text-xl font-bold text-slate-900">
+              Công Việc Đội Thợ Kỹ Thuật
             </h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
@@ -354,52 +351,51 @@ export default function TechnicianJobs() {
             type="button"
             onClick={() => fetchJobs(true)}
             disabled={refreshing}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-xs transition flex items-center gap-2 cursor-pointer shadow-xs"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition flex items-center gap-2 cursor-pointer border border-slate-200"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin text-amber-600" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-slate-600 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.5} />
             <span>Làm mới danh sách</span>
           </button>
         </div>
       </div>
 
-      {/* 2. KPI Status Filter Tabs */}
-      <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
-        <div className="flex items-center gap-1.5 min-w-max">
-          {[
-            { key: "ALL", label: "Tất cả", count: stats.total },
-            { key: "PENDING", label: "Chờ nhận việc", count: stats.pending },
-            { key: "ACCEPTED", label: "Đã nhận việc", count: stats.accepted },
-            { key: "PROCESSING", label: "Đang thi công", count: stats.processing },
-            { key: "WORKER_COMPLETED", label: "Chờ nghiệm thu", count: stats.waitingAcceptance },
-            { key: "COMPLETED", label: "Hoàn tất", count: stats.completed },
-            { key: "CANCELLED", label: "Đã hủy / Từ chối", count: stats.cancelled },
-          ].map((tab) => {
-            const active = filter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setFilter(tab.key)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-blue-50 hover:text-blue-700"
-                }`}
-              >
-                <span>{tab.label}</span>
+      {/* 2. Quick Filter Tabs: Tất cả | Việc mới chờ nhận | Đang thi công | Chờ nghiệm thu & Thanh toán | Đã hoàn thành */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {[
+          { key: "ALL", label: "Tất cả", count: stats.total },
+          { key: "PENDING", label: "Việc mới chờ nhận", count: stats.pending },
+          { key: "IN_PROGRESS", label: "Đang thi công", count: stats.inProgress },
+          { key: "WAITING_ACCEPTANCE", label: "Chờ nghiệm thu & Thanh toán", count: stats.waitingAcceptance },
+          { key: "COMPLETED", label: "Đã hoàn thành", count: stats.completed },
+        ].map((tab) => {
+          const active = filter === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setFilter(tab.key)}
+              className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between gap-2 shadow-xs ${
+                active
+                  ? "bg-[#1E3A8A] text-white border-[#1E3A8A] shadow-sm"
+                  : "bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50"
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className={`text-xs font-semibold ${active ? "text-blue-100 font-bold" : "text-slate-600"}`}>
+                  {tab.label}
+                </span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-                    active
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-200 text-slate-700"
+                  className={`px-2 py-0.5 rounded-full text-xs font-mono ${
+                    active ? "bg-[#F59E0B] text-white font-black shadow-2xs" : "bg-slate-100 text-slate-700 font-bold"
                   }`}
                 >
                   {tab.count}
                 </span>
-              </button>
-            );
-          })}
-        </div>
+              </div>
+              <div className={`text-xl font-bold font-mono ${active ? "text-white" : "text-slate-900"}`}>{tab.count}</div>
+            </button>
+          );
+        })}
       </div>
 
       {/* 3. Search, District Filter, Sort & View Mode Switcher */}
@@ -551,7 +547,8 @@ export default function TechnicianJobs() {
                   } = techState;
                   const status = myStatus || job.status || "";
                   const parsed = parseHanoiAddress(job.address);
-                  const workerPayout = Number(job.totalAmount || 0) * 0.60;
+                  const wageInfo = calculateStaffWage(job, currentUser, "ROLE_TECHNICIAN");
+                  const workerPayout = wageInfo.amount;
 
                   return (
                     <tr
@@ -562,17 +559,62 @@ export default function TechnicianJobs() {
                       {/* 1. Mã & Dịch vụ */}
                       <td className="py-3.5 px-4 align-middle">
                         <div className="flex items-center gap-1.5 font-bold">
-                          <span className="font-mono text-emerald-700 group-hover:text-emerald-800 transition">
-                            #{job.id}
+                          <span className="font-mono text-slate-900 group-hover:text-slate-700 transition">
+                            #ĐH-{job.id}
                           </span>
                           <span className="text-slate-300">·</span>
-                          <span className="text-slate-800 truncate max-w-[140px]">
-                            {job.serviceName || job.service?.name || "Sơn sửa nhà"}
-                          </span>
+                          {job.bookingServices && job.bookingServices.length > 0 ? (
+                            <span className="text-slate-800 font-semibold bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
+                              {job.bookingServices.filter((s) => !s.cancelled).length} hạng mục thi công
+                            </span>
+                          ) : (
+                            <span className="text-slate-800 truncate max-w-[140px]">
+                              {job.serviceName || job.service?.name || "Sơn sửa nhà"}
+                            </span>
+                          )}
                         </div>
+                        {/* Visual Badges cho các gói dịch vụ */}
+                        {job.bookingServices && job.bookingServices.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1.5 max-w-xs">
+                            {job.bookingServices.map((bs, idx) => {
+                              const isC = Boolean(bs.cancelled);
+                              const isMyPart =
+                                !isC &&
+                                ((currentUser?.username && bs.technicianName?.toLowerCase() === currentUser.username.toLowerCase()) ||
+                                  (currentUser?.id && bs.technicianId && String(bs.technicianId) === String(currentUser.id)));
+                              const area = bs.actualArea || bs.estimatedArea;
+
+                              return (
+                                <span
+                                  key={bs.id || idx}
+                                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded border flex items-center gap-1 ${
+                                    isC
+                                      ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
+                                      : isMyPart
+                                      ? "bg-[#F59E0B] text-white border-amber-500 font-bold shadow-2xs"
+                                      : "bg-white text-slate-700 border-slate-200"
+                                  }`}
+                                >
+                                  <span>{bs.serviceName}</span>
+                                  {area && !isC && (
+                                    <span className="font-mono text-[9px] px-1 rounded bg-slate-100 text-slate-800">
+                                      {area}m²
+                                    </span>
+                                  )}
+                                  {isMyPart && (
+                                    <span className="text-[8.5px] bg-white/20 text-white px-1 rounded uppercase tracking-wider font-bold">
+                                      Của bạn
+                                    </span>
+                                  )}
+                                  {isC && <span className="text-[9px] text-slate-400 no-underline">(Đã hủy)</span>}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                         {(job.expectedStartDate || job.appointmentDate) && (
-                          <div className="text-[10.5px] text-slate-400 mt-0.5 flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                          <div className="text-[10.5px] text-slate-500 mt-1 flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.5} />
                             <span>Ngày hẹn: {formatDate(job.expectedStartDate || job.appointmentDate)}</span>
                           </div>
                         )}
@@ -587,9 +629,9 @@ export default function TechnicianJobs() {
                           <a
                             href={`tel:${job.customerPhone}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="text-[11px] text-slate-500 hover:text-emerald-700 flex items-center gap-1 mt-0.5"
+                            className="text-[11px] text-slate-600 hover:text-slate-900 flex items-center gap-1 mt-0.5 font-mono"
                           >
-                            <Phone className="w-3 h-3 text-slate-400" />
+                            <Phone className="w-3 h-3 text-slate-400" strokeWidth={1.5} />
                             <span>{job.customerPhone}</span>
                           </a>
                         ) : (
@@ -604,8 +646,8 @@ export default function TechnicianJobs() {
                         </div>
                         {parsed.district && (
                           <div className="mt-0.5">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
-                              <MapPin className="w-2.5 h-2.5 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">
+                              <MapPin className="w-2.5 h-2.5 text-slate-500" strokeWidth={1.5} />
                               <span>{parsed.district}</span>
                             </span>
                           </div>
@@ -615,8 +657,8 @@ export default function TechnicianJobs() {
                       {/* 4. Thù lao nhận được */}
                       <td className="py-3.5 px-4 align-middle">
                         {workerPayout > 0 ? (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs font-mono border border-emerald-100">
-                            <Wallet className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-900 font-bold text-xs font-mono border border-slate-200">
+                            <Wallet className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.5} />
                             <span>{formatMoney(workerPayout)}</span>
                           </div>
                         ) : (
@@ -637,19 +679,19 @@ export default function TechnicianJobs() {
                               <button
                                 type="button"
                                 onClick={() => handleAccept(job.id)}
-                                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
+                                className="px-3 py-1.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
                               >
-                                <Check className="w-3.5 h-3.5" />
-                                <span>Nhận việc</span>
+                                <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                <span>Nhận việc ngay</span>
                               </button>
                               {canReject && (
                                 <button
                                   type="button"
                                   onClick={() => handleReject(job.id)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition cursor-pointer flex items-center gap-1 text-xs"
+                                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold transition cursor-pointer flex items-center gap-1 text-xs"
                                   title="Từ chối nhận việc"
                                 >
-                                  <X className="w-3.5 h-3.5" />
+                                  <X className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
                                   <span>Từ chối</span>
                                 </button>
                               )}
@@ -661,19 +703,19 @@ export default function TechnicianJobs() {
                               <button
                                 type="button"
                                 onClick={() => handleStart(job)}
-                                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
+                                className="px-3 py-1.5 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
                               >
-                                <Play className="w-3.5 h-3.5 fill-current" />
+                                <Play className="w-3.5 h-3.5" strokeWidth={1.75} />
                                 <span>Bắt đầu làm</span>
                               </button>
                               {canReject && (
                                 <button
                                   type="button"
                                   onClick={() => handleReject(job.id)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold transition cursor-pointer flex items-center gap-1 text-xs"
+                                  className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-semibold transition cursor-pointer flex items-center gap-1 text-xs"
                                   title="Từ chối nhận việc"
                                 >
-                                  <X className="w-3.5 h-3.5" />
+                                  <X className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
                                   <span>Từ chối</span>
                                 </button>
                               )}
@@ -684,23 +726,23 @@ export default function TechnicianJobs() {
                             <button
                               type="button"
                               onClick={() => handleComplete(job.id)}
-                              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
+                              className="px-3 py-1.5 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold transition shadow-xs cursor-pointer flex items-center gap-1.5 text-xs"
                             >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>Báo hoàn thành</span>
                             </button>
                           )}
 
                           {isWaitingAcceptance && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-xl border border-teal-200">
-                              <Clock className="w-3 h-3 text-teal-600" />
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-xl border border-indigo-200">
+                              <Clock className="w-3 h-3 text-indigo-600" strokeWidth={1.5} />
                               <span>Chờ nghiệm thu</span>
                             </span>
                           )}
 
                           {isDone && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-                              <Sparkles className="w-3 h-3 text-emerald-600" />
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600" strokeWidth={1.5} />
                               <span>Hoàn tất</span>
                             </span>
                           )}
@@ -715,10 +757,10 @@ export default function TechnicianJobs() {
                           <button
                             type="button"
                             onClick={() => openDetail(job)}
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold border border-slate-200 transition cursor-pointer shadow-xs flex items-center gap-1 text-xs"
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold border border-slate-200 transition cursor-pointer shadow-xs flex items-center gap-1 text-xs"
                             title="Xem chi tiết công trình"
                           >
-                            <Eye className="w-3.5 h-3.5 text-slate-500" />
+                            <Eye className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
                             <span>Chi tiết</span>
                           </button>
                         </div>
@@ -797,6 +839,7 @@ export default function TechnicianJobs() {
         title={confirmAction?.title || "Xác nhận"}
         message={confirmAction?.message || ""}
         onConfirm={executeConfirm}
+        submitting={isSubmittingAction}
         onClose={() => setConfirmAction(null)}
         confirmText={
           confirmAction?.type === "accept"
@@ -808,7 +851,7 @@ export default function TechnicianJobs() {
         confirmColor={
           confirmAction?.type === "start"
             ? "bg-amber-500 hover:bg-amber-600 text-slate-950"
-            : "bg-blue-600 hover:bg-blue-700 text-white"
+            : "bg-[#1E3A8A] hover:bg-blue-950 text-white"
         }
       />
 

@@ -117,6 +117,11 @@ public interface BookingService extends BaseService<Booking, Long> {
     BookingDto assignTechnicianToService(Long bookingId, Long serviceItemId, Long technicianId);
 
     /**
+     * Phân công đội thợ cho từng hạng mục dịch vụ cụ thể (alias cho assignTechnicianToService)
+     */
+    BookingDto assignTechnician(Long bookingId, Long serviceItemId, Long technicianId);
+
+    /**
      * Thợ báo cáo hoàn thành một hạng mục con
      */
     BookingDto completeServiceItem(Long bookingId, Long serviceItemId, String username, String note);

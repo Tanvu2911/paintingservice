@@ -167,6 +167,7 @@ public class WarrantyClaimController {
      * Giám sát xem danh sách phiếu bảo hành được phân công
      */
     @GetMapping("/surveyor/my-claims")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<List<WarrantyClaimDto>> getSurveyorClaims(Principal principal) {
         return ResponseEntity.ok(warrantyClaimService.getClaimsBySurveyor(principal.getName()));
     }
@@ -175,6 +176,7 @@ public class WarrantyClaimController {
      * Thợ xem danh sách phiếu bảo hành được giao xử lý
      */
     @GetMapping("/technician/my-claims")
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
     public ResponseEntity<List<WarrantyClaimDto>> getTechnicianClaims(Principal principal) {
         return ResponseEntity.ok(warrantyClaimService.getClaimsByTechnician(principal.getName()));
     }
@@ -227,6 +229,7 @@ public class WarrantyClaimController {
      * 1b. Giám sát bấm Tiếp nhận nhiệm vụ khảo sát bảo hành
      */
     @PostMapping("/{id}/surveyor-accept")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<?> surveyorAccept(@PathVariable Long id, Principal principal) {
         try {
             WarrantyClaimDto updated = warrantyClaimService.surveyorAcceptJob(id, principal.getName());
@@ -243,6 +246,7 @@ public class WarrantyClaimController {
      * 1c. Giám sát từ chối nhận việc khảo sát (chờ Admin phân công người khác)
      */
     @PostMapping("/{id}/surveyor-reject")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<?> surveyorReject(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body,
@@ -266,6 +270,7 @@ public class WarrantyClaimController {
      */
     @PostMapping(value = "/{id}/survey-report", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE,
             MediaType.APPLICATION_OCTET_STREAM_VALUE, "*/*" })
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<?> submitSurveyReport(
             @PathVariable Long id,
             @RequestParam(value = "faultType", required = false) String faultType,
@@ -304,9 +309,7 @@ public class WarrantyClaimController {
         try {
             Long technicianId = Long.parseLong(body.get("technicianId").toString());
             String adminNote = (String) body.get("adminNote");
-            BigDecimal workerSalary = body.get("workerSalary") != null && !body.get("workerSalary").toString().isBlank()
-                    ? new BigDecimal(body.get("workerSalary").toString())
-                    : null;
+            BigDecimal workerSalary = parseCurrency(body.get("workerSalary"));
 
             WarrantyClaimDto updated = warrantyClaimService.assignTechnician(id, technicianId, adminNote, workerSalary);
             return ResponseEntity.ok(Map.of(
@@ -327,13 +330,8 @@ public class WarrantyClaimController {
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         try {
-            BigDecimal workerSalary = body.get("workerSalary") != null && !body.get("workerSalary").toString().isBlank()
-                    ? new BigDecimal(body.get("workerSalary").toString())
-                    : null;
-            BigDecimal surveyorSalary = body.get("surveyorSalary") != null
-                    && !body.get("surveyorSalary").toString().isBlank()
-                            ? new BigDecimal(body.get("surveyorSalary").toString())
-                            : null;
+            BigDecimal workerSalary = parseCurrency(body.get("workerSalary"));
+            BigDecimal surveyorSalary = parseCurrency(body.get("surveyorSalary"));
 
             WarrantyClaimDto updated = warrantyClaimService.updateSalaries(id, workerSalary, surveyorSalary);
             return ResponseEntity.ok(Map.of(
@@ -374,6 +372,7 @@ public class WarrantyClaimController {
      * 4b. Khách hàng phản hồi Đồng ý hoặc Từ chối báo giá sửa chữa hỗ trợ
      */
     @PostMapping("/{id}/customer-response")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ResponseEntity<?> respondToSupportOffer(
             @PathVariable Long id,
             @RequestBody Map<String, Object> body,
@@ -411,6 +410,7 @@ public class WarrantyClaimController {
      * 4c. Khách hàng thanh toán phí sửa chữa có hỗ trợ khi hoàn thành
      */
     @PostMapping("/{id}/customer-pay")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ResponseEntity<?> customerPay(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body,
@@ -430,6 +430,7 @@ public class WarrantyClaimController {
      * 5. Thợ bấm Bắt đầu thi công bảo hành
      */
     @PostMapping("/{id}/worker-start")
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> workerStart(@PathVariable Long id, Principal principal) {
         try {
             WarrantyClaimDto updated = warrantyClaimService.workerStart(id, principal.getName());
@@ -446,6 +447,7 @@ public class WarrantyClaimController {
      * 5b. Thợ từ chối nhận việc bảo hành (chờ Admin phân thợ khác)
      */
     @PostMapping("/{id}/technician-reject")
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> technicianReject(
             @PathVariable Long id,
             @RequestBody(required = false) Map<String, Object> body,
@@ -468,7 +470,7 @@ public class WarrantyClaimController {
      * 6. Thợ bấm Báo hoàn thành thi công (1-click, chờ Giám sát nghiệm thu)
      */
     @PostMapping("/{id}/worker-complete")
-
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
     public ResponseEntity<?> workerComplete(@PathVariable Long id, Principal principal) {
         try {
             WarrantyClaimDto updated = warrantyClaimService.workerComplete(id, principal.getName());
@@ -487,6 +489,7 @@ public class WarrantyClaimController {
      */
     @PostMapping(value = "/{id}/supervisor-accept", consumes = { MediaType.MULTIPART_FORM_DATA_VALUE,
             MediaType.APPLICATION_OCTET_STREAM_VALUE, "*/*" })
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<?> supervisorAccept(
             @PathVariable Long id,
             @RequestParam(value = "note", required = false) String note,
@@ -517,7 +520,7 @@ public class WarrantyClaimController {
         try {
             BigDecimal amount = null;
             if (body != null && body.get("amount") != null) {
-                amount = new BigDecimal(body.get("amount").toString());
+                amount = parseCurrency(body.get("amount"));
             }
 
             WarrantyClaimDto updated = warrantyClaimService.payStaff(id, staffId, role, amount, principal.getName());
@@ -593,6 +596,25 @@ public class WarrantyClaimController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                     "message", e.getMessage() != null ? e.getMessage() : "Cập nhật thất bại"));
+        }
+    }
+
+    private BigDecimal parseCurrency(Object obj) {
+        if (obj == null) return null;
+        String str = obj.toString().trim();
+        if (str.isBlank()) return null;
+        str = str.replace(" ", "").replace("VNĐ", "").replace("VND", "").replace("đ", "");
+        if (str.matches("^\\d{1,3}(\\.\\d{3})+(,\\d+)?$")) {
+            str = str.replace(".", "").replace(",", ".");
+        } else if (str.matches("^\\d{1,3}(,\\d{3})+(\\.\\d+)?$")) {
+            str = str.replace(",", "");
+        } else {
+            str = str.replace(",", ".");
+        }
+        try {
+            return new BigDecimal(str);
+        } catch (Exception e) {
+            return null;
         }
     }
 }

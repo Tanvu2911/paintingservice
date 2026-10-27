@@ -21,6 +21,7 @@ import {
   Edit3,
   Trash2,
   UserCheck,
+  Eye,
 } from "lucide-react";
 import Modal from "./Modal";
 import QRCodePayment from "./QRCodePayment";
@@ -57,12 +58,12 @@ const STATUS_CONFIG = {
   },
   CUSTOMER_ACCEPTED_SUPPORT: {
     label: "3b. Đã đồng ý giá hỗ trợ • Chờ phân Thợ",
-    badge: "bg-purple-50 text-purple-800 border-purple-200",
+    badge: "bg-amber-50 text-amber-800 border-amber-300",
     icon: Sparkles,
   },
   ACCEPTED: {
     label: "4. Đã phân công Đội thợ thi công",
-    badge: "bg-teal-50 text-teal-800 border-teal-200",
+    badge: "bg-blue-50 text-[#1E3A8A] border-blue-200",
     icon: User,
   },
   IN_PROGRESS: {
@@ -266,7 +267,7 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                 isPendingCustomerChoice
                   ? "bg-amber-50/40 border-amber-200 shadow-xs"
                   : claim.status === "CUSTOMER_ACCEPTED_SUPPORT"
-                  ? "bg-purple-50/50 border-purple-200"
+                  ? "bg-amber-50/50 border-amber-300"
                   : claim.status === "COMPLETED"
                   ? "bg-emerald-50/30 border-emerald-200"
                   : "bg-slate-50/70 border-slate-200"
@@ -307,8 +308,9 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                         className="aspect-square rounded-xl overflow-hidden border border-slate-200 bg-white hover:scale-105 transition cursor-pointer group relative shadow-xs"
                       >
                         <img src={img} alt="Hiện trường sự cố" className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold">
-                          🔍 Xem
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold gap-1">
+                          <Eye className="w-3.5 h-3.5 text-white" strokeWidth={1.75} />
+                          <span>Xem</span>
                         </div>
                       </div>
                     ))}
@@ -321,16 +323,16 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                 <div className="p-3.5 bg-white rounded-xl border border-slate-200 space-y-1.5 text-[11px]">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-slate-900 flex items-center gap-1.5">
-                      <ClipboardCheck className="w-4 h-4 text-blue-600" />
+                      <ClipboardCheck className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
                       <span>Kết quả kiểm tra của Giám sát:</span>
                     </span>
                     {claim.faultType === "COMPANY_FAULT" ? (
-                      <span className="text-emerald-800 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 text-[10px]">
-                        🛡️ Lỗi kỹ thuật (Bảo hành 0đ)
+                      <span className="text-slate-800 font-bold bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200 text-[10px]">
+                        Lỗi kỹ thuật (Bảo hành 0đ)
                       </span>
                     ) : claim.faultType === "CUSTOMER_FAULT" ? (
-                      <span className="text-purple-800 font-bold bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200 text-[10px]">
-                        ⚠️ Lỗi khách quan ngoài BH
+                      <span className="text-slate-800 font-bold bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200 text-[10px]">
+                        Lỗi khách quan ngoài BH
                       </span>
                     ) : null}
                   </div>
@@ -360,8 +362,9 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                         className="aspect-square rounded-xl overflow-hidden border border-emerald-300 bg-white hover:scale-105 transition cursor-pointer group relative shadow-xs"
                       >
                         <img src={img} alt="Ảnh hoàn tất" className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold">
-                          🔍 Xem
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold gap-1">
+                          <Eye className="w-3.5 h-3.5 text-white" strokeWidth={1.75} />
+                          <span>Xem</span>
                         </div>
                       </div>
                     ))}
@@ -371,17 +374,17 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
 
               {/* KHỐI THANH TOÁN CHI PHÍ HỖ TRỢ VNPAY SANDBOX & VIETQR */}
               {hasSupportPrice && ["WORKER_COMPLETED", "COMPLETED", "IN_PROGRESS", "ACCEPTED", "CUSTOMER_ACCEPTED_SUPPORT"].includes(claim.status) && (
-                <div className="p-4 bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-50 rounded-2xl border border-blue-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-blue-700" />
+                      <DollarSign className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
                       <span className="font-bold text-slate-900 text-xs">
-                        Chi phí hỗ trợ kỹ thuật: <strong className="font-mono text-blue-700">{formatMoney(claim.finalSupportPrice)}</strong>
+                        Chi phí hỗ trợ kỹ thuật: <strong className="font-mono text-slate-900">{formatMoney(claim.finalSupportPrice)}</strong>
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-600">
                       {isPaid
-                        ? "✓ Bạn đã hoàn tất thanh toán chi phí hỗ trợ sửa chữa cho đơn vị thi công."
+                        ? "Bạn đã hoàn tất thanh toán chi phí hỗ trợ sửa chữa cho đơn vị thi công."
                         : "Thanh toán trực tuyến bảo mật qua cổng VNPay Sandbox hoặc quét mã VietQR ngân hàng."}
                     </p>
                   </div>
@@ -396,7 +399,7 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                         type="button"
                         disabled={payingVNPay}
                         onClick={() => handlePayVNPaySupport(claim)}
-                        className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
                       >
                         <CreditCard className="w-3.5 h-3.5" />
                         <span>{payingVNPay ? "Đang kết nối..." : `VNPay Sandbox (${formatMoney(claim.finalSupportPrice)})`}</span>
@@ -407,7 +410,7 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
                         onClick={() => setPayModalClaim(claim)}
                         className="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold rounded-xl text-xs transition flex items-center gap-1.5 border border-slate-300 shadow-xs cursor-pointer"
                       >
-                        <QrCode className="w-3.5 h-3.5 text-blue-600" />
+                        <QrCode className="w-3.5 h-3.5 text-slate-600" strokeWidth={1.75} />
                         <span>VietQR</span>
                       </button>
                     </div>
@@ -460,12 +463,12 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
 
               {/* Trạng thái đã đồng ý hỗ trợ */}
               {claim.status === "CUSTOMER_ACCEPTED_SUPPORT" && (
-                <div className="p-3.5 bg-purple-50 rounded-xl border border-purple-200 text-purple-950 text-[11px] space-y-1">
-                  <div className="font-bold flex items-center gap-1.5 text-purple-900">
-                    <Sparkles className="w-4 h-4 text-purple-600" />
+                <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-300 text-amber-950 text-[11px] space-y-1">
+                  <div className="font-bold flex items-center gap-1.5 text-amber-900">
+                    <Sparkles className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
                     <span>Bạn đã đồng ý sửa chữa có hỗ trợ ({formatMoney(claim.finalSupportPrice)})</span>
                   </div>
-                  <p className="text-purple-800">
+                  <p className="text-amber-800">
                     Lịch hẹn mong muốn: <strong>{claim.preferredDate ? formatDate(claim.preferredDate) : "Sớm nhất"}</strong> {claim.preferredTime ? `(${claim.preferredTime})` : ""}.
                     <br />
                     Ban Quản Trị đang tiến hành phân công Đội thợ thi công theo lịch hẹn của bạn.
@@ -507,14 +510,14 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
 
                 {claim.technicianName && (
                   <div className="flex items-center gap-1 text-slate-800">
-                    <Wrench className="w-3.5 h-3.5 text-purple-600" />
+                    <Wrench className="w-3.5 h-3.5 text-[#1E3A8A]" strokeWidth={1.75} />
                     <span>
                       Thợ phụ trách: <strong>@{claim.technicianName}</strong>
                     </span>
                     {claim.technicianPhone && (
                       <a
                         href={`tel:${claim.technicianPhone}`}
-                        className="text-purple-600 font-bold hover:underline ml-0.5"
+                        className="text-[#1E3A8A] font-bold hover:underline ml-0.5"
                       >
                         ({claim.technicianPhone})
                       </a>
@@ -526,8 +529,8 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
               {/* NÚT SỬA & XÓA TRƯỚC KHI GIÁM SÁT NHẬN VIỆC */}
               {canEditOrDelete(claim) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200">
-                  <span className="text-[11px] text-amber-700 font-medium bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
-                    ⚡ Bạn có thể sửa hoặc xóa trước khi Giám sát tiếp nhận việc
+                  <span className="text-[11px] text-slate-600 font-medium bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200">
+                    Bạn có thể sửa hoặc xóa trước khi Giám sát tiếp nhận việc
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -563,12 +566,12 @@ export default function WarrantyClaimList({ claims = [], onPreviewImage, onClaim
           size="md"
         >
           <form onSubmit={handleSubmitAccept} className="space-y-4 text-xs">
-            <div className="p-3.5 bg-purple-50 rounded-xl border border-purple-200 text-purple-950 space-y-1.5">
-              <div className="font-bold flex items-center gap-1.5 text-purple-900">
-                <Sparkles className="w-4 h-4 text-purple-600" />
+            <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-300 text-amber-950 space-y-1.5">
+              <div className="font-bold flex items-center gap-1.5 text-amber-900">
+                <Sparkles className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
                 <span>Xác nhận sửa chữa với giá ưu đãi {formatMoney(acceptModalClaim.finalSupportPrice)}</span>
               </div>
-              <p className="text-[11px] leading-relaxed text-purple-800">
+              <p className="text-[11px] leading-relaxed text-amber-800">
                 Vui lòng chọn ngày và khung giờ bạn ở nhà để công ty phân công Đội thợ đến thi công dặm vá.
               </p>
             </div>

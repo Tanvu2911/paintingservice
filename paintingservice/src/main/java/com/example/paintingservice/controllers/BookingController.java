@@ -45,7 +45,11 @@ public class BookingController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     public List<BookingDto> getMyBookings(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return List.of();
+        }
         String authName = authentication.getName();
         User currentUser = userRepository.findByEmailIgnoreCase(authName)
                 .or(() -> userRepository.findByUsername(authName))
@@ -66,19 +70,37 @@ public class BookingController {
      * Quyền hạn: Tài khoản có role TECHNICIAN hoặc STAFF
      */
     @GetMapping("/technician")
-    @PreAuthorize("hasRole('STAFF') or hasRole('TECHNICIAN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     public List<BookingDto> getTechnicianTasks(Authentication authentication) {
         String username = authentication.getName();
         // Gom nhóm các đơn mà thợ phụ trách chính toàn bộ công trình (LinkedHashSet loại bỏ trùng lặp)
         Set<Booking> result = new LinkedHashSet<>(bookingRepository.findAllByTechnician_Username(username));
-        // Lấy thêm các đơn mà thợ được giao phụ trách từng dịch vụ thành phần lẻ
+        // Lấy thêm các đơn mà thợ được giao phụ trách từng dịch vụ thành phần lẻ (bỏ qua dịch vụ đã bị khách hủy)
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByTechnician_Username(username);
         for (BookingServiceItem item : serviceItems) {
-            if (item.getBooking() != null) {
+            if (item.getBooking() != null && !Boolean.TRUE.equals(item.getCancelled())) {
                 result.add(item.getBooking());
             }
         }
         return result.stream()
+                .filter(b -> {
+                    // Nếu đơn đã hủy hoàn toàn -> không hiển thị trong việc cần làm của thợ
+                    if (b.getStatus() == com.example.paintingservice.enums.BookingStatus.CANCELLED) {
+                        return false;
+                    }
+                    // Nếu đơn có các hạng mục dịch vụ cụ thể
+                    if (b.getBookingServices() != null && !b.getBookingServices().isEmpty()) {
+                        // Thợ được gán vào ít nhất 1 dịch vụ CHƯA bị hủy
+                        boolean hasActiveAssignedItem = b.getBookingServices().stream()
+                                .filter(item -> !Boolean.TRUE.equals(item.getCancelled()))
+                                .anyMatch(item -> (item.getTechnician() != null && item.getTechnician().getUsername() != null && item.getTechnician().getUsername().equalsIgnoreCase(username))
+                                        || (item.getTechnician() == null && b.getTechnician() != null && b.getTechnician().getUsername() != null && b.getTechnician().getUsername().equalsIgnoreCase(username)));
+                        return hasActiveAssignedItem;
+                    }
+                    // Đơn không có items riêng (legacy)
+                    return b.getTechnician() != null && b.getTechnician().getUsername() != null
+                            && b.getTechnician().getUsername().equalsIgnoreCase(username);
+                })
                 .map(BookingMapper::toDto)
                 .collect(Collectors.toList());
     }
@@ -239,7 +261,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/reject-survey
      */
     @PostMapping("/{id}/reject-survey")
-    @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('ADMIN') or hasRole('TECHNICIAN')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<BookingDto> rejectSurveyJob(
             @PathVariable Long id,
             @RequestBody(required = false) RejectJobDto dto,
@@ -285,7 +307,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/start-job
      */
     @PostMapping("/{id}/start-job")
-    @PreAuthorize("hasRole('STAFF') or hasRole('TECHNICIAN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     public ResponseEntity<BookingDto> startJob(@PathVariable Long id, Principal principal) {
         return ResponseEntity.ok(bookingService.startJob(id, principal.getName()));
     }
@@ -295,7 +317,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/complete-job
      */
     @PostMapping("/{id}/complete-job")
-    @PreAuthorize("hasRole('STAFF') or hasRole('TECHNICIAN')")
+    @PreAuthorize("hasRole('TECHNICIAN')")
     public ResponseEntity<BookingDto> completeJob(@PathVariable Long id, Principal principal) {
         return ResponseEntity.ok(bookingService.completeJob(id, principal.getName()));
     }
@@ -305,7 +327,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/services/{serviceItemId}/complete-job
      */
     @PostMapping("/{id}/services/{serviceItemId}/complete-job")
-    @PreAuthorize("hasRole('STAFF') or hasRole('TECHNICIAN') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('TECHNICIAN', 'ADMIN')")
     public ResponseEntity<BookingDto> completeServiceItem(
             @PathVariable Long id,
             @PathVariable Long serviceItemId,
@@ -320,7 +342,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/services/{serviceItemId}/supervisor-accept
      */
     @PostMapping("/{id}/services/{serviceItemId}/supervisor-accept")
-    @PreAuthorize("hasRole('STAFF') or hasRole('SURVEYOR') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<BookingDto> supervisorAcceptServiceItem(
             @PathVariable Long id,
             @PathVariable Long serviceItemId,
@@ -336,7 +358,7 @@ public class BookingController {
      * Đường dẫn: POST /api/bookings/{id}/customer-accept
      */
     @PostMapping("/{id}/customer-accept")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public ResponseEntity<BookingDto> customerAccept(
             @PathVariable Long id,
             Principal principal) {

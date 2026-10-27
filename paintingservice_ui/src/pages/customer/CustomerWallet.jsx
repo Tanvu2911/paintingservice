@@ -164,34 +164,34 @@ export default function CustomerWallet() {
                           {formatMoney(b.depositAmount)}
                         </strong>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.2 rounded-full ${
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                             isDepositDone
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-amber-50 text-amber-800 border-amber-300"
                           }`}
                         >
-                          {isDepositDone ? "✓ Đã cọc" : "Chưa cọc"}
+                          {isDepositDone ? "Đã đặt cọc" : "Chờ đặt cọc"}
                         </span>
                       </div>
                     </div>
 
                     {/* Final payment info */}
                     <div className="space-y-0.5">
-                      <span className="text-[10px] text-slate-400 font-bold uppercase block">
+                      <span className="text-[10px] text-slate-500 font-medium uppercase block">
                         Đợt 2 (Còn 70%)
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <strong className="text-slate-900 font-black">
+                        <strong className="text-slate-900 font-bold">
                           {formatMoney(b.remainingAmount)}
                         </strong>
                         <span
-                          className={`text-[10px] font-bold px-2 py-0.2 rounded-full ${
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
                             isFinalDone
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-amber-50 text-amber-800 border-amber-300"
                           }`}
                         >
-                          {isFinalDone ? "✓ Đã tất toán" : "Chưa tất toán"}
+                          {isFinalDone ? "Đã tất toán" : "Chưa tất toán"}
                         </span>
                       </div>
                     </div>

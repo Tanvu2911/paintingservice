@@ -54,11 +54,11 @@ public class Booking extends BaseEntity {
 
     @Column(name = "survey_fee", precision = 10, scale = 2)
     @Builder.Default
-    private BigDecimal surveyFee = new BigDecimal("50000.00");
+    private BigDecimal surveyFee = BigDecimal.ZERO;
 
     @Column(name = "total_amount", precision = 10, scale = 2)
     @Builder.Default
-    private BigDecimal totalAmount = new BigDecimal("50000.00");
+    private BigDecimal totalAmount = BigDecimal.ZERO;
 
     // ========== THÊM CÁC FIELD CHO THANH TOÁN ==========
     @Column(name = "deposit_amount", precision = 10, scale = 2)
@@ -116,4 +116,16 @@ public class Booking extends BaseEntity {
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
+
+    /**
+     * Giá trị dự toán đề xuất do hệ thống tự tính toán dựa trên khối lượng khảo sát thực tế (actualArea)
+     */
+    @Column(name = "suggested_total_price", precision = 12, scale = 2)
+    private BigDecimal suggestedTotalPrice;
+
+    /**
+     * Thời hạn hiệu lực báo giá (7 ngày kể từ khi Admin gửi báo giá WAITING_CUSTOMER_SIGNATURE)
+     */
+    @Column(name = "quote_expires_at")
+    private LocalDateTime quoteExpiresAt;
 }

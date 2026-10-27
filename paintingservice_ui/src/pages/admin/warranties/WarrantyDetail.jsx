@@ -43,6 +43,7 @@ import {
   RefreshCw,
   Pencil,
 } from "lucide-react";
+import { ROLES, hasRole, getRoleLabel } from "../../../util/roleUtils";
 
 export default function WarrantyDetail() {
   const { id } = useParams();
@@ -100,7 +101,7 @@ export default function WarrantyDetail() {
   const fetchStaff = async () => {
     try {
       const [supRes, workerRes] = await Promise.all([
-        AxiosConfig.get("/staff?role=ROLE_SUPERVISOR").catch(() => ({ data: [] })),
+        AxiosConfig.get("/staff?role=ROLE_SURVEYOR").catch(() => ({ data: [] })),
         AxiosConfig.get("/staff?role=ROLE_TECHNICIAN").catch(() => ({ data: [] })),
       ]);
 
@@ -110,20 +111,8 @@ export default function WarrantyDetail() {
       if (rawSup.length === 0 && rawWorker.length === 0) {
         const allRes = await AxiosConfig.get("/staff").catch(() => ({ data: [] }));
         const list = Array.isArray(allRes.data) ? allRes.data : (allRes.data?.content || allRes.data?.data || []);
-        rawSup = list.filter(
-          (s) =>
-            String(s.role || "").toUpperCase().includes("SURVEY") ||
-            String(s.role || "").toUpperCase().includes("SUPERVISOR") ||
-            String(s.roleName || "").toUpperCase().includes("SURVEY") ||
-            String(s.roleName || "").toUpperCase().includes("SUPERVISOR")
-        );
-        rawWorker = list.filter(
-          (s) =>
-            String(s.role || "").toUpperCase().includes("TECH") ||
-            String(s.role || "").toUpperCase().includes("WORKER") ||
-            String(s.roleName || "").toUpperCase().includes("TECH") ||
-            String(s.roleName || "").toUpperCase().includes("WORKER")
-        );
+        rawSup = list.filter((s) => hasRole(s, ROLES.SURVEYOR));
+        rawWorker = list.filter((s) => hasRole(s, ROLES.TECHNICIAN));
       }
 
       setSurveyors(rawSup);
@@ -184,10 +173,11 @@ export default function WarrantyDetail() {
     }
     setSubmittingTechnician(true);
     try {
+      const cleanWorkerSalary = workerSalary !== "" ? Number(String(workerSalary).replace(/[^0-9.-]/g, "")) : undefined;
       await AxiosConfig.put(`/warranty-claims/${id}/assign-technician`, {
         technicianId: Number(selectedTechnicianId),
         adminNote: technicianNote,
-        workerSalary: workerSalary !== "" ? Number(workerSalary) : undefined,
+        workerSalary: !isNaN(cleanWorkerSalary) ? cleanWorkerSalary : undefined,
       });
       showToast?.("Đã duyệt phân Đội Thợ & thiết lập tiền công thành công!", "success");
       setAssignTechnicianModal(false);
@@ -203,9 +193,11 @@ export default function WarrantyDetail() {
     e.preventDefault();
     setSubmittingEditSalary(true);
     try {
+      const cleanWorkerSalary = editWorkerSalary !== "" ? Number(String(editWorkerSalary).replace(/[^0-9.-]/g, "")) : undefined;
+      const cleanSurveyorSalary = editSurveyorSalary !== "" ? Number(String(editSurveyorSalary).replace(/[^0-9.-]/g, "")) : undefined;
       await AxiosConfig.put(`/warranty-claims/${id}/update-salaries`, {
-        workerSalary: editWorkerSalary !== "" ? Number(editWorkerSalary) : undefined,
-        surveyorSalary: editSurveyorSalary !== "" ? Number(editSurveyorSalary) : undefined,
+        workerSalary: !isNaN(cleanWorkerSalary) ? cleanWorkerSalary : undefined,
+        surveyorSalary: !isNaN(cleanSurveyorSalary) ? cleanSurveyorSalary : undefined,
       });
       showToast?.("Đã cập nhật tiền công nhân sự thành công!", "success");
       setEditSalaryModal(false);
@@ -263,8 +255,8 @@ export default function WarrantyDetail() {
         );
       case "SURVEYED":
         return (
-          <span className="px-2.5 py-1 rounded text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200 flex items-center gap-1.5">
-            <ClipboardCheck className="w-3.5 h-3.5 text-purple-600" /> 3. Đã Có Báo Cáo Khảo Sát
+          <span className="px-2.5 py-1 rounded text-xs font-semibold bg-indigo-50 text-indigo-900 border border-indigo-200 flex items-center gap-1.5">
+            <ClipboardCheck className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} /> 3. Đã Có Báo Cáo Khảo Sát
           </span>
         );
       case "CUSTOMER_ACCEPTED_SUPPORT":
@@ -660,8 +652,8 @@ export default function WarrantyDetail() {
                     <Check className="w-3 h-3" /> Lỗi Kỹ Thuật (Bảo hành 0đ)
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-800 font-bold text-xs border border-purple-200 flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> Lỗi Khách Quan ({claimSupportPrice > 0 ? `Báo giá: ${formatMoney(claimSupportPrice)}` : "Chờ chốt giá"})
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-xs border border-amber-300 flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 text-slate-700" strokeWidth={1.75} /> Lỗi Khách Quan ({claimSupportPrice > 0 ? `Báo giá: ${formatMoney(claimSupportPrice)}` : "Chờ chốt giá"})
                   </span>
                 )}
               </div>
@@ -722,8 +714,8 @@ export default function WarrantyDetail() {
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                   <span>Hình Ảnh Nghiệm Thu Sau Khi Hoàn Tất</span>
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold text-[11px] border border-emerald-200">
-                  ✓ Đạt chuẩn
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold text-[11px] border border-slate-200">
+                  Đạt chuẩn
                 </span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
@@ -827,8 +819,8 @@ export default function WarrantyDetail() {
               <div className="space-y-3">
                 {claim.faultType === "COMPANY_FAULT" ? (
                   <>
-                    <div className="p-2.5 bg-emerald-50 text-emerald-900 rounded-lg border border-emerald-200 text-xs">
-                      ✓ Đã xác nhận <strong>Lỗi Kỹ Thuật (0đ)</strong>. Duyệt phân thợ dặm vá.
+                    <div className="p-2.5 bg-slate-100 text-slate-900 rounded-lg border border-slate-200 text-xs">
+                      Đã xác nhận <strong>Lỗi Kỹ Thuật (0đ)</strong>. Duyệt phân thợ dặm vá.
                     </div>
                     <button
                       type="button"
@@ -841,9 +833,9 @@ export default function WarrantyDetail() {
                   </>
                 ) : (
                   <>
-                    <div className="p-2.5 bg-purple-50 text-purple-900 rounded-lg border border-purple-200 text-xs space-y-1">
-                      <div>⚠ Thẩm định <strong>Lỗi Khách Quan</strong></div>
-                      <div className="text-[11px] text-purple-800">
+                    <div className="p-2.5 bg-slate-100 text-slate-900 rounded-lg border border-slate-200 text-xs space-y-1">
+                      <div>Thẩm định <strong>Lỗi Khách Quan</strong></div>
+                      <div className="text-[11px] text-amber-800">
                         Giá đề xuất: <strong>{formatMoney(claim.suggestedPrice || 0)}</strong>
                       </div>
                     </div>
@@ -1008,7 +1000,7 @@ export default function WarrantyDetail() {
                   {claim.surveyorId ? (
                     claim.surveyorPaid || surAmt === 0 ? (
                       <span className="px-1.5 py-0.2 bg-emerald-50 text-emerald-800 font-bold rounded text-[10px] border border-emerald-200">
-                        {surAmt === 0 ? "Trách nhiệm (0đ)" : "✓ Đã chi"}
+                        {surAmt === 0 ? "Trách nhiệm (0đ)" : "Đã chi"}
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.2 bg-amber-50 text-amber-800 font-bold rounded text-[10px] border border-amber-200">
@@ -1053,7 +1045,7 @@ export default function WarrantyDetail() {
                   {claim.technicianId ? (
                     claim.workerPaid || worAmt === 0 ? (
                       <span className="px-1.5 py-0.2 bg-emerald-50 text-emerald-800 font-bold rounded text-[10px] border border-emerald-200">
-                        {worAmt === 0 ? "Trách nhiệm (0đ)" : "✓ Đã chi"}
+                        {worAmt === 0 ? "Trách nhiệm (0đ)" : "Đã chi"}
                       </span>
                     ) : (
                       <span className="px-1.5 py-0.2 bg-amber-50 text-amber-800 font-bold rounded text-[10px] border border-amber-200">
@@ -1192,7 +1184,7 @@ export default function WarrantyDetail() {
                   <input
                     type="number"
                     min="0"
-                    step="10000"
+                    step="any"
                     value={editWorkerSalary}
                     onChange={(e) => setEditWorkerSalary(e.target.value)}
                     className="w-full pl-3 pr-12 py-2 bg-white rounded-lg border border-slate-300 font-bold font-mono text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
@@ -1232,7 +1224,7 @@ export default function WarrantyDetail() {
                   <input
                     type="number"
                     min="0"
-                    step="10000"
+                    step="any"
                     value={editSurveyorSalary}
                     onChange={(e) => setEditSurveyorSalary(e.target.value)}
                     className="w-full pl-3 pr-12 py-2 bg-white rounded-lg border border-slate-300 font-bold font-mono text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"

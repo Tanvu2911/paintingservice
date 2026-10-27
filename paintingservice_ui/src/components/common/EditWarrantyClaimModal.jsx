@@ -10,16 +10,17 @@ import {
   CheckCircle2,
   Trash2,
   Image as ImageIcon,
+  Info,
 } from "lucide-react";
 import AxiosConfig from "../../util/AxiosConfig";
 import { parseImageUrls } from "../../util/orderFlowUtils";
 
 const ISSUE_TYPES = [
-  { id: "BONG_TROC", label: "Bong tróc / Rộp sơn", icon: "🟧", desc: "Màng sơn bị phồng rộp hoặc bong từng mảng" },
-  { id: "PHAI_MAU", label: "Phai màu / Ố vàng", icon: "🟨", desc: "Màu sơn loang lổ, bay màu không đều" },
-  { id: "NUT_NE", label: "Nứt rạn chân chim", icon: "🟦", desc: "Bề mặt tường xuất hiện vết nứt rạn nhỏ" },
-  { id: "THAM_NUOC", label: "Thấm dột / Ẩm mốc", icon: "💧", desc: "Tường bị ẩm mốc hoặc loang chân tường" },
-  { id: "KHAC", label: "Sự cố khác", icon: "⚙️", desc: "Các vấn đề kỹ thuật khác cần kiểm tra" },
+  { id: "BONG_TROC", label: "Bong tróc / Rộp sơn", desc: "Màng sơn bị phồng rộp hoặc bong từng mảng" },
+  { id: "PHAI_MAU", label: "Phai màu / Ố vàng", desc: "Màu sơn loang lổ, bay màu không đều" },
+  { id: "NUT_NE", label: "Nứt rạn chân chim", desc: "Bề mặt tường xuất hiện vết nứt rạn nhỏ" },
+  { id: "THAM_NUOC", label: "Thấm dột / Ẩm mốc", desc: "Tường bị ẩm mốc hoặc loang chân tường" },
+  { id: "KHAC", label: "Sự cố khác", desc: "Các vấn đề kỹ thuật khác cần kiểm tra" },
 ];
 
 const TIME_SLOTS = [
@@ -182,7 +183,6 @@ export default function EditWarrantyClaimModal({
                         : "bg-slate-50 hover:bg-slate-100/80 border-slate-200 text-slate-700"
                     }`}
                   >
-                    <span className="text-base shrink-0 mt-0.5">{t.icon}</span>
                     <div className="min-w-0 flex-1">
                       <span className="font-bold block text-xs leading-tight text-slate-900">{t.label}</span>
                       <span className="text-[11px] text-slate-500 block mt-0.5 leading-snug">{t.desc}</span>
@@ -210,7 +210,7 @@ export default function EditWarrantyClaimModal({
               {existingImages.map((url, idx) => (
                 <div key={`exist-${idx}`} className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100 group shadow-xs">
                   <img src={url} alt="Hiện trường cũ" className="w-full h-full object-cover" />
-                  <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">
+                  <span className="absolute bottom-1 left-1 bg-[#1E3A8A]/90 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">
                     Ảnh cũ
                   </span>
                   <button
@@ -257,8 +257,9 @@ export default function EditWarrantyClaimModal({
                 </label>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">
-              💡 Bấm nút đỏ góc trên mỗi ảnh để xóa bớt nếu ảnh bị mờ hoặc không chính xác.
+            <p className="text-[11px] text-slate-500 flex items-center gap-1">
+              <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+              <span>Bấm nút đỏ góc trên mỗi ảnh để xóa bớt nếu ảnh bị mờ hoặc không chính xác.</span>
             </p>
           </div>
 

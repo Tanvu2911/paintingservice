@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatMoney } from "../../util/formatters";
+import { Check } from "lucide-react";
 
 /**
  * Component hiển thị mã VietQR thanh toán chuyên nghiệp
@@ -80,9 +81,16 @@ export default function QRCodePayment({
                         <button
                             type="button"
                             onClick={() => handleCopy(numAmount, "amount")}
-                            className="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-700 transition"
+                            className="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-700 transition cursor-pointer flex items-center gap-1"
                         >
-                            {copiedField === "amount" ? "✓ Đã chép" : "Chép"}
+                            {copiedField === "amount" ? (
+                                <>
+                                    <Check className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
+                                    <span>Đã chép</span>
+                                </>
+                            ) : (
+                                "Chép"
+                            )}
                         </button>
                     </div>
                 </div>
@@ -103,9 +111,16 @@ export default function QRCodePayment({
                         <button
                             type="button"
                             onClick={() => handleCopy(accountNo, "acc")}
-                            className="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-700 transition"
+                            className="text-[10px] px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 font-semibold text-slate-700 transition cursor-pointer flex items-center gap-1"
                         >
-                            {copiedField === "acc" ? "✓ Đã chép" : "Chép"}
+                            {copiedField === "acc" ? (
+                                <>
+                                    <Check className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
+                                    <span>Đã chép</span>
+                                </>
+                            ) : (
+                                "Chép"
+                            )}
                         </button>
                     </div>
                 </div>
@@ -126,9 +141,16 @@ export default function QRCodePayment({
                         <button
                             type="button"
                             onClick={() => handleCopy(transferContent, "content")}
-                            className="text-[10px] px-2 py-0.5 rounded bg-blue-100 hover:bg-blue-200 font-semibold text-blue-800 transition"
+                            className="text-[10px] px-2 py-0.5 rounded bg-blue-100 hover:bg-blue-200 font-semibold text-blue-800 transition cursor-pointer flex items-center gap-1"
                         >
-                            {copiedField === "content" ? "✓ Đã chép" : "Chép"}
+                            {copiedField === "content" ? (
+                                <>
+                                    <Check className="w-3 h-3 text-blue-800" strokeWidth={1.75} />
+                                    <span>Đã chép</span>
+                                </>
+                            ) : (
+                                "Chép"
+                            )}
                         </button>
                     </div>
                 </div>

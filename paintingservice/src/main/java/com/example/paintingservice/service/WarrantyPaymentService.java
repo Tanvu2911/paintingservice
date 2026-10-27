@@ -28,4 +28,10 @@ public interface WarrantyPaymentService {
      * @return số tiền đã thanh toán
      */
     BigDecimal recordCustomerPayment(WarrantyClaim claim);
+
+    /**
+     * Kiểm tra thợ bảo hành có phải là thợ cũ tự khắc phục lỗi thi công (THI_CONG_LOI / COMPANY_FAULT) hay không.
+     * Nếu đúng, thù lao bảo hành = 0 VNĐ.
+     */
+    boolean isWarrantyTechnicianSelfFixing(WarrantyClaim claim, Long warrantyTechId);
 }

@@ -88,12 +88,12 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
         >
           {row.paymentStatus === "PAID" ? (
             <>
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <CheckCircle2 className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
               <span>Đã chuyển khoản</span>
             </>
           ) : (
             <>
-              <Clock className="w-3 h-3 text-amber-600" />
+              <Clock className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
               <span>Chờ Admin thanh toán</span>
             </>
           )}
@@ -141,19 +141,19 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
           to={profileLink}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-2xs transition self-start sm:self-auto"
         >
-          <CreditCard className="w-4 h-4 text-emerald-600" />
+          <CreditCard className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
           <span>Cập nhật STK ngân hàng</span>
         </Link>
       </div>
 
       {/* Main Income Banner */}
       <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-slate-800">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full -mr-20 -mt-20 blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-80 h-80 bg-slate-500/10 rounded-full -mr-20 -mt-20 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
           <div className="lg:col-span-2 space-y-3.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-semibold border border-white/10 text-emerald-300">
-              <TrendingUp className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-xs font-semibold border border-white/10 text-slate-200">
+              <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Thu nhập tích lũy toàn thời gian</span>
             </div>
 
@@ -165,12 +165,12 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-slate-300">
-              <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 px-3 py-1.5 rounded-xl font-bold border border-emerald-500/30">
-                <CheckCircle2 className="w-4 h-4" />
+              <span className="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1.5 rounded-xl font-bold border border-white/15">
+                <CheckCircle2 className="w-4 h-4 text-slate-200" strokeWidth={1.75} />
                 <span>Đã nhận chuyển khoản: {formatMoney(paidTotal)}</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 px-3 py-1.5 rounded-xl font-bold border border-amber-500/30">
-                <Clock className="w-4 h-4" />
+              <span className="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1.5 rounded-xl font-bold border border-white/15">
+                <Clock className="w-4 h-4 text-slate-200" strokeWidth={1.75} />
                 <span>Chờ thanh toán: {formatMoney(balance)}</span>
               </span>
             </div>
@@ -178,7 +178,7 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
 
           <div className="bg-white/10 backdrop-blur-md p-5 rounded-2xl border border-white/10 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-slate-300" strokeWidth={1.75} />
               <span>Quy trình thanh toán thù lao</span>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -190,7 +190,7 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
                 onClick={() =>
                   document.getElementById("tx-history")?.scrollIntoView({ behavior: "smooth" })
                 }
-                className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm cursor-pointer"
+                className="w-full py-2.5 bg-[#1E3A8A] hover:bg-blue-950 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
               >
                 Xem chi tiết các đơn hàng
               </button>
@@ -204,32 +204,32 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
               <span>Đã thanh toán (Admin đã CK)</span>
             </div>
-            <p className="text-2xl sm:text-3xl font-black text-emerald-600 mt-2 font-mono">
+            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 font-mono">
               {formatMoney(paidTotal)}
             </p>
             <p className="text-[11px] text-slate-400 mt-1">Tiền đã về tài khoản ngân hàng của bạn</p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="w-7 h-7" />
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <CheckCircle2 className="w-7 h-7" strokeWidth={1.75} />
           </div>
         </div>
 
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-xs flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 text-slate-500 text-xs font-bold uppercase tracking-wider">
-              <Clock className="w-4 h-4 text-amber-600" />
+              <Clock className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
               <span>Chờ thanh toán (Đang đối soát)</span>
             </div>
-            <p className="text-2xl sm:text-3xl font-black text-amber-600 mt-2 font-mono">
+            <p className="text-2xl sm:text-3xl font-black text-slate-900 mt-2 font-mono">
               {formatMoney(balance)}
             </p>
             <p className="text-[11px] text-slate-400 mt-1">Admin sẽ chuyển khoản trong đợt thanh toán kế tiếp</p>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-            <Clock className="w-7 h-7" />
+          <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+            <Clock className="w-7 h-7" strokeWidth={1.75} />
           </div>
         </div>
       </div>
@@ -286,7 +286,7 @@ function StaffWalletPage({ title, accent = "blue", roleLabel }) {
         ) : (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-800">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-slate-700 shrink-0" strokeWidth={1.75} />
               <span>
                 Bạn chưa thiết lập tài khoản ngân hàng nhận tiền. Vui lòng cập nhật ngay để Admin có thể chuyển khoản thù lao.
               </span>

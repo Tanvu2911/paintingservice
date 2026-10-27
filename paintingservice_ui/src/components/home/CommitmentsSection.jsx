@@ -24,10 +24,10 @@ export default function CommitmentsSection({ onBookingCTA }) {
               thực hiện bởi đội thợ chuyên nghiệp.
             </p>
 
-            <div className="space-y-4">
-              <ScrollReveal animation="fade-up" delay={50}>
-                <div className="group flex items-start gap-4 bg-slate-900/90 backdrop-blur-md p-5 rounded-2xl border border-slate-800 hover:border-blue-500/50 hover:shadow-xl hover:-translate-y-1 hover:scale-[1.01] transition-all duration-300 cursor-default">
-                  <div className="w-11 h-11 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0 shadow-xs group-hover:scale-110 transition-transform duration-300">
+            <div className="space-y-3.5">
+              <ScrollReveal animation="fade-up">
+                <div className="group flex items-start gap-4 bg-[#1E3A8A]/20 p-5 rounded-2xl border border-blue-900/40 hover:border-blue-500/50 transition-colors duration-200 cursor-default">
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
@@ -41,9 +41,9 @@ export default function CommitmentsSection({ onBookingCTA }) {
                 </div>
               </ScrollReveal>
 
-              <ScrollReveal animation="fade-up" delay={150}>
-                <div className="group flex items-start gap-4 bg-slate-900/90 backdrop-blur-md p-5 rounded-2xl border border-slate-800 hover:border-sky-500/50 hover:shadow-xl hover:-translate-y-1 hover:scale-[1.01] transition-all duration-300 cursor-default">
-                  <div className="w-11 h-11 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center flex-shrink-0 shadow-xs group-hover:scale-110 transition-transform duration-300">
+              <ScrollReveal animation="fade-up">
+                <div className="group flex items-start gap-4 bg-[#1E3A8A]/20 p-5 rounded-2xl border border-blue-900/40 hover:border-sky-500/50 transition-colors duration-200 cursor-default">
+                  <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 border border-sky-500/30 flex items-center justify-center shrink-0">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <div>
@@ -57,9 +57,9 @@ export default function CommitmentsSection({ onBookingCTA }) {
                 </div>
               </ScrollReveal>
 
-              <ScrollReveal animation="fade-up" delay={250}>
-                <div className="group flex items-start gap-4 bg-slate-900/90 backdrop-blur-md p-5 rounded-2xl border border-slate-800 hover:border-amber-500/50 hover:shadow-xl hover:-translate-y-1 hover:scale-[1.01] transition-all duration-300 cursor-default">
-                  <div className="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center flex-shrink-0 shadow-xs group-hover:scale-110 transition-transform duration-300">
+              <ScrollReveal animation="fade-up">
+                <div className="group flex items-start gap-4 bg-[#1E3A8A]/20 p-5 rounded-2xl border border-blue-900/40 hover:border-amber-500/50 transition-colors duration-200 cursor-default">
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
                     <Award className="w-5 h-5" />
                   </div>
                   <div>
@@ -75,8 +75,8 @@ export default function CommitmentsSection({ onBookingCTA }) {
             </div>
           </ScrollReveal>
 
-          <ScrollReveal animation="fade-left" delay={180}>
-            <div className="bg-slate-900/95 backdrop-blur-md rounded-3xl p-8 text-white border border-slate-800 relative shadow-2xl space-y-6">
+          <ScrollReveal animation="fade-left">
+            <div className="bg-slate-900 rounded-3xl p-7 sm:p-8 text-white border border-slate-800 relative shadow-xl space-y-5">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Tư vấn nhanh &bull; Báo giá tức thì</span>
@@ -106,7 +106,7 @@ export default function CommitmentsSection({ onBookingCTA }) {
               <button
                 type="button"
                 onClick={onBookingCTA}
-                className="w-full py-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-amber-500/30 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] group/btn"
+                className="w-full py-3.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <CalendarPlus className="w-4 h-4 text-white" />
                 <span>Đặt Lịch Khảo Sát &amp; Nhận Báo Giá Ngay</span>

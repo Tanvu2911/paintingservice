@@ -31,32 +31,28 @@ import {
   Check,
   Sparkles,
   ArrowLeft,
-  ArrowRight,
   Download,
-  DollarSign,
-  CreditCard,
   Phone,
   Copy,
   CheckCheck,
   ExternalLink,
-  Wrench,
   Camera,
   Maximize2,
-  FileSignature,
   Paintbrush,
-  Building2,
   ReceiptText,
-  BadgePercent,
   Wallet,
   Trash2,
+  Layers,
 } from "lucide-react";
 import { exportContractPDF } from "../../../util/contractPdfExport";
 import { formatMoney } from "../../../util/formatters";
+import { ROLES, hasRole, getRoleLabel } from "../../../util/roleUtils";
 import {
-  getVietQRBankCode,
   parseNegotiationInfo,
   formatDate,
   parseImageUrls,
+  calculateFinancials,
+  getItemPriceInfo,
 } from "../../../util/orderFlowUtils";
 
 export default function OrderDetail() {
@@ -73,10 +69,7 @@ export default function OrderDetail() {
   const [assignModal, setAssignModal] = useState(null); // 'supervisor' | 'worker'
   const [selectedId, setSelectedId] = useState("");
 
-  // Tab điều hướng chính
-  const [activeTab, setActiveTab] = useState("overview"); // 'overview' | 'staff' | 'reports' | 'contract'
   const [copied, setCopied] = useState("");
-
   const handleCopy = (text, type) => {
     if (!text) return;
     navigator.clipboard?.writeText(text);
@@ -195,16 +188,6 @@ export default function OrderDetail() {
     }
   };
 
-  const parseImageUrls = (str) => {
-    if (!str) return [];
-    if (Array.isArray(str)) return str;
-    if (typeof str !== "string") return [];
-    return str
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-  };
-
   const fetchOrder = useCallback(async () => {
     try {
       const res = await AxiosConfig.get(`/bookings/${id}`);
@@ -288,7 +271,7 @@ export default function OrderDetail() {
       try {
         const [orderRes, supRes, workerRes, allBRes] = await Promise.all([
           AxiosConfig.get(`/bookings/${id}`),
-          AxiosConfig.get("/staff?role=ROLE_SUPERVISOR").catch(() => ({ data: [] })),
+          AxiosConfig.get("/staff?role=ROLE_SURVEYOR").catch(() => ({ data: [] })),
           AxiosConfig.get("/staff?role=ROLE_TECHNICIAN").catch(() => ({ data: [] })),
           AxiosConfig.get("/bookings").catch(() => ({ data: [] })),
         ]);
@@ -302,10 +285,10 @@ export default function OrderDetail() {
         const rawAllB = allBRes.data?.content || allBRes.data?.data || allBRes.data || [];
 
         const availableWorkers = (Array.isArray(rawWorkerList) ? rawWorkerList : []).filter(
-          (s) => s.available !== false && s.role !== "ROLE_SUPERVISOR"
+          (s) => s.available !== false && hasRole(s, ROLES.TECHNICIAN)
         );
         const availableSupervisors = (Array.isArray(rawSupList) ? rawSupList : []).filter(
-          (s) => s.available !== false && (s.role === "ROLE_SUPERVISOR" || s.role === "SUPERVISOR")
+          (s) => s.available !== false && hasRole(s, ROLES.SURVEYOR)
         );
 
         setSupervisors(availableSupervisors);
@@ -501,7 +484,6 @@ export default function OrderDetail() {
       }
     }
 
-    // Nếu không vẽ chữ ký mới nhưng hợp đồng đã có chữ ký từ bước gửi báo giá
     if (!signature && contract?.adminSignatureImg) {
       signature = contract.adminSignatureImg;
     }
@@ -557,11 +539,27 @@ export default function OrderDetail() {
   );
 
   const orderServiceName = order?.serviceName || order?.service?.name || "";
-  const surveyDetail = bookingDetails && bookingDetails.length > 0 ? bookingDetails[0] : null;
+  const surveyDetail =
+    (bookingDetails && bookingDetails.length > 0 ? bookingDetails[0] : null) ||
+    order?.latestDetail ||
+    (order?.bookingDetails && order.bookingDetails[0]) ||
+    null;
+
   const surveyImages = useMemo(() => {
     if (!surveyDetail?.surveyImages) return [];
     return parseImageUrls(surveyDetail.surveyImages);
   }, [surveyDetail?.surveyImages]);
+
+  const totalSurveyArea = useMemo(() => {
+    const fromItems = (order?.bookingServices || [])
+      .filter((s) => !s.cancelled && s.actualArea)
+      .reduce((sum, s) => sum + Number(s.actualArea), 0);
+    if (fromItems > 0) return fromItems;
+    if (surveyDetail?.actualArea) return Number(surveyDetail.actualArea);
+    return (order?.bookingServices || [])
+      .filter((s) => !s.cancelled && s.estimatedArea)
+      .reduce((sum, s) => sum + Number(s.estimatedArea), 0);
+  }, [order?.bookingServices, surveyDetail?.actualArea]);
 
   // Thợ đủ điều kiện
   const eligibleWorkers = useMemo(() => {
@@ -616,7 +614,7 @@ export default function OrderDetail() {
   // Giám sát đủ điều kiện
   const eligibleSupervisors = useMemo(() => {
     return supervisors.filter(
-      (s) => (s.available === true || s.available !== false) && (s.role === "ROLE_SUPERVISOR" || s.role === "SUPERVISOR")
+      (s) => (s.available === true || s.available !== false) && hasRole(s, ROLES.SURVEYOR)
     );
   }, [supervisors]);
 
@@ -656,47 +654,27 @@ export default function OrderDetail() {
     });
   }, [eligibleSupervisors, districtSupervisors, idleSupervisors, supervisorModalTab, projectDistrict, activeSupervisorJobs]);
 
-  // Thù lao & Tài chính
-  const totalAmt = Number(order?.totalAmount) || 0;
-  const depositAmt = Number(order?.depositAmount) || totalAmt * 0.3;
-  const remainingAmt = Math.max(0, totalAmt - depositAmt);
-  const supervisorBaseFee = totalAmt * 0.1;
-  const materialReimbursement = (dailyReports || []).reduce(
-    (sum, r) => sum + (Number(r.materialCost) || 0),
-    0
-  );
-  const supervisorFee = supervisorBaseFee + materialReimbursement;
+  // Thù lao & Tài chính (Chuẩn hóa tính toán, loại trừ 100% các gói cancelled)
+  const financials = useMemo(() => {
+    return calculateFinancials(order, dailyReports);
+  }, [order, dailyReports]);
+
+  const totalAmt = financials.total;
+  const depositAmt = financials.deposit;
+  const remainingAmt = financials.remaining;
+  const materialReimbursement = financials.materialCostTotal;
+  const supervisorFee = financials.supervisorPayout + materialReimbursement;
+  const workerFee = financials.workerPayout;
+
   const supervisorSalary = salaryHistories.find(
-    (s) => s.roleInBooking === "SURVEYOR" || s.role === "SURVEYOR"
+    (s) => hasRole({ role: s.roleInBooking || s.role }, ROLES.SURVEYOR)
   );
   const isSupervisorPaid = supervisorSalary?.paymentStatus === "PAID";
 
-  const workerFee = totalAmt * 0.6;
   const workerSalary = salaryHistories.find(
-    (s) =>
-      s.roleInBooking === "TECHNICIAN" ||
-      s.role === "TECHNICIAN" ||
-      s.roleInBooking === "WORKER"
+    (s) => hasRole({ role: s.roleInBooking || s.role }, ROLES.TECHNICIAN)
   );
   const isWorkerPaid = workerSalary?.paymentStatus === "PAID";
-
-  // Lấy đơn giá / thành tiền mà Admin đã báo giá cho từng dịch vụ
-  const getItemQuotedPrice = useCallback(
-    (item) => {
-      if (!item) return 0;
-      // 1. Giá cụ thể Admin đã nhập khi gửi báo giá (trong BookingServiceItem)
-      if (item.price !== undefined && item.price !== null && Number(item.price) > 0) {
-        return Number(item.price);
-      }
-      // 2. Nếu đơn chỉ có 1 gói dịch vụ (hoặc fallback) và đã có tổng báo giá từ Admin
-      const activeServices = (order?.bookingServices || []).filter((s) => !s.cancelled);
-      if (activeServices.length <= 1 && totalAmt > 0) {
-        return totalAmt;
-      }
-      return 0;
-    },
-    [order?.bookingServices, totalAmt]
-  );
 
   const handleConfirmStaffPayout = async () => {
     if (!payoutModalData) return;
@@ -738,106 +716,116 @@ export default function OrderDetail() {
 
   return (
     <div className="space-y-6 pb-12 w-full">
+      {/* 1. Header Tóm Tắt Gọn Gàng (Sticky Top Bar - Thông tin định danh 1 lần duy nhất) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 px-5 py-4 shadow-xs sticky top-0 z-20 backdrop-blur-md bg-white/95 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate("/admin/bookings")}
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition cursor-pointer"
+              title="Quay lại danh sách"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <span className="font-mono font-bold text-xs bg-blue-600 text-white px-2 py-0.5 rounded">
+              #{order.id}
+            </span>
+            <h2 className="text-sm sm:text-base font-bold text-slate-800 truncate">
+              {order.serviceName || order.service?.name || "Yêu cầu dịch vụ sơn"}
+            </h2>
+            <StatusBadge status={status} />
+            {financials.isFinalPaid ? (
+              <span className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <CheckCircle className="w-3 h-3 text-emerald-600" />
+                <span>Đã tất toán 100%</span>
+              </span>
+            ) : financials.isDepositPaid ? (
+              <span className="text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <CheckCircle className="w-3 h-3 text-blue-600" />
+                <span>Đã cọc 30%</span>
+              </span>
+            ) : null}
+          </div>
 
-      {/* 1. Header & Nút quay lại */}
-      <div className="bg-white rounded-xl border border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={() => navigate("/admin/bookings")}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 transition cursor-pointer"
-            title="Quay lại danh sách"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <span className="font-mono font-bold text-xs bg-blue-600 text-white px-2 py-0.5 rounded">
-            #{order.id}
-          </span>
-          <h2 className="text-sm sm:text-base font-bold text-slate-800 truncate">
-            {order.serviceName || order.service?.name || "Yêu cầu dịch vụ sơn"}
-          </h2>
-          <StatusBadge status={status} />
-          {isFullyPaid ? (
-            <span className="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-              <CheckCircle className="w-3 h-3 text-emerald-600" />
-              <span>Đã tất toán 100%</span>
-            </span>
-          ) : isDepositPaid ? (
-            <span className="text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-              <CheckCircle className="w-3 h-3 text-blue-600" />
-              <span>Đã cọc 30%</span>
-            </span>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {contract && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setContractModalOpen(true)}
+                  className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="hidden sm:inline">Xem Hợp đồng</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    exportContractPDF(contract, order);
+                    showToast?.("Đã tải xuống file PDF hợp đồng!", "success");
+                  }}
+                  className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer"
+                  title="Tải PDF"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="hidden sm:inline">Xuất PDF</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Hành động nhanh trên Header */}
-        <div className="flex items-center gap-2">
-          {contract && (
-            <>
-              <button
-                type="button"
-                onClick={() => setContractModalOpen(true)}
-                className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer"
+        {/* Khối định danh: Tên + SĐT Khách hàng, Địa chỉ (kèm nút Maps), Ngày hẹn - KHÔNG lặp lại ở bên dưới */}
+        <div className="pt-2.5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-slate-600">
+          <div className="flex items-center gap-2 min-w-0">
+            <User className="w-4 h-4 text-blue-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">Khách:</span>
+            <strong className="text-slate-900 font-bold truncate">{order.customerName || "Khách hàng"}</strong>
+            {order.customerPhone && (
+              <a
+                href={`tel:${order.customerPhone}`}
+                className="text-blue-600 hover:text-blue-800 font-mono font-semibold flex items-center gap-1 ml-auto shrink-0 bg-blue-50 px-2 py-0.5 rounded"
+                title={`Gọi ${order.customerPhone}`}
               >
-                <FileText className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Xem Hợp đồng</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  exportContractPDF(contract, order);
-                  showToast?.("Đã tải xuống file PDF hợp đồng thành công!", "success");
-                }}
-                className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer"
-                title="Tải PDF hợp đồng"
+                <Phone className="w-3 h-3" />
+                <span>{order.customerPhone}</span>
+              </a>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 sm:col-span-2 min-w-0">
+            <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">Địa chỉ:</span>
+            <span className="text-slate-800 font-medium truncate" title={order.address}>
+              {order.address || "Chưa có địa chỉ"}
+            </span>
+            {order.address && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 hover:bg-blue-50 text-blue-600 font-medium rounded text-[11px] transition shrink-0"
+                title="Mở Google Maps"
               >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Xuất PDF</span>
-              </button>
-            </>
-          )}
+                <span>Bản đồ</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">Hẹn KS:</span>
+            <strong className="text-slate-900 font-bold truncate">
+              {order.appointmentDate ? formatDate(order.appointmentDate) : "Chưa hẹn"}
+              {order.appointmentTime ? ` • ${order.appointmentTime.slice(0, 5)}` : ""}
+            </strong>
+          </div>
         </div>
       </div>
 
-      {/* 3. Banner Hành động ưu tiên tiếp theo (Gọn gàng & Trọng tâm) */}
-      {status === "WAITING_ADMIN_QUOTE" && (
-        <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <Send className="w-4 h-4 text-blue-600 shrink-0" />
-            <span className="text-blue-900">
-              Giám sát đã nộp kết quả khảo sát. Vui lòng lập và gửi báo giá cho khách hàng.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setQuoteModalOpen(true)}
-            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition shrink-0 cursor-pointer shadow-sm"
-          >
-            Gửi báo giá ngay
-          </button>
-        </div>
-      )}
-
-      {(status === "WAITING_DEPOSIT" || (contract?.customerSigned && !contract?.adminSigned)) && (
-        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <PenTool className="w-4 h-4 text-amber-600 shrink-0" />
-            <span className="text-amber-900">
-              {isDepositPaid
-                ? "Khách đã chuyển cọc 30%! Admin vui lòng ký duyệt hợp đồng điện tử."
-                : "Chờ khách đóng tiền cọc & xác nhận hợp đồng điện tử."}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setConfirmDepositModal(true)}
-            className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs transition shrink-0 cursor-pointer shadow-sm"
-          >
-            {isDepositPaid ? "✍️ Ký duyệt hợp đồng cọc" : "Xác nhận cọc & Ký HĐ"}
-          </button>
-        </div>
-      )}
-
+      {/* 2. Banner Thương lượng nếu khách có đề xuất giá */}
       {negInfo.hasNegotiation && (
         <div className="p-3.5 bg-amber-50 border border-amber-300 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs">
           <div className="space-y-0.5">
@@ -851,858 +839,309 @@ export default function OrderDetail() {
           <button
             type="button"
             onClick={() => setQuoteModalOpen(true)}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm transition shrink-0 cursor-pointer"
+            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition shrink-0 cursor-pointer"
           >
             Cập nhật lại báo giá
           </button>
         </div>
       )}
 
-      {/* 4. Tiến trình công trình (OrderTimeline) */}
+      {/* 3. Tiến trình công trình (OrderTimeline) */}
       <OrderTimeline status={status} />
 
-      {/* 5. Tab chuyển đổi nội dung đơn giản (4 Tabs) */}
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="flex border-b border-slate-200 px-6 bg-slate-50 gap-6 text-sm font-semibold overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setActiveTab("overview")}
-            className={`py-3.5 border-b-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "overview"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Thông tin &amp; Khảo sát
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("staff")}
-            className={`py-3.5 border-b-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "staff"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Điều phối nhân sự
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("reports")}
-            className={`py-3.5 border-b-2 transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-              activeTab === "reports"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            <span>Nhật ký thi công</span>
-            {dailyReports.length > 0 && (
-              <span className="bg-slate-200 text-slate-700 rounded-full px-2 py-0.5 text-xs font-bold">
-                {dailyReports.length}
+      {/* 4. Bố Cục 2 Cột Hiện Đại: Nghiệp vụ & Khảo sát (60%) | Điều khiển & Tài chính (40%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* CỘT TRÁI (60% - lg:col-span-7): THÔNG TIN NGHIỆP VỤ & KHẢO SÁT */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* 4.1 Bảng Hạng Mục Dịch Vụ & Giá Thương Lượng (GỘP CHUNG 1 BẢNG DUY NHẤT) */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Paintbrush className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Hạng Mục Dịch Vụ &amp; Giá Thương Lượng
+                </h3>
+              </div>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                {(order.bookingServices || []).filter((s) => !s.cancelled).length} gói áp dụng
+                {(order.bookingServices || []).some((s) => s.cancelled) && (
+                  <span className="text-rose-600 ml-1">
+                    ({(order.bookingServices || []).filter((s) => s.cancelled).length} đã hủy)
+                  </span>
+                )}
               </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("contract")}
-            className={`py-3.5 border-b-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "contract"
-                ? "border-blue-600 text-blue-600 font-bold"
-                : "border-transparent text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Hợp đồng &amp; Tài chính
-          </button>
-        </div>
+            </div>
 
-        {/* 6. Nội dung chi tiết theo Tab */}
-        <div className="p-6 text-sm space-y-5">
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                    <th className="py-2.5 px-3">#</th>
+                    <th className="py-2.5 px-3">Tên dịch vụ</th>
+                    <th className="py-2.5 px-3">Khối lượng thực tế</th>
+                    <th className="py-2.5 px-3 text-right">Đơn giá / Sau thương lượng</th>
+                    <th className="py-2.5 px-3">Đội thợ phụ trách</th>
+                    <th className="py-2.5 px-3 text-center">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {(order.bookingServices && order.bookingServices.length > 0
+                    ? order.bookingServices
+                    : [
+                        {
+                          id: 1,
+                          serviceName: order.serviceName || "Dịch vụ sơn chính",
+                          price: financials.total,
+                          actualArea: totalSurveyArea || order.estimatedArea,
+                        },
+                      ]
+                  ).map((item, idx) => {
+                    const priceInfo = getItemPriceInfo(item, order);
+                    const isCancelled = priceInfo.isCancelled;
+                    const hasTech = Boolean(item.technicianName);
 
-          {/* TAB 1: THÔNG TIN & KHẢO SÁT */}
-          {activeTab === "overview" && (
-            <div className="space-y-6">
-              {/* 1. Hồ Sơ Yêu Cầu & Địa Điểm Công Trình (Gọn gàng, đầy đủ, không trùng lặp) */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
-                <div className="flex flex-wrap items-center justify-between pb-3 border-b border-slate-100 gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                      <User className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                        Hồ Sơ Yêu Cầu &amp; Địa Điểm Khảo Sát
-                      </h3>
-                      <p className="text-xs text-slate-500">
-                        Thông tin khách hàng, vị trí thi công và kế hoạch triển khai
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {order.customerId && (
-                      <span className="text-xs font-mono font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-                        Mã KH: #{order.customerId}
-                      </span>
-                    )}
-                    <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">
-                      Tạo ngày: {order.createdAt ? new Date(order.createdAt).toLocaleDateString("vi-VN") : "Hôm nay"}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {/* Cột 1: Thông tin khách hàng & Ghi chú */}
-                  <div className="space-y-4">
-                    <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-2.5">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                        Người liên hệ
-                      </span>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">Khách hàng:</span>
-                          <strong className="text-slate-900 font-bold text-sm sm:text-base">
-                            {order.customerName || "Khách hàng"}
-                          </strong>
-                        </div>
-
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-slate-500">Số điện thoại:</span>
-                          {order.customerPhone ? (
-                            <div className="flex items-center gap-2">
-                              <a
-                                href={`tel:${order.customerPhone}`}
-                                className="text-blue-600 hover:text-blue-800 font-mono font-bold flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-200 hover:border-blue-300 transition shadow-2xs"
-                                title={`Gọi ${order.customerPhone}`}
-                              >
-                                <Phone className="w-3.5 h-3.5 text-blue-500" />
-                                <span>{order.customerPhone}</span>
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(order.customerPhone, "phone")}
-                                className="p-1.5 text-slate-400 hover:text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition cursor-pointer shadow-2xs"
-                                title="Sao chép SĐT"
-                              >
-                                {copied === "phone" ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-slate-400 italic">Chưa cung cấp</span>
-                          )}
-                        </div>
-
-                        {(order.customerEmail || order.email) && (
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-slate-500">Email:</span>
-                            <span className="font-mono text-slate-800 text-xs">
-                              {order.customerEmail || order.email}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Ghi chú ban đầu của khách */}
-                    <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1.5">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                        Ghi chú / Yêu cầu ban đầu từ khách
-                      </span>
-                      {order.description ? (
-                        <p className="text-slate-800 italic leading-relaxed whitespace-pre-wrap text-sm">
-                          "{order.description}"
-                        </p>
-                      ) : (
-                        <p className="text-slate-400 italic text-sm">
-                          Khách hàng không để lại ghi chú ban đầu.
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Cột 2: Địa điểm công trình & Kế hoạch thời gian */}
-                  <div className="space-y-4">
-                    <div className="p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                          Địa điểm thi công
-                        </span>
-                        {projectDistrict && (
-                          <span className="text-xs font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md">
-                            {projectDistrict}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="text-sm font-semibold text-slate-900 leading-snug">
-                          {order.address || "Chưa cung cấp địa chỉ"}
-                        </div>
-
-                        {order.address && (
-                          <div className="flex items-center gap-2 pt-1">
-                            <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-blue-50 text-blue-600 font-semibold rounded-lg border border-slate-200 hover:border-blue-300 text-xs transition shadow-2xs"
-                            >
-                              <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                              <span>Mở Google Maps</span>
-                              <ExternalLink className="w-3 h-3 text-slate-400" />
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => handleCopy(order.address, "address")}
-                              className="p-1.5 text-slate-400 hover:text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-200 transition cursor-pointer shadow-2xs"
-                              title="Sao chép địa chỉ"
-                            >
-                              {copied === "address" ? (
-                                <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Kế hoạch khảo sát & Bảo hành */}
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1">
-                        <span className="text-slate-500 block">Lịch hẹn khảo sát:</span>
-                        <strong className="text-slate-900 font-bold block text-sm">
-                          {order.appointmentDate ? formatDate(order.appointmentDate) : "Chưa hẹn"}
-                          {order.appointmentTime && ` • ${order.appointmentTime.slice(0, 5)}`}
-                        </strong>
-                        {order.preferredSupervisorName && (
-                          <span className="text-[11px] text-blue-700 font-medium block">
-                            (Ưu tiên GS: @{order.preferredSupervisorName})
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1">
-                        <span className="text-slate-500 block">Thời gian thi công &amp; Bảo hành:</span>
-                        <strong className="text-slate-900 font-bold block text-sm">
-                          {order.estimatedDays ? `${order.estimatedDays} ngày` : "Theo khảo sát"}
-                          {` • Bảo hành ${order.warrantyYears || 2} năm`}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Danh sách các gói dịch vụ khách hàng đăng ký (CHỈ hiển thị tên gói và diện tích, không lặp lại thợ) */}
-                <div className="pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide flex items-center gap-1.5">
-                      <Paintbrush className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Hạng Mục Dịch Vụ Khách Hàng Đăng Ký ({order.bookingServices?.length || 1} gói):</span>
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(order.bookingServices && order.bookingServices.length > 0
-                      ? order.bookingServices
-                      : [{ id: 1, serviceName: order.serviceName || "Dịch vụ sơn chính" }]
-                    ).map((item, idx) => {
-                      const isCancelled = Boolean(item.cancelled);
-                      return (
-                        <div
-                          key={item.id || idx}
-                          className={`px-3 py-1.5 border rounded-xl text-xs font-medium flex items-center gap-2 ${
-                            isCancelled
-                              ? "bg-rose-50/70 border-rose-200 text-rose-700"
-                              : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800"
-                          }`}
-                        >
-                          <span
-                            className={`w-4 h-4 rounded font-bold flex items-center justify-center text-[10px] ${
-                              isCancelled ? "bg-rose-500 text-white" : "bg-blue-600 text-white"
-                            }`}
-                          >
-                            {idx + 1}
-                          </span>
-                          <span className={`font-semibold ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
+                    return (
+                      <tr
+                        key={item.id || idx}
+                        className={isCancelled ? "bg-rose-50/40 text-slate-400" : "hover:bg-slate-50/60"}
+                      >
+                        <td className="py-3 px-3 font-bold text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3">
+                          <span className={`font-bold block ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
                             {item.serviceName}
                           </span>
-                          {item.estimatedArea && (
-                            <span className={`font-mono text-[11px] ${isCancelled ? "line-through text-slate-400" : "text-slate-500"}`}>
-                              ({item.estimatedArea} m²)
+                          {item.note && (
+                            <span className="text-[11px] text-slate-500 italic block mt-0.5">
+                              {item.note}
                             </span>
                           )}
-                          {isCancelled && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded border border-rose-300">
-                              <Trash2 className="w-2.5 h-2.5" /> Đã hủy
+                          {item.serviceCode && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                              #{item.serviceCode}
                             </span>
                           )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Báo cáo khảo sát hiện trường từ Giám sát */}
-              <div className="border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4 bg-white shadow-xs">
-                <div className="flex flex-wrap items-center justify-between pb-3 border-b border-slate-100 gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-blue-600" />
-                    <span className="font-bold text-slate-800 text-sm uppercase tracking-wider">
-                      Biên Bản Khảo Sát Hiện Trường &amp; Dự Toán Vật Tư
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-slate-600">
-                      Giám sát viên: <strong className="text-slate-900">@{order.supervisorName || order.surveyorName || "Chưa phân công"}</strong>
-                    </span>
-                    {surveyDetail?.supervisorAccepted && (
-                      <span className="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-md">
-                        ✓ Đã duyệt hiện trạng
-                      </span>
-                    )}
-                    {surveyDetail?.customerAccepted && (
-                      <span className="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-md">
-                        ✓ Khách đã đồng thuận
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {surveyDetail ? (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                        <span className="text-xs font-bold text-slate-700 block uppercase tracking-wide">
-                          1. Hiện trạng màng sơn &amp; Đo đạc diện tích
-                        </span>
-                        <p className="text-slate-800 leading-relaxed whitespace-pre-wrap min-h-[65px] text-sm">
-                          {surveyDetail.surveyNote || "Chưa có ghi chép khảo sát."}
-                        </p>
-                      </div>
-
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                        <span className="text-xs font-bold text-slate-700 block uppercase tracking-wide">
-                          2. Dự toán chủng loại vật tư &amp; Định mức sơn
-                        </span>
-                        <p className="text-slate-800 leading-relaxed whitespace-pre-wrap min-h-[65px] text-sm">
-                          {surveyDetail.materialNote || "Chưa có ghi chép vật tư."}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Vật tư phát sinh / thiếu hụt */}
-                    {surveyDetail.materialShortage && (
-                      <div className="p-3.5 bg-amber-50 rounded-xl border border-amber-200 space-y-1.5 text-sm">
-                        <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                          <span>Ghi chú vật tư phát sinh / thiếu hụt trong khảo sát:</span>
-                        </span>
-                        <p className="text-amber-900 whitespace-pre-wrap leading-relaxed">
-                          {surveyDetail.materialShortage}
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Danh sách ảnh hiện trường */}
-                    {surveyImages.length > 0 && (
-                      <div className="pt-3 border-t border-slate-100">
-                        <div className="flex items-center justify-between mb-3">
-                          <span className="text-xs sm:text-sm font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
-                            <Camera className="w-4 h-4 text-slate-500" />
-                            <span>Ảnh chụp hiện trường ({surveyImages.length} ảnh):</span>
-                          </span>
-                          {surveyDetail.updatedAt && (
-                            <span className="text-xs text-slate-500">
-                              Cập nhật: {new Date(surveyDetail.updatedAt).toLocaleString("vi-VN")}
+                        </td>
+                        <td className="py-3 px-3">
+                          {item.actualArea ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                              {item.actualArea} m²
                             </span>
+                          ) : item.estimatedArea ? (
+                            <span className="text-slate-500">~{item.estimatedArea} m² (tạm)</span>
+                          ) : (
+                            <span className="text-slate-400 italic">Chưa đo</span>
                           )}
-                        </div>
-                        <div className="flex flex-wrap gap-3">
-                          {surveyImages.map((url, idx) => (
-                            <div
-                              key={idx}
-                              onClick={() => setPreviewImage(url)}
-                              className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-blue-500 transition group relative shadow-2xs"
-                            >
-                              <img
-                                src={url}
-                                alt={`survey-${idx}`}
-                                className="w-full h-full object-cover group-hover:scale-105 transition"
-                              />
-                              <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                                <Maximize2 className="w-4 h-4" />
-                              </div>
+                        </td>
+                        <td className="py-3 px-3 text-right font-mono">
+                          {isCancelled ? (
+                            <span className="text-rose-500 line-through font-bold">0 đ</span>
+                          ) : priceInfo.isNegotiated ? (
+                            <div className="space-y-0.5">
+                              <span className="font-bold text-slate-900 text-xs sm:text-sm block">
+                                {formatMoney(priceInfo.finalPrice)}
+                              </span>
+                              <span className="line-through text-gray-400 text-[11px] block">
+                                {formatMoney(priceInfo.originalPrice)}
+                              </span>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="text-slate-400 italic py-4 text-center text-sm">
-                    {order.supervisorId
-                      ? "Giám sát viên đang tiến hành khảo sát hiện trường, chưa nộp báo cáo."
-                      : "Chưa phân công giám sát viên để đi khảo sát đo đạc hiện trường."}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 2: ĐIỀU PHỐI NHÂN SỰ */}
-          {activeTab === "staff" && (() => {
-            const bookingServicesList = order?.bookingServices || [];
-            const hasMultipleServices = bookingServicesList.length > 0;
-            const activeServicesList = bookingServicesList.filter((s) => !s.cancelled);
-            const assignedServicesCount = activeServicesList.filter((s) => s.technicianId).length;
-            const totalServicesCount = hasMultipleServices ? activeServicesList.length : (order?.technicianId ? 1 : 0);
-
-            return (
-              <div className="space-y-6">
-                {/* Bố cục 2 Cột: Giám Sát Viên (Trái) & Đội Thợ Thi Công (Phải) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* CỘT TRÁI: GIÁM SÁT VIÊN (lg:col-span-5) */}
-                  <div className="lg:col-span-5 space-y-4">
-                    {/* Thẻ Giám Sát Viên Chính */}
-                    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                      {/* Tiêu đề thẻ */}
-                      <div className="px-5 py-4 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-                            <ShieldCheck className="w-4.5 h-4.5" />
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-slate-900 text-sm">Giám Sát Viên (10%)</h4>
-                            <p className="text-[11px] text-slate-500">Khảo sát &amp; nghiệm thu chất lượng</p>
-                          </div>
-                        </div>
-
-                        {canChangeSupervisor ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedId(order.supervisorId ? String(order.supervisorId) : "");
-                              setSupervisorModalTab("all");
-                              setAssignModal("supervisor");
-                            }}
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition cursor-pointer shadow-2xs flex items-center gap-1.5"
-                          >
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>{order.supervisorId ? "Đổi Giám Sát" : "+ Phân Công"}</span>
-                          </button>
-                        ) : (
-                          <span className="text-[11px] font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
-                            Khóa đổi (Đã nộp KS)
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Nội dung Giám Sát */}
-                      <div className="p-5 space-y-4">
-                        {order.supervisorName ? (
-                          <div className="space-y-4">
-                            {/* Hồ sơ giám sát */}
-                            <div className="flex items-start gap-3.5 p-3.5 rounded-xl bg-blue-50/40 border border-blue-100">
-                              {order.supervisorAvatar || order.surveyorAvatar ? (
-                                <img
-                                  src={order.supervisorAvatar || order.surveyorAvatar}
-                                  alt={order.supervisorName || "Supervisor"}
-                                  className="w-11 h-11 rounded-full object-cover shadow-xs shrink-0 ring-2 ring-white border border-slate-200"
-                                />
-                              ) : (
-                                <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white font-bold text-sm flex items-center justify-center shadow-xs shrink-0 ring-2 ring-white">
-                                  {order.supervisorName.charAt(0).toUpperCase()}
-                                </div>
+                          ) : (
+                            <span className="font-bold text-slate-900 text-xs sm:text-sm">
+                              {priceInfo.finalPrice > 0 ? formatMoney(priceInfo.finalPrice) : "—"}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          {isCancelled ? (
+                            <span className="text-rose-400 text-[11px] italic">Gói đã hủy</span>
+                          ) : hasTech ? (
+                            <div className="flex items-center gap-1.5">
+                              <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center justify-center">
+                                {item.technicianName.charAt(0).toUpperCase()}
+                              </div>
+                              <span className="font-bold text-slate-800 text-xs truncate max-w-[90px]">
+                                @{item.technicianName}
+                              </span>
+                              {canAssignWorker && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedServiceWorkerId(item.technicianId ? String(item.technicianId) : "");
+                                    setAssignServiceModal({
+                                      serviceItemId: item.id,
+                                      serviceName: item.serviceName,
+                                    });
+                                  }}
+                                  className="text-[10px] text-blue-600 hover:underline cursor-pointer ml-1"
+                                >
+                                  Đổi
+                                </button>
                               )}
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center justify-between gap-2">
-                                  <h5 className="font-bold text-slate-900 text-sm truncate">
-                                    @{order.supervisorName}
-                                  </h5>
-                                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
-                                    Giám sát trưởng
-                                  </span>
-                                </div>
-
-                                {order.supervisorPhone ? (
-                                  <div className="flex items-center gap-2 mt-1">
-                                    <a
-                                      href={`tel:${order.supervisorPhone}`}
-                                      className="font-mono text-xs text-blue-700 font-semibold hover:underline flex items-center gap-1"
-                                    >
-                                      <Phone className="w-3 h-3 text-blue-500" />
-                                      {order.supervisorPhone}
-                                    </a>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopy(order.supervisorPhone, "sup_phone")}
-                                      className="text-slate-400 hover:text-slate-700 transition cursor-pointer p-0.5"
-                                      title="Sao chép SĐT"
-                                    >
-                                      {copied === "sup_phone" ? (
-                                        <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                      ) : (
-                                        <Copy className="w-3.5 h-3.5" />
-                                      )}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <span className="text-xs text-slate-400 italic">Chưa có số điện thoại</span>
-                                )}
-                              </div>
                             </div>
-
-                            {/* Chi tiết tiến độ & tài chính giám sát */}
-                            <div className="grid grid-cols-2 gap-3 text-xs">
-                              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                <span className="text-slate-500 text-[11px] block">Tiến độ khảo sát</span>
-                                <span className="font-bold mt-1 block">
-                                  {surveyDetail?.supervisorAccepted ? (
-                                    <span className="text-emerald-700 flex items-center gap-1">
-                                      <CheckCircle2 className="w-3.5 h-3.5" /> Đã duyệt hiện trạng
-                                    </span>
-                                  ) : surveyDetail ? (
-                                    <span className="text-blue-700 flex items-center gap-1">
-                                      <Clock className="w-3.5 h-3.5" /> Đã nộp báo cáo
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-500 flex items-center gap-1">
-                                      <Clock className="w-3.5 h-3.5" /> Chưa có báo cáo
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-
-                              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                                <span className="text-slate-500 text-[11px] block">Thù lao Giám Sát</span>
-                                <span className="font-mono font-bold text-slate-900 text-sm mt-0.5 block">
-                                  {formatMoney(supervisorFee)}
-                                </span>
-                                {materialReimbursement > 0 && (
-                                  <span className="text-[10px] text-emerald-600 block mt-0.5">
-                                    +{formatMoney(materialReimbursement)} tiền vật tư
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          /* Trạng thái chưa có Giám Sát */
-                          <div className="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                            <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2">
-                              <ShieldCheck className="w-6 h-6" />
-                            </div>
-                            <h5 className="font-bold text-slate-800 text-sm">Chưa có Giám Sát Viên</h5>
-                            <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
-                              Vui lòng chỉ định Giám sát viên để tiến hành khảo sát thực tế, đo đạc và nghiệm thu công trình.
-                            </p>
+                          ) : canAssignWorker ? (
                             <button
                               type="button"
                               onClick={() => {
-                                setSelectedId("");
-                                setSupervisorModalTab("all");
-                                setAssignModal("supervisor");
+                                setSelectedServiceWorkerId("");
+                                setAssignServiceModal({
+                                  serviceItemId: item.id,
+                                  serviceName: item.serviceName,
+                                });
                               }}
-                              className="mt-3.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+                              className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded text-[11px] font-semibold cursor-pointer transition"
                             >
-                              <UserCheck className="w-4 h-4" />
-                              <span>+ Phân Công Giám Sát Ngay</span>
+                              + Gán thợ
                             </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                          ) : (
+                            <span className="text-slate-400 italic text-[11px]">Chờ cọc/gán</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 text-center">
+                          {isCancelled ? (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                              Đã hủy
+                            </span>
+                          ) : item.technicianCompleted ? (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                              Đã xong
+                            </span>
+                          ) : (
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              Áp dụng
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900 text-xs">
+                  <tr>
+                    <td colSpan={2} className="py-2.5 px-3 text-slate-600">
+                      Tổng cộng sau thương lượng:
+                    </td>
+                    <td className="py-2.5 px-3 text-blue-700 font-mono">
+                      {totalSurveyArea > 0 ? `${totalSurveyArea} m²` : "—"}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-mono text-emerald-700 text-sm">
+                      {formatMoney(financials.total)}
+                    </td>
+                    <td colSpan={2} className="py-2.5 px-3 text-right text-[11px] text-slate-500 font-normal">
+                      * Đã loại trừ 100% gói đã hủy
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          {/* 4.2 Báo Cáo Khảo Sát & Nhật Ký Thi Công */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Báo Cáo Khảo Sát &amp; Nhật Ký Thi Công
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-slate-500">Giám sát:</span>
+                <strong className="text-slate-900">@{order.supervisorName || "Chưa phân công"}</strong>
+                {canChangeSupervisor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(order.supervisorId ? String(order.supervisorId) : "");
+                      setSupervisorModalTab("all");
+                      setAssignModal("supervisor");
+                    }}
+                    className="text-blue-600 hover:underline font-semibold cursor-pointer"
+                  >
+                    ({order.supervisorId ? "Đổi GS" : "+ Gán"})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Nội dung kết quả khảo sát */}
+            {surveyDetail ? (
+              <div className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-1.5">
+                    <span className="font-bold text-slate-700 uppercase tracking-wide block">
+                      1. Hiện trạng màng sơn &amp; Đo đạc:
+                    </span>
+                    <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">
+                      {surveyDetail.surveyNote || "Chưa có ghi chép hiện trạng."}
+                    </p>
                   </div>
 
-                  {/* CỘT PHẢI: PHÂN CÔNG THỢ CHO HẠNG MỤC DỊCH VỤ (lg:col-span-7) */}
-                  <div className="lg:col-span-7 space-y-4">
-                    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-                      {/* Tiêu đề cột phải */}
-                      <div className="px-5 py-4 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-                            <Paintbrush className="w-4.5 h-4.5" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-slate-900 text-sm">
-                                Phân Công Thợ Thi Công Theo Hạng Mục
-                              </h4>
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                                {hasMultipleServices ? `${assignedServicesCount}/${totalServicesCount} Gói đã gán` : `${totalServicesCount} Gói`}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-slate-500">
-                              Phân bổ thợ chuyên trách cho từng hạng mục công trình (60% tổng dự toán)
-                            </p>
-                          </div>
-                        </div>
-
-                        {!canAssignWorker && (
-                          <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
-                            {isWorkStartedOrCompleted
-                              ? "Đang thi công (Khóa điều phối)"
-                              : "Cần ký HĐ & cọc trước khi gán thợ"}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Danh sách các gói dịch vụ cần phân công */}
-                      <div className="p-5">
-                        {hasMultipleServices ? (
-                          <div className="space-y-3">
-                            {bookingServicesList.map((item, idx) => {
-                              const quotedPrice = getItemQuotedPrice(item);
-                              const isItemAssigned = Boolean(item.technicianId);
-                              const isCancelled = Boolean(item.cancelled);
-
-                              return (
-                                <div
-                                  key={item.id || idx}
-                                  className={`rounded-xl border p-4 transition-all ${
-                                    isCancelled
-                                      ? "bg-rose-50/50 border-rose-200"
-                                      : isItemAssigned
-                                      ? "bg-slate-50/70 border-slate-200 hover:border-slate-300"
-                                      : "bg-amber-50/30 border-amber-200/80 hover:border-amber-300"
-                                  }`}
-                                >
-                                  {/* Dòng 1: Thông tin hạng mục & Đơn giá báo */}
-                                  <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/60">
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <span
-                                        className={`w-6 h-6 rounded-md font-mono font-bold text-xs flex items-center justify-center shrink-0 ${
-                                          isCancelled ? "bg-rose-500 text-white" : "bg-slate-800 text-white"
-                                        }`}
-                                      >
-                                        {String(idx + 1).padStart(2, "0")}
-                                      </span>
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                          <h5 className={`font-bold text-sm truncate ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
-                                            {item.serviceName || `Gói dịch vụ #${idx + 1}`}
-                                          </h5>
-                                          {isCancelled && (
-                                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded border border-rose-200">
-                                              <Trash2 className="w-3 h-3" /> Đã hủy gói
-                                            </span>
-                                          )}
-                                        </div>
-                                        {item.serviceCode && (
-                                          <span className="text-[10px] font-mono text-slate-400">
-                                            Mã gói: {item.serviceCode}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Giá báo admin */}
-                                    <div className="text-right shrink-0">
-                                      <span className="text-[10px] text-slate-500 uppercase font-semibold block">
-                                        Giá báo (Admin)
-                                      </span>
-                                      <span className="font-mono font-bold text-sm block">
-                                        {isCancelled ? (
-                                          <span className="line-through text-slate-400 text-xs">
-                                            {quotedPrice > 0 ? formatMoney(quotedPrice) : "0 đ"}
-                                          </span>
-                                        ) : quotedPrice > 0 ? (
-                                          <span className="text-slate-900">{formatMoney(quotedPrice)}</span>
-                                        ) : totalAmt > 0 && bookingServicesList.length === 1 ? (
-                                          <span className="text-slate-900">{formatMoney(totalAmt)}</span>
-                                        ) : (
-                                          <span className="text-amber-600 text-xs font-medium">Chờ duyệt giá</span>
-                                        )}
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  {/* Dòng 2: Thông tin thợ phụ trách & Nút điều phối */}
-                                  <div className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    {isCancelled ? (
-                                      <div className="flex items-center gap-2 text-xs text-rose-600 font-medium">
-                                        <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                                        <span>Khách hàng đã hủy gói dịch vụ này — Không phân công thợ thi công</span>
-                                      </div>
-                                    ) : isItemAssigned ? (
-                                      <div className="flex items-center gap-3">
-                                        {item.technicianAvatar ? (
-                                          <img
-                                            src={item.technicianAvatar}
-                                            alt={item.technicianName || "Technician"}
-                                            className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-emerald-200"
-                                          />
-                                        ) : (
-                                          <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 ring-1 ring-emerald-200">
-                                            {item.technicianName?.charAt(0).toUpperCase() || "T"}
-                                          </div>
-                                        )}
-                                        <div>
-                                          <div className="flex items-center gap-2">
-                                            <span className="font-bold text-slate-900 text-xs">
-                                              @{item.technicianName}
-                                            </span>
-                                            {item.technicianCompleted ? (
-                                              <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded">
-                                                ✓ Đã xong việc
-                                              </span>
-                                            ) : (
-                                              <span className="text-[10px] bg-blue-100 text-blue-800 font-medium px-1.5 py-0.5 rounded">
-                                                Đang thực hiện
-                                              </span>
-                                            )}
-                                          </div>
-                                          {item.technicianPhone && (
-                                            <div className="flex items-center gap-1.5 mt-0.5">
-                                              <a
-                                                href={`tel:${item.technicianPhone}`}
-                                                className="text-[11px] font-mono text-slate-500 hover:text-blue-600 flex items-center gap-1"
-                                              >
-                                                <Phone className="w-2.5 h-2.5" />
-                                                {item.technicianPhone}
-                                              </a>
-                                            </div>
-                                          )}
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <div className="flex items-center gap-2 text-xs text-amber-700 font-medium">
-                                        <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                                        <span>Chưa gán thợ cho gói này</span>
-                                      </div>
-                                    )}
-
-                                    {/* Action Buttons */}
-                                    <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-                                      {!isCancelled && item.id && canAssignWorker && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setAssignServiceModal({
-                                              serviceItemId: item.id,
-                                              serviceName: item.serviceName,
-                                              currentTechId: item.technicianId,
-                                            });
-                                            setSelectedServiceWorkerId(
-                                              item.technicianId ? String(item.technicianId) : ""
-                                            );
-                                          }}
-                                          className={`px-3 py-1.5 font-bold rounded-lg text-xs transition cursor-pointer shadow-2xs flex items-center gap-1.5 ${
-                                            isItemAssigned
-                                              ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-                                              : "bg-amber-600 hover:bg-amber-700 text-white"
-                                          }`}
-                                        >
-                                          <Paintbrush className="w-3.5 h-3.5" />
-                                          <span>{isItemAssigned ? "Đổi thợ" : "+ Gán Thợ"}</span>
-                                        </button>
-                                      )}
-
-                                      {!isCancelled && item.id && isFullyPaid && item.technicianId && (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            navigate(`/admin/payments?tab=STAFF&search=${order.id}`, {
-                                              state: { tab: "STAFF", search: String(order.id) },
-                                            })
-                                          }
-                                          className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                                        >
-                                          <CreditCard className="w-3.5 h-3.5" />
-                                          <span>Chi trả</span>
-                                        </button>
-                                      )}
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          /* Trường hợp đơn lẻ 1 dịch vụ cũ */
-                          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="space-y-1">
-                              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-                                Thợ thi công chính
-                              </div>
-                              <div className="text-sm font-bold text-slate-900">
-                                {order.technicianName ? `@${order.technicianName}` : "Chưa bàn giao cho thợ"}
-                              </div>
-                              {order.technicianPhone && (
-                                <div className="text-xs text-slate-500 font-mono">
-                                  SĐT: <a href={`tel:${order.technicianPhone}`} className="text-blue-600 font-bold">{order.technicianPhone}</a>
-                                </div>
-                              )}
-                            </div>
-                            {canAssignWorker ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedId(order.technicianId ? String(order.technicianId) : "");
-                                  setWorkerModalTab("all");
-                                  setAssignModal("worker");
-                                }}
-                                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center gap-1.5"
-                              >
-                                <Paintbrush className="w-3.5 h-3.5" />
-                                <span>{order.technicianId ? "Đổi Đội Thợ" : "+ Gán Đội Thợ Sơn"}</span>
-                              </button>
-                            ) : null}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 space-y-1.5">
+                    <span className="font-bold text-slate-700 uppercase tracking-wide block">
+                      2. Chủng loại vật tư &amp; Định mức:
+                    </span>
+                    <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">
+                      {surveyDetail.materialNote || "Chưa có ghi chép vật tư."}
+                    </p>
                   </div>
                 </div>
 
-                {/* 3. Banner Quyết toán thù lao sang Payments khi khách đã tất toán */}
-                {isFullyPaid && (!isSupervisorPaid || !isWorkerPaid) && (
-                  <div className="p-4 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200/80 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm shadow-xs">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-                        <CreditCard className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <strong className="text-slate-900 font-bold block">
-                          Khách hàng đã hoàn tất thanh toán 100% công trình!
-                        </strong>
-                        <span className="text-xs text-slate-600">
-                          Hệ thống đã tự động xuất QR VietQR và số tài khoản ngân hàng để chi trả thù lao cho Giám sát và Đội thợ.
-                        </span>
-                      </div>
+                {surveyDetail.materialShortage && (
+                  <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <strong>Ghi chú vật tư phát sinh / thiếu hụt: </strong>
+                      <span>{surveyDetail.materialShortage}</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        navigate(`/admin/payments?tab=STAFF&search=${order.id}`, {
-                          state: { tab: "STAFF", search: String(order.id) },
-                        })
-                      }
-                      className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer shadow-sm flex items-center gap-2"
-                    >
-                      <CreditCard className="w-4 h-4" />
-                      <span>Quyết toán VietQR ngay</span>
-                    </button>
+                  </div>
+                )}
+
+                {/* Thumbnail Grid Ảnh Khảo Sát Gọn Gàng (Click mở Lightbox Modal) */}
+                {surveyImages.length > 0 && (
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Camera className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Ảnh chụp hiện trường ({surveyImages.length} ảnh):</span>
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      {surveyImages.map((url, idx) => (
+                        <div
+                          key={idx}
+                          onClick={() => setPreviewImage(url)}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-blue-500 transition group relative shadow-2xs"
+                        >
+                          <img
+                            src={url}
+                            alt={`survey-${idx}`}
+                            className="w-full h-full object-cover group-hover:scale-105 transition"
+                          />
+                          <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                            <Maximize2 className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
-            );
-          })()}
+            ) : (
+              <div className="p-4 bg-slate-50 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                {order.supervisorId
+                  ? "Giám sát viên đang thực hiện khảo sát hiện trường, chưa nộp báo cáo."
+                  : "Chưa phân công Giám sát viên đi khảo sát hiện trường."}
+              </div>
+            )}
 
-          {/* TAB 3: NHẬT KÝ THI CÔNG */}
-          {activeTab === "reports" && (
-            <div className="space-y-4">
+            {/* Khối Nhật ký thi công hàng ngày tóm tắt */}
+            <div className="pt-3 border-t border-slate-100 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-600">
-                  Tổng số: <strong className="text-slate-900">{dailyReports.length}</strong> ngày nộp nhật ký
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Nhật ký thi công hàng ngày ({dailyReports.length} ngày báo cáo)</span>
                   {materialReimbursement > 0 && (
-                    <span className="ml-2 text-amber-700 font-semibold">
-                      (Vật tư phát sinh: {formatMoney(materialReimbursement)})
+                    <span className="text-[11px] font-normal text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                      Phát sinh VT: +{formatMoney(materialReimbursement)}
                     </span>
                   )}
                 </span>
@@ -1710,431 +1149,402 @@ export default function OrderDetail() {
                   <button
                     type="button"
                     onClick={() => setReportsModalOpen(true)}
-                    className="text-blue-600 hover:underline text-sm font-semibold cursor-pointer"
+                    className="text-xs text-blue-600 hover:underline font-semibold cursor-pointer"
                   >
-                    Xem dạng cửa sổ lớn
+                    Xem chi tiết →
                   </button>
                 )}
               </div>
 
-              {loadingReports ? (
-                <div className="py-8 text-center text-slate-400">Đang tải nhật ký...</div>
-              ) : dailyReports.length === 0 ? (
-                <div className="p-8 text-center bg-slate-50 rounded-xl border border-slate-200 text-slate-400 text-sm">
-                  Chưa có báo cáo nhật ký thi công nào được gửi.
+              {dailyReports.length === 0 ? (
+                <div className="p-3 bg-slate-50 rounded-xl text-center text-xs text-slate-400">
+                  Chưa có báo cáo nhật ký thi công nào từ đội thợ.
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {dailyReports.map((report, index) => (
-                    <DailyReportCard
-                      key={report.id || index}
-                      report={report}
-                      index={index}
-                      totalReports={dailyReports.length}
-                      onPreviewImage={setPreviewImage}
-                    />
+                <div className="space-y-2">
+                  {dailyReports.slice(0, 3).map((r, i) => (
+                    <div
+                      key={r.id || i}
+                      className="p-3 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-slate-200/80 text-xs flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-800">
+                            Ngày {formatDate(r.reportDate || r.createdAt)}
+                          </span>
+                          {r.technicianName && (
+                            <span className="text-slate-500">@{r.technicianName}</span>
+                          )}
+                        </div>
+                        <p className="text-slate-600 truncate mt-0.5">{r.workDescription}</p>
+                      </div>
+                      {Number(r.materialCost) > 0 && (
+                        <span className="text-amber-700 font-mono font-bold text-[11px] shrink-0">
+                          +{formatMoney(r.materialCost)}
+                        </span>
+                      )}
+                    </div>
                   ))}
+                  {dailyReports.length > 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setReportsModalOpen(true)}
+                      className="w-full py-1.5 text-center text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer"
+                    >
+                      Xem thêm {dailyReports.length - 3} báo cáo khác...
+                    </button>
+                  )}
                 </div>
               )}
             </div>
-          )}
+          </div>
+        </div>
 
-          {/* TAB 4: HỢP ĐỒNG & TÀI CHÍNH */}
-          {activeTab === "contract" && (() => {
-            const servicesList = order.bookingServices || [];
-            const activeServices = servicesList.filter((s) => !s.cancelled);
-            const cancelledCount = servicesList.filter((s) => s.cancelled).length;
-            const activeTechNames = Array.from(
-              new Set(activeServices.map((s) => s.technicianName).filter(Boolean))
-            );
+        {/* CỘT PHẢI (40% - lg:col-span-5): ĐIỀU KHIỂN HÀNH ĐỘNG & TÀI CHÍNH */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* 4.3 Card Hành Động Ngữ Cảnh (Contextual Action Box) */}
+          <div className="bg-white rounded-2xl border-2 border-blue-500/30 p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-blue-600" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Hành Động Cần Xử Lý
+                </h3>
+              </div>
+              <span className="text-[11px] font-mono bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-bold">
+                {status}
+              </span>
+            </div>
 
-            return (
-              <div className="space-y-5">
-                {/* Tóm tắt 4 chỉ số tài chính cốt lõi (gọn gàng, đơn giản, trực quan) */}
-                <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
-                    {/* 1. Hợp đồng */}
-                    <div className="p-3.5 sm:p-4">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Giá trị hợp đồng</span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            isContractSignedByBoth
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          {isContractSignedByBoth ? "✓ Đã ký" : "Chờ ký"}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-base sm:text-lg font-bold font-mono text-slate-900">
-                        {formatMoney(totalAmt)}
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-400 font-mono truncate">
-                        {contract?.contractCode || `HD-${order.id}`}
-                      </div>
-                    </div>
+            {/* Nội dung hành động tùy biến theo trạng thái hiện tại */}
+            {["PENDING", "SURVEY_REJECTED"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3 bg-blue-50 rounded-xl text-blue-900 leading-relaxed">
+                  Đơn hàng mới được tạo. Vui lòng phân công Giám sát viên đi khảo sát hiện trường tại khu vực{" "}
+                  <strong>{projectDistrict || "Hà Nội"}</strong>.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedId("");
+                    setSupervisorModalTab("all");
+                    setAssignModal("supervisor");
+                  }}
+                  className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  <span>+ Phân công Giám Sát Viên Khảo Sát</span>
+                </button>
+              </div>
+            )}
 
-                    {/* 2. Khách hàng thanh toán */}
-                    <div className="p-3.5 sm:p-4">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Khách đã trả</span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            isFullyPaid
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : isDepositPaid
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {isFullyPaid ? "Đủ 100%" : isDepositPaid ? "Cọc 30%" : "Chưa cọc"}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-base sm:text-lg font-bold font-mono text-emerald-700">
-                        {formatMoney(isFullyPaid ? totalAmt : isDepositPaid ? depositAmt : 0)}
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-400">
-                        {isFullyPaid
-                          ? "Đã tất toán toàn bộ"
-                          : isDepositPaid
-                          ? `Còn lại: ${formatMoney(totalAmt - depositAmt)}`
-                          : "Chờ khách cọc"}
-                      </div>
-                    </div>
-
-                    {/* 3. Thù lao Giám sát */}
-                    <div className="p-3.5 sm:p-4">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Công Giám sát (10%)</span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            isSupervisorPaid
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          {isSupervisorPaid ? "✓ Đã chi" : "⏳ Chưa chi"}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-base sm:text-lg font-bold font-mono text-slate-900">
-                        {formatMoney(supervisorFee)}
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-400">
-                        {materialReimbursement > 0 ? `Gồm hoàn VT: ${formatMoney(materialReimbursement)}` : "10% trích doanh thu"}
-                      </div>
-                    </div>
-
-                    {/* 4. Thù lao Đội thợ */}
-                    <div className="p-3.5 sm:p-4">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Công Đội thợ (60%)</span>
-                        <span
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            isWorkerPaid
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          {isWorkerPaid ? "✓ Đã chi" : "⏳ Chưa chi"}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 text-base sm:text-lg font-bold font-mono text-slate-900">
-                        {formatMoney(workerFee)}
-                      </div>
-                      <div className="mt-1 text-[11px] text-slate-400">
-                        {cancelledCount > 0 ? `Đã trừ ${cancelledCount} gói hủy` : "60% trích doanh thu"}
-                      </div>
-                    </div>
+            {["SURVEY_ASSIGNED", "SURVEYING"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3 bg-blue-50 rounded-xl text-blue-900 leading-relaxed space-y-1">
+                  <div>
+                    Giám sát <strong>@{order.supervisorName}</strong> đang thực hiện khảo sát đo đạc hiện trường.
+                  </div>
+                  <div className="text-[11px] text-blue-700">
+                    Lịch hẹn: {order.appointmentDate ? formatDate(order.appointmentDate) : "Hôm nay"}
                   </div>
                 </div>
+                {canChangeSupervisor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(order.supervisorId ? String(order.supervisorId) : "");
+                      setSupervisorModalTab("all");
+                      setAssignModal("supervisor");
+                    }}
+                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Đổi Giám Sát Viên khác
+                  </button>
+                )}
+              </div>
+            )}
 
-                {/* 1. Bảng Kê Chi Tiết Dịch Vụ */}
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                        <ReceiptText className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-slate-900 text-sm">
-                            Bảng Kê Chi Tiết Hạng Mục Dịch Vụ
-                          </h4>
-                          <span className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200">
-                            {activeServices.length} gói hiệu lực
-                            {cancelledCount > 0 && ` • ${cancelledCount} gói đã hủy`}
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500">
-                          Chi tiết các gói dịch vụ và đơn giá dự toán hợp đồng
-                        </p>
-                      </div>
+            {status === "WAITING_ADMIN_QUOTE" && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-blue-950">
+                    <Send className="w-4 h-4 text-blue-600" />
+                    <span>Giám sát đã nộp kết quả khảo sát!</span>
+                  </div>
+                  {order.suggestedTotalPrice && Number(order.suggestedTotalPrice) > 0 && (
+                    <div className="text-xs">
+                      Dự toán Giám sát đề xuất:{" "}
+                      <strong className="text-emerald-700 font-mono text-sm">
+                        {formatMoney(order.suggestedTotalPrice)}
+                      </strong>
                     </div>
-                    <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200">
-                      Tổng dự toán: {formatMoney(totalAmt)}
+                  )}
+                  <p className="text-[11px] text-blue-800">
+                    Bấm nút bên dưới để kiểm tra đơn giá các gói và ký phát hành Hợp đồng điện tử cho khách hàng.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (order.suggestedTotalPrice && Number(order.suggestedTotalPrice) > 0) {
+                      setQuoteTotal(String(order.suggestedTotalPrice));
+                      setQuoteDeposit(String(Math.round(Number(order.suggestedTotalPrice) * 0.3)));
+                    }
+                    setQuoteModalOpen(true);
+                  }}
+                  className="w-full py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Lập &amp; Gửi Báo Giá Cho Khách</span>
+                </button>
+              </div>
+            )}
+
+            {["WAITING_DEPOSIT", "WAITING_CONTRACT_APPROVAL", "WAITING_CUSTOMER_SIGNATURE"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 space-y-1.5">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <PenTool className="w-4 h-4 text-amber-600" />
+                    <span>
+                      {financials.isDepositPaid
+                        ? "Khách đã chuyển cọc 30%! Chờ Admin ký HĐ"
+                        : "Chờ khách đóng tiền cọc 30%"}
                     </span>
                   </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                      <thead>
-                        <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase font-semibold">
-                          <th className="py-2.5 px-3 rounded-l-lg w-12 text-center">STT</th>
-                          <th className="py-2.5 px-3">Hạng mục / Dịch vụ</th>
-                          <th className="py-2.5 px-3">Đội thợ</th>
-                          <th className="py-2.5 px-3 text-center">Nghiệm thu</th>
-                          <th className="py-2.5 px-3 text-right rounded-r-lg">Đơn giá báo (Admin)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {(servicesList.length > 0
-                          ? servicesList
-                          : [
-                              {
-                                id: 1,
-                                serviceName: order.serviceName || order.service?.name || "Dịch vụ sơn chính",
-                                price: order.totalAmount,
-                                technicianName: order.technicianName,
-                                technicianCompleted: false,
-                                supervisorAccepted: false,
-                                cancelled: false,
-                              },
-                            ]
-                        ).map((item, idx) => {
-                          const isCancelled = Boolean(item.cancelled);
-                          return (
-                            <tr
-                              key={item.id || idx}
-                              className={isCancelled ? "bg-rose-50/50 text-slate-500" : "hover:bg-slate-50/50"}
-                            >
-                              <td className="py-2.5 px-3 font-mono text-slate-400 font-bold text-center">{idx + 1}</td>
-                              <td className="py-2.5 px-3">
-                                <div className={`font-semibold ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
-                                  {item.serviceName}
-                                </div>
-                                {isCancelled && (
-                                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 mt-0.5">
-                                    <Trash2 className="w-3 h-3" /> Khách hàng đã hủy gói này
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3">
-                                {isCancelled ? (
-                                  <span className="text-slate-400 italic text-xs">Không áp dụng</span>
-                                ) : item.technicianName ? (
-                                  <span className="text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded text-xs">
-                                    @{item.technicianName}
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 italic text-xs">Chưa gán</span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3 text-center">
-                                {isCancelled ? (
-                                  <span className="inline-flex items-center gap-1 text-rose-700 font-bold bg-rose-100 border border-rose-200 px-2 py-0.5 rounded text-[11px]">
-                                    <Trash2 className="w-3 h-3" /> Đã hủy
-                                  </span>
-                                ) : item.supervisorAccepted ? (
-                                  <span className="text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded text-[11px]">
-                                    ✓ Đã nghiệm thu
-                                  </span>
-                                ) : item.technicianCompleted ? (
-                                  <span className="text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded text-[11px]">
-                                    Thợ xong việc
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 text-xs">Đang thực hiện</span>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold">
-                                {isCancelled ? (
-                                  <span className="line-through text-slate-400 text-xs">
-                                    {getItemQuotedPrice(item) > 0 ? formatMoney(getItemQuotedPrice(item)) : "0 đ"}
-                                  </span>
-                                ) : getItemQuotedPrice(item) > 0 ? (
-                                  <span className="text-slate-900">{formatMoney(getItemQuotedPrice(item))}</span>
-                                ) : totalAmt > 0 && (order.bookingServices?.length || 1) === 1 ? (
-                                  <span className="text-slate-900">{formatMoney(totalAmt)}</span>
-                                ) : (
-                                  <span className="text-amber-600 font-medium text-xs">Chờ báo giá</span>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-
-                        {materialReimbursement > 0 && (
-                          <tr className="bg-amber-50/50">
-                            <td className="py-2.5 px-3 font-mono text-amber-600 font-bold text-center">+</td>
-                            <td className="py-2.5 px-3 font-medium text-amber-900" colSpan={3}>
-                              <div>Hoàn trả chi phí mua bổ sung vật tư phát sinh tại công trường</div>
-                              <div className="text-[11px] text-amber-700 italic">
-                                (Căn cứ theo hóa đơn và nhật ký thi công thực tế từ Giám sát viên)
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-800">
-                              +{formatMoney(materialReimbursement)}
-                            </td>
-                          </tr>
-                        )}
-
-                        <tr className="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
-                          <td className="py-2.5 px-3 rounded-l-lg" colSpan={4}>
-                            TỔNG GIÁ TRỊ HỢP ĐỒNG / DỰ TOÁN CÔNG TRÌNH:
-                          </td>
-                          <td className="py-2.5 px-3 text-right font-mono text-base text-blue-700 rounded-r-lg">
-                            {formatMoney(totalAmt)}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div className="text-xs">
+                    Số tiền cọc quy định:{" "}
+                    <strong className="font-mono text-slate-900 text-sm">
+                      {formatMoney(financials.deposit)}
+                    </strong>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDepositModal(true)}
+                  className="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <PenTool className="w-4 h-4" />
+                  <span>{financials.isDepositPaid ? "Ký duyệt hợp đồng cọc" : "Xác nhận cọc & Ký HĐ"}</span>
+                </button>
+              </div>
+            )}
 
-                {/* 3. Bố cục 2 cột cân đối: Cơ Cấu Thù Lao (Trái) & Hợp Đồng Điện Tử (Phải) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                  {/* Cột Trái: Phân Bổ Doanh Thu & Nút Quyết Toán Nhân Sự (lg:col-span-6) */}
-                  <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-                        <BadgePercent className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-slate-900 text-sm">
-                          Nhân Sự Phụ Trách &amp; Quyết Toán Thù Lao
-                        </h4>
-                        <p className="text-xs text-slate-500">
-                          Thông tin nhân sự thi công &amp; trạng thái thanh toán thù lao
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2.5 text-xs">
-                      {/* Dòng 1: Giám Sát */}
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
-                        <div>
-                          <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>Giám Sát Viên</span>
-                            <span className="text-[10px] bg-blue-100 text-blue-800 px-1.5 py-0.2 rounded font-bold">10%</span>
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${isSupervisorPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                              {isSupervisorPaid ? "✓ Đã chi trả" : "⏳ Chưa chi"}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-600 mt-1">
-                            Phụ trách: <strong className="text-slate-900">{order.supervisorName || "Chưa phân công"}</strong>
-                            {materialReimbursement > 0 && ` (gồm hoàn VT ${formatMoney(materialReimbursement)})`}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-mono font-bold text-slate-900 text-sm">
-                            {formatMoney(supervisorFee)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Dòng 2: Đội Thợ */}
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
-                        <div>
-                          <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>Đội Thợ Thi Công</span>
-                            <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded font-bold">60%</span>
-                            <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded ${isWorkerPaid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
-                              {isWorkerPaid ? "✓ Đã chi trả" : "⏳ Chưa chi"}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-slate-600 mt-1">
-                            Thực hiện:{" "}
-                            <strong className="text-slate-900">
-                              {activeTechNames.length > 0 ? activeTechNames.join(", ") : "Chưa phân công"}
-                            </strong>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-mono font-bold text-slate-900 text-sm">
-                            {formatMoney(workerFee)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Dòng 3: Vận Hành & Quỹ Công Ty */}
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
-                        <div>
-                          <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                            <span>Vận Hành &amp; Bảo Hành</span>
-                            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-bold">30%</span>
-                          </div>
-                          <div className="text-[11px] text-slate-500 mt-1">
-                            Bảo lãnh công trình {order.warrantyYears || 2} năm &amp; quản lý
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-mono font-bold text-slate-900 text-sm">
-                            {formatMoney(totalAmt * 0.3)}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Nút hành động duy nhất sang trang thanh toán */}
-                    <div className="pt-2">
-                      <Link
-                        to={`/admin/payments?tab=STAFF&search=${order.id}`}
-                        state={{ tab: "STAFF", search: String(order.id) }}
-                        className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
-                      >
-                        <Wallet className="w-4 h-4" />
-                        <span>Chuyển sang trang thanh toán công nhân sự →</span>
-                      </Link>
-                    </div>
+            {["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span>Hợp đồng &amp; Cọc 30% đã được xác nhận!</span>
                   </div>
+                  <p className="text-[11px] text-emerald-800">
+                    Vui lòng phân công Đội thợ thi công cho từng hạng mục công trình ở bảng bên trái.
+                  </p>
+                </div>
+              </div>
+            )}
 
-                  {/* Cột Phải: Hợp Đồng Điện Tử (lg:col-span-6) */}
-                  <div className="lg:col-span-6 border border-slate-200 rounded-2xl p-5 space-y-3 bg-white shadow-xs">
-                    <div className="flex flex-wrap items-center justify-between pb-3 border-b border-slate-200 gap-2">
-                      <div>
-                        <span className="text-xs text-slate-500 block uppercase font-medium">Hợp đồng điện tử</span>
-                        <span className="font-mono font-bold text-sm text-slate-900">
-                          {contract?.contractCode || `HD-${order.id}`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {contract && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setContractModalOpen(true)}
-                              className="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-lg text-xs font-semibold hover:bg-blue-100 transition cursor-pointer"
-                            >
-                              Xem HĐ
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                exportContractPDF(contract, order);
-                                showToast?.("Đã tải xuống file PDF hợp đồng thành công!", "success");
-                              }}
-                              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs transition flex items-center gap-1 cursor-pointer"
-                              title="Tải PDF hợp đồng"
-                            >
-                              <Download className="w-3.5 h-3.5 text-slate-500" />
-                              <span>Xuất PDF</span>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
+            {["ASSIGNED", "PROCESSING"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <Paintbrush className="w-4 h-4 text-blue-600" />
+                    <span>Đội thợ đang thi công công trình</span>
+                  </div>
+                  <p className="text-[11px] text-blue-800">
+                    Tiến độ: {dailyReports.length} ngày đã báo cáo nhật ký thi công.
+                  </p>
+                </div>
+                {dailyReports.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setReportsModalOpen(true)}
+                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                  >
+                    Xem toàn bộ nhật ký thi công
+                  </button>
+                )}
+              </div>
+            )}
 
-                    <div className="p-3.5 bg-slate-50 rounded-xl text-slate-800 text-xs font-mono max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed border border-slate-200/80">
-                      {contract?.content || "Hợp đồng sẽ được khởi tạo khi gửi báo giá."}
-                    </div>
+            {status === "WORKER_COMPLETED" && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-indigo-50 border border-indigo-200 rounded-xl text-indigo-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-indigo-700" strokeWidth={1.75} />
+                    <span>Thợ đã báo hoàn thành công trình!</span>
+                  </div>
+                  <p className="text-[11px] text-indigo-800">
+                    Chờ Giám sát viên và Khách hàng nghiệm thu thực tế công trình.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {status === "WAITING_FINAL_PAYMENT" && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 space-y-2">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CreditCard className="w-4 h-4 text-amber-600" />
+                    <span>Công trình đã nghiệm thu xong — Chờ tất toán</span>
+                  </div>
+                  <div className="text-xs">
+                    Số tiền cần thu đợt cuối (70% + phát sinh):{" "}
+                    <strong className="font-mono text-emerald-700 text-sm block mt-0.5">
+                      {formatMoney(financials.finalPaymentRequired)}
+                    </strong>
                   </div>
                 </div>
               </div>
-            );
-          })()}
-          {/* HẾT TAB 4 */}
+            )}
 
+            {["COMPLETED", "PAID_TO_STAFF"].includes(status) && (
+              <div className="space-y-3 text-xs">
+                <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 space-y-1">
+                  <div className="font-bold flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <span>Khách đã hoàn tất thanh toán 100%!</span>
+                  </div>
+                  <p className="text-[11px] text-emerald-800">
+                    Thù lao nhân sự: Giám sát ({formatMoney(supervisorFee)}) • Đội thợ ({formatMoney(workerFee)}).
+                  </p>
+                </div>
+                {(!isSupervisorPaid || !isWorkerPaid) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/admin/payments?tab=STAFF&search=${order.id}`, {
+                        state: { tab: "STAFF", search: String(order.id) },
+                      })
+                    }
+                    className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Wallet className="w-4 h-4" />
+                    <span>Quyết toán VietQR cho nhân sự ngay →</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 4.4 Card Tổng Quan Tài Chính */}
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <ReceiptText className="w-4 h-4 text-emerald-600" />
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                  Tổng Quan Tài Chính
+                </h3>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                {contract?.contractCode || `HD-${order.id}`}
+              </span>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <span className="text-slate-500 font-medium block">Tổng giá trị sau thương lượng</span>
+                  <span className="text-[10px] text-slate-400 block">* Đã trừ các gói khách hủy</span>
+                </div>
+                <div className="font-mono font-bold text-slate-900 text-sm sm:text-base">
+                  {formatMoney(financials.total)}
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-700 font-bold">Tiền cọc (30%)</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                        financials.isDepositPaid
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {financials.isDepositPaid ? "Đã đóng" : "Chờ cọc"}
+                    </span>
+                  </div>
+                </div>
+                <div className="font-mono font-bold text-slate-900 text-sm">
+                  {formatMoney(financials.deposit)}
+                </div>
+              </div>
+
+              {materialReimbursement > 0 && (
+                <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-200/70 flex items-center justify-between">
+                  <div>
+                    <span className="text-amber-900 font-bold block">Vật tư phát sinh</span>
+                    <span className="text-[10px] text-amber-700 block">Từ nhật ký thi công hàng ngày</span>
+                  </div>
+                  <div className="font-mono font-bold text-amber-900 text-sm">
+                    +{formatMoney(materialReimbursement)}
+                  </div>
+                </div>
+              )}
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-700 font-bold">Cần thu đợt cuối (70% + phát sinh)</span>
+                    <span
+                      className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                        financials.isFinalPaid
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {financials.isFinalPaid ? "Đã tất toán" : "Chưa thu"}
+                    </span>
+                  </div>
+                </div>
+                <div className="font-mono font-bold text-emerald-700 text-sm">
+                  {formatMoney(financials.finalPaymentRequired)}
+                </div>
+              </div>
+            </div>
+
+            {/* Phân bổ Thù lao Nhân sự */}
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <span className="text-xs font-bold text-slate-700 uppercase tracking-wide block">
+                Phân bổ thù lao &amp; Chi phí:
+              </span>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Thợ (60%)</span>
+                    <span className={isWorkerPaid ? "text-emerald-700 font-bold" : "text-amber-700"}>
+                      {isWorkerPaid ? "Đã chi" : "Chưa chi"}
+                    </span>
+                  </div>
+                  <div className="font-mono font-bold text-slate-900 text-xs mt-1">
+                    {formatMoney(workerFee)}
+                  </div>
+                </div>
+
+                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500">
+                    <span>Giám sát (10%)</span>
+                    <span className={isSupervisorPaid ? "text-emerald-700 font-bold" : "text-amber-700"}>
+                      {isSupervisorPaid ? "Đã chi" : "Chưa chi"}
+                    </span>
+                  </div>
+                  <div className="font-mono font-bold text-slate-900 text-xs mt-1">
+                    {formatMoney(supervisorFee)}
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                to={`/admin/payments?tab=STAFF&search=${order.id}`}
+                state={{ tab: "STAFF", search: String(order.id) }}
+                className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer mt-1"
+              >
+                <Wallet className="w-3.5 h-3.5" />
+                <span>Trang quyết toán thù lao VietQR →</span>
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2227,8 +1637,8 @@ export default function OrderDetail() {
           size="md"
         >
           <div className="space-y-4">
-            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 leading-relaxed">
-              💡 Chọn đội thợ thi công chuyên trách cho gói dịch vụ:{" "}
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 leading-relaxed">
+              Chọn đội thợ thi công chuyên trách cho gói dịch vụ:{" "}
               <strong>{assignServiceModal.serviceName}</strong>.
             </div>
 

@@ -55,37 +55,37 @@ function TechnicianCard({ tech, onClick }) {
   return (
     <div
       onClick={onClick}
-      className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-3xl overflow-hidden shadow-md hover:shadow-2xl transition-all duration-300 cursor-pointer border border-slate-200 bg-slate-900"
+      className="group relative aspect-[3/4] sm:aspect-[4/5] rounded-3xl overflow-hidden shadow-xs hover:shadow-md transition-shadow duration-200 cursor-pointer border border-slate-200 bg-slate-100"
     >
       {/* Full Box Photo */}
       {tech.avatar ? (
         <img
           src={tech.avatar}
           alt={name}
-          className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover object-center"
         />
       ) : (
-        <div className="w-full h-full bg-gradient-to-br from-slate-800 via-blue-900 to-indigo-950 flex items-center justify-center text-white text-6xl font-black group-hover:scale-105 transition-transform duration-500">
+        <div className="w-full h-full bg-slate-800 flex items-center justify-center text-white text-5xl font-black">
           {name.charAt(0).toUpperCase()}
         </div>
       )}
 
       {/* Top Floating Badge */}
       <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between pointer-events-none">
-        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-900 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full shadow-sm">
+        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-amber-900 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full shadow-xs">
           <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
           <span>{Number(rating).toFixed(1)}</span>
         </span>
-        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50/95 backdrop-blur-md px-2.5 py-1 rounded-full border border-emerald-200/60 shadow-sm">
+        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50/95 backdrop-blur-md px-2.5 py-1 rounded-full border border-emerald-200/60 shadow-xs">
           <ShieldCheck className="w-3 h-3 text-emerald-600" /> Thợ chính hãng
         </span>
       </div>
 
       {/* Dark Gradient Overlay with Basic Info */}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/40 to-transparent flex flex-col justify-end p-5 text-white pointer-events-none">
-        <div className="space-y-1.5 transform group-hover:-translate-y-1 transition-transform duration-300">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-1.5">
-            <h4 className="font-black text-white text-lg tracking-tight truncate drop-shadow-sm">
+            <h4 className="font-black text-white text-lg tracking-tight truncate drop-shadow-xs">
               {name}
             </h4>
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -125,15 +125,15 @@ export default function TechnicianSection({ technicians = [], loading = false })
   const featured = rawList.slice(0, 4);
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white via-teal-50/20 to-slate-50 py-24 px-4 sm:px-6 lg:px-8 border-b border-slate-200/80">
+    <section className="relative overflow-hidden bg-gradient-to-b from-white via-blue-50/20 to-slate-50 py-24 px-4 sm:px-6 lg:px-8 border-b border-slate-200/80">
       {/* Ambient background glows */}
-      <div className="absolute top-1/3 -left-20 w-[28rem] h-[28rem] bg-emerald-300/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 -right-20 w-[28rem] h-[28rem] bg-teal-300/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(#059669_1px,transparent_1px)] [background-size:32px_32px] opacity-10 pointer-events-none" />
+      <div className="absolute top-1/3 -left-20 w-[28rem] h-[28rem] bg-blue-300/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 -right-20 w-[28rem] h-[28rem] bg-amber-300/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(#1E3A8A_1px,transparent_1px)] [background-size:32px_32px] opacity-5 pointer-events-none" />
 
       <div className="relative max-w-6xl mx-auto">
         <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-200 shadow-xs">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] bg-blue-50 px-4 py-1.5 rounded-full border border-blue-200 shadow-xs">
             Đội Ngũ Nhân Sự Tận Tâm
           </span>
           <h3 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mt-3.5">

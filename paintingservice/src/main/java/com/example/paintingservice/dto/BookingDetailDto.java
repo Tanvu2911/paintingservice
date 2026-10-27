@@ -19,6 +19,8 @@ public class BookingDetailDto {
     private String materialNote;
     private String surveyImages;
     private String materialShortage;
+    private Double actualArea;
+    private String actualAreas;
     private Boolean supervisorAccepted;
     private Boolean customerAccepted;
     private LocalDateTime createdAt;

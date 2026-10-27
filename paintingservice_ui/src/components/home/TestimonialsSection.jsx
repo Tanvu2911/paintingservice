@@ -36,11 +36,11 @@ const DEFAULT_TESTIMONIALS = [
 
 // Hàm tạo màu avatar ngẫu nhiên theo tên
 const AVATAR_GRADIENTS = [
-  "from-emerald-500 to-teal-600",
-  "from-blue-500 to-indigo-600",
-  "from-amber-500 to-orange-600",
-  "from-purple-500 to-pink-600",
-  "from-rose-500 to-red-600",
+  "from-[#1E3A8A] to-blue-700",
+  "from-blue-600 to-sky-600",
+  "from-[#F59E0B] to-amber-600",
+  "from-slate-700 to-slate-900",
+  "from-amber-600 to-amber-700",
 ];
 
 function getAvatarColor(name = "") {
@@ -222,13 +222,12 @@ export default function TestimonialsSection() {
                 <ScrollReveal
                   key={r.id}
                   animation="fade-up"
-                  delay={(idx % 3) * 120}
                   className="h-full"
                 >
                   <div
-                    className="h-full bg-white/95 backdrop-blur-xs rounded-3xl p-7 border border-slate-200/90 flex flex-col justify-between hover:shadow-xl hover:border-indigo-300 transition-all duration-300 relative group hover:-translate-y-1"
+                    className="h-full bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 flex flex-col justify-between hover:shadow-md transition-shadow duration-200 relative group"
                   >
-                  <MessageSquareQuote className="w-10 h-10 text-indigo-100 absolute top-5 right-5 -z-0 pointer-events-none group-hover:text-indigo-200 transition-colors" />
+                  <MessageSquareQuote className="w-10 h-10 text-indigo-100/60 absolute top-5 right-5 -z-0 pointer-events-none" />
 
                   <div className="relative z-10">
                     {/* Stars */}

@@ -3,6 +3,7 @@ import { AlertTriangle, ShieldCheck, Sparkles, Check, Info } from "lucide-react"
 import Modal from "./Modal";
 import QRCodePayment from "./QRCodePayment";
 import { formatMoney } from "../../util/formatters";
+import { ROLES, hasRole, getRoleLabel } from "../../util/roleUtils";
 
 /**
  * StaffPayoutModal - Modal thanh toán thù lao VietQR thống nhất toàn hệ thống
@@ -24,12 +25,8 @@ export default function StaffPayoutModal({
 
   const isWarranty = Boolean(data.isWarranty || data.claimId);
   const isZeroAmount = (data.amount ?? 0) === 0;
-  const roleTitle =
-    data.role === "SURVEYOR"
-      ? "Giám sát viên"
-      : data.role === "TECHNICIAN"
-      ? "Đội thợ thi công"
-      : data.roleName || "Nhân sự";
+  const isSurveyor = hasRole(data, ROLES.SURVEYOR);
+  const roleTitle = getRoleLabel(data.role || data.roleName);
 
   const modalTitle = isWarranty
     ? `Thanh toán thù lao bảo hành — ${data.staffName || ""}`
@@ -43,10 +40,10 @@ export default function StaffPayoutModal({
 
   const qrAddInfo = isWarranty
     ? `BAO HANH DH${data.orderId || data.claimId} ${
-        data.role === "SURVEYOR" ? "GS" : "THO"
+        isSurveyor ? "GS" : "THO"
       }`
     : `LUONG DH${data.orderId || data.bookingId} ${
-        data.role === "SURVEYOR" ? "GS" : "KT"
+        isSurveyor ? "GS" : "KT"
       }`;
 
   return (
@@ -105,10 +102,11 @@ export default function StaffPayoutModal({
                 <input
                   type="number"
                   min="0"
-                  step="10000"
+                  step="any"
                   value={data.amount ?? 0}
                   onChange={(e) => {
-                    const val = Math.max(0, Number(e.target.value) || 0);
+                    const raw = String(e.target.value).replace(/[^0-9.-]/g, "");
+                    const val = Math.max(0, Number(raw) || 0);
                     onChangeAmount(val);
                   }}
                   className="w-32 px-2.5 py-1.5 text-right bg-white rounded-xl border border-slate-300 font-bold font-mono text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition"

@@ -27,9 +27,9 @@ mapboxgl.accessToken = MAPBOX_PUBLIC_TOKEN;
 
 // Các style chuẩn của Mapbox
 const MAPBOX_STYLES = [
-  { id: "mapbox://styles/mapbox/streets-v12", label: "Đường phố", icon: "🏙️" },
-  { id: "mapbox://styles/mapbox/satellite-streets-v12", label: "Vệ tinh 3D", icon: "🛰️" },
-  { id: "mapbox://styles/mapbox/light-v11", label: "Hiện đại", icon: "✨" },
+  { id: "mapbox://styles/mapbox/streets-v12", label: "Đường phố" },
+  { id: "mapbox://styles/mapbox/satellite-streets-v12", label: "Vệ tinh" },
+  { id: "mapbox://styles/mapbox/light-v11", label: "Hiện đại" },
 ];
 
 export default function AddressMapModal({
@@ -139,11 +139,11 @@ export default function AddressMapModal({
         markerEl.className = "custom-mapbox-marker";
         markerEl.innerHTML = `
           <div style="position: relative; display: flex; align-items: center; justify-content: center; cursor: grab;">
-            <span style="position: absolute; width: 34px; height: 34px; background-color: rgba(16, 185, 129, 0.35); border-radius: 50%; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
-            <div style="width: 34px; height: 34px; background: linear-gradient(135deg, #059669, #0d9488); border-radius: 50%; border: 2.5px solid #ffffff; box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; z-index: 2;">
-              📍
+            <span style="position: absolute; width: 34px; height: 34px; background-color: rgba(30, 41, 59, 0.25); border-radius: 50%; animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;"></span>
+            <div style="width: 32px; height: 32px; background: #0f172a; border-radius: 50%; border: 2.5px solid #ffffff; box-shadow: 0 8px 20px -4px rgba(0, 0, 0, 0.3); display: flex; align-items: center; justify-content: center; color: white; z-index: 2;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
             </div>
-            <div style="position: absolute; bottom: -5px; width: 8px; height: 8px; background-color: #059669; transform: rotate(45deg); border-right: 2px solid white; border-bottom: 2px solid white; z-index: 1;"></div>
+            <div style="position: absolute; bottom: -5px; width: 8px; height: 8px; background-color: #0f172a; transform: rotate(45deg); border-right: 2px solid white; border-bottom: 2px solid white; z-index: 1;"></div>
           </div>
         `;
 
@@ -437,8 +437,7 @@ export default function AddressMapModal({
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  <span>{st.icon}</span>
-                  <span className="hidden sm:inline">{st.label}</span>
+                  <span>{st.label}</span>
                 </button>
               ))}
             </div>
@@ -503,8 +502,8 @@ export default function AddressMapModal({
 
           {/* Address Resolving Pill */}
           {resolvingAddress && (
-            <div className="absolute top-2.5 right-12 z-20 bg-slate-900/80 text-white px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1.5 shadow-md backdrop-blur-xs animate-pulse">
-              <Loader2 className="w-2.5 h-2.5 animate-spin text-emerald-400" />
+            <div className="absolute top-2.5 right-12 z-20 bg-[#1E3A8A]/90 text-white px-2.5 py-1 rounded-full text-[10px] font-semibold flex items-center gap-1.5 shadow-md backdrop-blur-xs animate-pulse">
+              <Loader2 className="w-2.5 h-2.5 animate-spin text-amber-300" />
               <span>Nhận diện địa chỉ...</span>
             </div>
           )}

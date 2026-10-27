@@ -33,7 +33,7 @@ public class DailyReportController {
          * Quyền hạn: Giám sát hoặc Thợ kỹ thuật
          */
         @PostMapping("/{bookingId}")
-        @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('TECHNICIAN')")
+        @PreAuthorize("hasAnyRole('SURVEYOR', 'TECHNICIAN')")
         public ResponseEntity<DailyReportDto> createReport(
                         @PathVariable Long bookingId,
                         @RequestBody DailyReportDto request,
@@ -68,7 +68,7 @@ public class DailyReportController {
          * Định dạng: multipart/form-data (hỗ trợ chọn nhiều file ảnh cùng lúc)
          */
         @PostMapping(value = "/{bookingId}/progress-images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-        @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('TECHNICIAN') or hasRole('ADMIN')")
+        @PreAuthorize("hasAnyRole('SURVEYOR', 'TECHNICIAN', 'ADMIN')")
         public ResponseEntity<?> uploadProgressImages(
                         @PathVariable Long bookingId,
                         @RequestParam("files") List<MultipartFile> files,

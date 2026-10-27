@@ -123,7 +123,7 @@ export default function SurveyDashboard() {
                 onClick={handleToggleAvailability}
                 title={available ? "Gạt để tắt nhận việc" : "Gạt để bật nhận việc"}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                  available ? "bg-emerald-500" : "bg-slate-700"
+                  available ? "bg-emerald-500" : "bg-slate-300"
                 }`}
               >
                 <span
@@ -137,7 +137,7 @@ export default function SurveyDashboard() {
             {/* Nút Lịch khảo sát */}
             <Link
               to="/staff/survey/jobs"
-              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-blue-400/30 shadow-md cursor-pointer"
+              className="px-4 py-2.5 bg-[#1E3A8A] hover:bg-blue-950 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-blue-400/30 shadow-xs cursor-pointer"
             >
               <Calendar className="w-4 h-4 text-white" />
               <span>Lịch khảo sát</span>
@@ -206,16 +206,16 @@ export default function SurveyDashboard() {
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-teal-50/70 via-white to-white p-5 rounded-3xl border border-teal-100 shadow-xs hover:shadow-md transition">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-teal-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
               Tổng thù lao khảo sát
             </span>
-            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white shadow-xs shadow-teal-500/20 flex items-center justify-center">
-              <Wallet className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <Wallet className="w-5 h-5 text-slate-700" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-2xl font-black text-teal-600 mt-3 truncate font-mono">
+          <p className="text-2xl font-black text-slate-900 mt-3 truncate font-mono">
             {formatMoney(stats.totalEarnings || 0)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1 font-medium">Tổng thù lao đã tích lũy</p>

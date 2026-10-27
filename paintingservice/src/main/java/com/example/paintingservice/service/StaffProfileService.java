@@ -45,9 +45,13 @@ public class StaffProfileService {
         }
         String clean = roleName.trim().toUpperCase();
         String targetRole = (clean.contains("SUPERVISOR") || clean.contains("SURVEY"))
-                ? "ROLE_SUPERVISOR"
-                : "ROLE_TECHNICIAN";
-        return repository.findByUser_Role_NameAndAvailableTrue(targetRole);
+                ? com.example.paintingservice.entity.Role.ROLE_SURVEYOR
+                : com.example.paintingservice.entity.Role.ROLE_TECHNICIAN;
+        List<StaffProfile> profiles = repository.findByUser_Role_NameAndAvailableTrue(targetRole);
+        if (profiles.isEmpty() && com.example.paintingservice.entity.Role.ROLE_SURVEYOR.equals(targetRole)) {
+            profiles = repository.findByUser_Role_NameAndAvailableTrue("ROLE_SUPERVISOR");
+        }
+        return profiles;
     }
 
     public Optional<StaffProfile> findByUserId(Long userId) {
@@ -150,10 +154,12 @@ public class StaffProfileService {
         user.setAvatar(dto.getAvatar());
         user.setStatus(UserStatus.ACTIVE);
 
-        String targetRoleName = "ROLE_SUPERVISOR".equalsIgnoreCase(dto.getRole())
-                ? "ROLE_SUPERVISOR"
-                : "ROLE_TECHNICIAN";
+        String cleanRole = dto.getRole() != null ? dto.getRole().trim().toUpperCase() : "";
+        String targetRoleName = (cleanRole.contains("SUPERVISOR") || cleanRole.contains("SURVEY"))
+                ? com.example.paintingservice.entity.Role.ROLE_SURVEYOR
+                : com.example.paintingservice.entity.Role.ROLE_TECHNICIAN;
         Role staffRole = roleRepository.findByName(targetRoleName)
+                .or(() -> roleRepository.findByName("ROLE_SUPERVISOR"))
                 .or(() -> roleRepository.findByName("ROLE_STAFF"))
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy quyền " + targetRoleName));
         user.setRole(staffRole);
@@ -198,13 +204,16 @@ public class StaffProfileService {
                 user.setPassword(passwordEncoder.encode(dto.getPassword()));
             }
             if (dto.getRole() != null) {
-                String targetRoleName = "ROLE_SUPERVISOR".equalsIgnoreCase(dto.getRole())
-                        ? "ROLE_SUPERVISOR"
-                        : "ROLE_TECHNICIAN";
-                roleRepository.findByName(targetRoleName).ifPresent(r -> {
-                    user.setRole(r);
-                    userRepository.save(user);
-                });
+                String cleanRole = dto.getRole().trim().toUpperCase();
+                String targetRoleName = (cleanRole.contains("SUPERVISOR") || cleanRole.contains("SURVEY"))
+                        ? com.example.paintingservice.entity.Role.ROLE_SURVEYOR
+                        : com.example.paintingservice.entity.Role.ROLE_TECHNICIAN;
+                roleRepository.findByName(targetRoleName)
+                        .or(() -> roleRepository.findByName("ROLE_SUPERVISOR"))
+                        .ifPresent(r -> {
+                            user.setRole(r);
+                            userRepository.save(user);
+                        });
             }
             userRepository.save(user);
         }
@@ -299,7 +308,9 @@ public class StaffProfileService {
         for (Booking b : bookings) {
             User surveyor = b.getSurveyor();
             if (surveyor != null && (surveyor.getStatus() == null || surveyor.getStatus() == UserStatus.ACTIVE)) {
-                boolean isSupervisor = surveyor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName());
+                boolean isSupervisor = surveyor.getRole() != null && 
+                        (com.example.paintingservice.entity.Role.ROLE_SURVEYOR.equalsIgnoreCase(surveyor.getRole().getName())
+                        || "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName()));
                 if (!isSupervisor) {
                     continue; // Bỏ qua nếu không phải giám sát viên
                 }
@@ -331,7 +342,7 @@ public class StaffProfileService {
                     .fullName(supUser.getUsername())
                     .phoneNumber(supUser.getPhoneNumber())
                     .avatar(supUser.getAvatar())
-                    .role("ROLE_SUPERVISOR")
+                    .role(com.example.paintingservice.entity.Role.ROLE_SURVEYOR)
                     .specialty(profileOpt.map(StaffProfile::getSpecialty).orElse("Giám sát thi công"))
                     .serviceArea(profileOpt.map(StaffProfile::getServiceArea).orElse(null))
                     .experienceYears(profileOpt.map(StaffProfile::getExperienceYears).orElse(3))
@@ -403,7 +414,7 @@ public class StaffProfileService {
                     .fullName(techUser.getUsername())
                     .phoneNumber(techUser.getPhoneNumber())
                     .avatar(techUser.getAvatar())
-                    .role("ROLE_TECHNICIAN")
+                    .role(com.example.paintingservice.entity.Role.ROLE_TECHNICIAN)
                     .specialty(profileOpt.map(StaffProfile::getSpecialty).orElse("Thợ sơn chuyên nghiệp"))
                     .serviceArea(profileOpt.map(StaffProfile::getServiceArea).orElse(null))
                     .experienceYears(profileOpt.map(StaffProfile::getExperienceYears).orElse(3))

@@ -28,7 +28,7 @@ public class StaffProfileDto {
     private Integer experienceYears;
     private Double rating;
     private Boolean available;
-    private String role; // ROLE_SUPERVISOR hoặc ROLE_TECHNICIAN
+    private String role; // ROLE_SURVEYOR hoặc ROLE_TECHNICIAN
     private String serviceArea;
     private String bankName;
     private String bankAccountNumber;

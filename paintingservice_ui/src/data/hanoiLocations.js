@@ -824,7 +824,6 @@ export function getMatchingBankValue(bankValue) {
 export const TIME_SLOT_GROUPS = [
   {
     group: "Sáng",
-    icon: "🌅",
     label: "Buổi Sáng",
     period: "08:00 - 12:00",
     slots: [
@@ -835,7 +834,6 @@ export const TIME_SLOT_GROUPS = [
   },
   {
     group: "Chiều",
-    icon: "☀️",
     label: "Buổi Chiều",
     period: "13:30 - 17:30",
     slots: [
@@ -846,7 +844,6 @@ export const TIME_SLOT_GROUPS = [
   },
   {
     group: "Tối",
-    icon: "🌙",
     label: "Buổi Tối",
     period: "18:00 - 20:30",
     slots: [

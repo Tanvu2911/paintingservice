@@ -126,9 +126,28 @@ public class SecurityConfig {
                 log.debug("Auto alter service_id ignored: {}", e.getMessage());
             }
 
-            // 1. Kiểm tra và tạo các Role cơ bản nếu chưa có
-            List<String> requiredRoles = List.of("ROLE_ADMIN", "ROLE_STAFF", "ROLE_CUSTOMER", "ROLE_TECHNICIAN",
-                    "ROLE_SUPERVISOR");
+            // 1. Tự động đồng bộ chuẩn hóa vai trò cũ trong CSDL (ROLE_SUPERVISOR -> ROLE_SURVEYOR)
+            try {
+                // Nếu ROLE_SURVEYOR chưa tồn tại mà ROLE_SUPERVISOR có thì đổi tên trực tiếp
+                if (roleRepository.findByName(Role.ROLE_SURVEYOR).isEmpty()) {
+                    jdbcTemplate.update("UPDATE roles SET name = ? WHERE name = 'ROLE_SUPERVISOR'", Role.ROLE_SURVEYOR);
+                } else {
+                    // Nếu cả hai cùng tồn tại, cập nhật users trỏ về ROLE_SURVEYOR
+                    jdbcTemplate.update("UPDATE users u JOIN roles r_old ON u.role_id = r_old.id " +
+                            "JOIN roles r_new ON r_new.name = ? " +
+                            "SET u.role_id = r_new.id WHERE r_old.name = 'ROLE_SUPERVISOR'", Role.ROLE_SURVEYOR);
+                }
+            } catch (Exception e) {
+                log.debug("Auto migrate role warning: {}", e.getMessage());
+            }
+
+            // 2. Kiểm tra và tạo 4 Role chuẩn duy nhất của hệ thống
+            List<String> requiredRoles = List.of(
+                    Role.ROLE_ADMIN,
+                    Role.ROLE_CUSTOMER,
+                    Role.ROLE_SURVEYOR,
+                    Role.ROLE_TECHNICIAN
+            );
             for (String roleName : requiredRoles) {
                 if (roleRepository.findByName(roleName).isEmpty()) {
                     Role r = new Role();

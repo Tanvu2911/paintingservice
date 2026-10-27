@@ -38,6 +38,18 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
 
+    private static final List<BookingStatus> ACTIVE_DISPATCH_STATUSES = List.of(
+            BookingStatus.SURVEY_ASSIGNED,
+            BookingStatus.ASSIGNED,
+            BookingStatus.ACCEPTED,
+            BookingStatus.PROCESSING
+    );
+    private static final int MAX_ACTIVE_JOBS_THRESHOLD = AppConstants.MAX_ACTIVE_BOOKINGS;
+
+    private long countActiveBookingsForTechnician(Long technicianId) {
+        return bookingRepository.countActiveBookingsForTechnician(technicianId, ACTIVE_DISPATCH_STATUSES);
+    }
+
     /**
      * Tự động tìm kiếm và phân công Giám sát viên (SUPERVISOR) phù hợp nhất
      * dựa trên thuật toán Smart Scoring:
@@ -57,7 +69,10 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     private List<StaffCandidate> getSupervisorCandidates(List<Long> excludedUserIds) {
         Map<Long, StaffCandidate> map = new LinkedHashMap<>();
 
-        List<User> supUsers = userRepository.findAllByRole_Name(AppConstants.ROLE_SUPERVISOR);
+        List<User> supUsers = userRepository.findAllByRole_Name(com.example.paintingservice.entity.Role.ROLE_SURVEYOR);
+        if (supUsers.isEmpty()) {
+            supUsers = userRepository.findAllByRole_Name("ROLE_SUPERVISOR");
+        }
         for (User u : supUsers) {
             if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
             if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
@@ -72,7 +87,7 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
     private List<StaffCandidate> getWorkerCandidates(List<Long> excludedUserIds) {
         Map<Long, StaffCandidate> map = new LinkedHashMap<>();
 
-        List<User> techUsers = userRepository.findAllByRole_Name(AppConstants.ROLE_TECHNICIAN);
+        List<User> techUsers = userRepository.findAllByRole_Name(com.example.paintingservice.entity.Role.ROLE_TECHNICIAN);
         for (User u : techUsers) {
             if (excludedUserIds != null && excludedUserIds.contains(u.getId())) continue;
             if (u.getStatus() != null && u.getStatus() != UserStatus.ACTIVE) continue;
@@ -105,6 +120,26 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
             List<StaffCandidate> candidates = getSupervisorCandidates(excludedUserIds);
             if (candidates.isEmpty()) {
                 log.warn("[Auto-Assign-Supervisor] Không có giám sát viên nào khả dụng trong hệ thống");
+                return null;
+            }
+
+            // BƯỚC HARD FILTER: Loại bỏ các Giám sát viên đang có số đơn hàng active >= 3
+            // (SURVEY_ASSIGNED, ASSIGNED, ACCEPTED, PROCESSING) để tránh quá tải
+            candidates = candidates.stream().filter(sc -> {
+                long activeCount = bookingRepository.countBySurveyor_IdAndStatusIn(
+                        sc.getUser().getId(),
+                        ACTIVE_DISPATCH_STATUSES);
+                if (activeCount >= MAX_ACTIVE_JOBS_THRESHOLD) {
+                    log.info("[Auto-Assign-Supervisor] HARD FILTER: Loại bỏ Giám sát viên @{} (id={}) do đang có {} đơn active (>= {})",
+                            sc.getUser().getUsername(), sc.getUser().getId(), activeCount, MAX_ACTIVE_JOBS_THRESHOLD);
+                    return false;
+                }
+                return true;
+            }).collect(java.util.stream.Collectors.toList());
+
+            if (candidates.isEmpty()) {
+                log.warn("[Auto-Assign-Supervisor] Tất cả giám sát viên đều đang có >= {} đơn active hoặc không khả dụng",
+                        MAX_ACTIVE_JOBS_THRESHOLD);
                 return null;
             }
 
@@ -288,6 +323,24 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
                 return null;
             }
 
+            // BƯỚC HARD FILTER: Loại bỏ các Thợ thi công đang có số đơn hàng active >= 3
+            // (SURVEY_ASSIGNED, ASSIGNED, ACCEPTED, PROCESSING) để tránh thợ quen (+200đ) bị quá tải
+            candidates = candidates.stream().filter(sc -> {
+                long activeCount = countActiveBookingsForTechnician(sc.getUser().getId());
+                if (activeCount >= MAX_ACTIVE_JOBS_THRESHOLD) {
+                    log.info("[Auto-Assign-Worker] HARD FILTER: Loại bỏ Thợ thi công @{} (id={}) do đang có {} đơn active (>= {})",
+                            sc.getUser().getUsername(), sc.getUser().getId(), activeCount, MAX_ACTIVE_JOBS_THRESHOLD);
+                    return false;
+                }
+                return true;
+            }).collect(java.util.stream.Collectors.toList());
+
+            if (candidates.isEmpty()) {
+                log.warn("[Auto-Assign-Worker] Tất cả thợ thi công đều đang có >= {} đơn active hoặc không khả dụng",
+                        MAX_ACTIVE_JOBS_THRESHOLD);
+                return null;
+            }
+
             String rawAddress = (booking.getAddress() != null) ? booking.getAddress().toLowerCase() : "";
             String serviceName = "";
             if (service != null && service.getName() != null) {
@@ -423,10 +476,16 @@ public class BookingDispatchServiceImpl implements BookingDispatchService {
             serviceItems = booking.getBookingServices();
         }
 
-        // Ưu tiên thợ yêu thích nếu có và còn active
+        // Ưu tiên thợ yêu thích nếu có, còn active VÀ không bị quá tải (active jobs < 3)
         User preferredTech = booking.getPreferredTechnician();
-        if (preferredTech != null && preferredTech.getStatus() != null && preferredTech.getStatus() != UserStatus.ACTIVE) {
-            preferredTech = null; // Thợ yêu thích không còn active
+        if (preferredTech != null) {
+            if (preferredTech.getStatus() != null && preferredTech.getStatus() != UserStatus.ACTIVE) {
+                preferredTech = null; // Thợ yêu thích không còn active
+            } else if (countActiveBookingsForTechnician(preferredTech.getId()) >= MAX_ACTIVE_JOBS_THRESHOLD) {
+                log.info("[Auto-Assign-Worker] Thợ yêu thích @{} (id={}) đã có >= {} đơn active -> Bỏ qua ưu tiên để tránh quá tải",
+                        preferredTech.getUsername(), preferredTech.getId(), MAX_ACTIVE_JOBS_THRESHOLD);
+                preferredTech = null;
+            }
         }
 
         User primaryWorker = booking.getTechnician();

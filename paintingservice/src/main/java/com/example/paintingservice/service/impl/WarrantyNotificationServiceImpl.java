@@ -350,11 +350,12 @@ public class WarrantyNotificationServiceImpl implements WarrantyNotificationServ
     @Override
     public void notifyStaffPaid(WarrantyClaim claim, User staff, String role, BigDecimal payAmount) {
         Long bookingId = claim.getBooking().getId();
-        String title = "SUPERVISOR".equalsIgnoreCase(role)
+        boolean isSurveyor = "SURVEYOR".equalsIgnoreCase(role) || "ROLE_SURVEYOR".equalsIgnoreCase(role) || "SUPERVISOR".equalsIgnoreCase(role);
+        String title = isSurveyor
                 ? String.format("Đã nhận thù lao bảo hành #%d", bookingId)
                 : String.format("Đã nhận thù lao thi công bảo hành #%d", bookingId);
 
-        String content = "SUPERVISOR".equalsIgnoreCase(role)
+        String content = isSurveyor
                 ? String.format("Admin đã thanh toán thù lao khảo sát & nghiệm thu bảo hành %,.0f VNĐ cho đơn #%d vào ví thu nhập của bạn.",
                 payAmount != null ? payAmount.doubleValue() : 0.0, bookingId)
                 : String.format("Admin đã quyết toán tiền công khắc phục bảo hành %,.0f VNĐ cho đơn #%d vào ví thu nhập của bạn.",

@@ -27,7 +27,7 @@ export default function AdminSignConfirmModal({
         {isDepositPaid ? (
           <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 leading-relaxed font-medium">
             <span className="font-bold block text-slate-900 mb-0.5">
-              ✓ Khách hàng đã chuyển cọc 30% thành công qua VNPay Sandbox!
+              Khách hàng đã chuyển cọc 30% thành công qua VNPay Sandbox!
             </span>
             Số tiền cọc:{" "}
             <strong className="text-slate-900 font-mono">
@@ -43,19 +43,19 @@ export default function AdminSignConfirmModal({
         )}
 
         {hasExistingSig && (
-          <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1.5">
-            <span className="font-bold flex items-center gap-1.5 text-blue-900">
-              ✓ Chữ ký đại diện Công ty đã có từ bước gửi báo giá:
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-800 space-y-1.5">
+            <span className="font-bold flex items-center gap-1.5 text-slate-900">
+              Chữ ký đại diện Công ty đã có từ bước gửi báo giá:
             </span>
             <div className="flex items-center gap-3">
-              <div className="bg-white p-1.5 rounded-lg border border-blue-200 max-w-[160px]">
+              <div className="bg-white p-1.5 rounded-lg border border-slate-200 max-w-[160px]">
                 <img
                   src={contract.adminSignatureImg}
                   alt="Chữ ký đã lưu"
                   className="max-h-12 object-contain mx-auto"
                 />
               </div>
-              <span className="text-[11px] text-blue-700 leading-tight">
+              <span className="text-[11px] text-slate-600 leading-tight">
                 (Bạn có thể giữ chữ ký này hoặc vẽ nét mới vào khung bên dưới để cập nhật lại)
               </span>
             </div>
@@ -86,14 +86,14 @@ export default function AdminSignConfirmModal({
           </div>
           <p className="text-[11px] text-slate-500">
             {hasAdminSignature ? (
-              <span className="text-emerald-700 font-semibold">✓ Đã ký nét mới xác nhận</span>
+              <span className="text-slate-800 font-semibold">Đã ký nét mới xác nhận</span>
             ) : hasExistingSig ? (
-              <span className="text-blue-700 font-semibold">
-                ✓ Sẽ sử dụng chữ ký đã có từ bước gửi báo giá
+              <span className="text-slate-700 font-semibold">
+                Sẽ sử dụng chữ ký đã có từ bước gửi báo giá
               </span>
             ) : (
-              <span className="text-amber-700 font-semibold">
-                ⚠️ Vui lòng ký tên vào khung trước khi xác nhận
+              <span className="text-slate-600 font-semibold">
+                Vui lòng ký tên vào khung trước khi xác nhận
               </span>
             )}
           </p>
@@ -110,7 +110,7 @@ export default function AdminSignConfirmModal({
           <button
             type="button"
             onClick={handleConfirmDeposit}
-            className="flex-1 py-2 bg-blue-600 hover:bg-blue-600 text-white font-semibold rounded-lg text-xs transition cursor-pointer shadow-xs"
+            className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs"
           >
             Xác Nhận Cọc &amp; Ký Hợp Đồng
           </button>

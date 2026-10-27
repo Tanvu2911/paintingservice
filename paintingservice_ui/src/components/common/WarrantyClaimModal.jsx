@@ -9,15 +9,16 @@ import {
   AlertCircle,
   CheckCircle2,
   Trash2,
+  Info,
 } from "lucide-react";
 import AxiosConfig from "../../util/AxiosConfig";
 
 const ISSUE_TYPES = [
-  { id: "BONG_TROC", label: "Bong tróc / Rộp sơn", icon: "🟧", desc: "Màng sơn bị phồng rộp hoặc bong từng mảng" },
-  { id: "PHAI_MAU", label: "Phai màu / Ố vàng", icon: "🟨", desc: "Màu sơn loang lổ, bay màu không đều" },
-  { id: "NUT_NE", label: "Nứt rạn chân chim", icon: "🟦", desc: "Bề mặt tường xuất hiện vết nứt rạn nhỏ" },
-  { id: "THAM_NUOC", label: "Thấm dột / Ẩm mốc", icon: "💧", desc: "Tường bị ẩm mốc hoặc loang chân tường" },
-  { id: "KHAC", label: "Sự cố khác", icon: "⚙️", desc: "Các vấn đề kỹ thuật khác cần kiểm tra" },
+  { id: "BONG_TROC", label: "Bong tróc / Rộp sơn", desc: "Màng sơn bị phồng rộp hoặc bong từng mảng" },
+  { id: "PHAI_MAU", label: "Phai màu / Ố vàng", desc: "Màu sơn loang lổ, bay màu không đều" },
+  { id: "NUT_NE", label: "Nứt rạn chân chim", desc: "Bề mặt tường xuất hiện vết nứt rạn nhỏ" },
+  { id: "THAM_NUOC", label: "Thấm dột / Ẩm mốc", desc: "Tường bị ẩm mốc hoặc loang chân tường" },
+  { id: "KHAC", label: "Sự cố khác", desc: "Các vấn đề kỹ thuật khác cần kiểm tra" },
 ];
 
 const TIME_SLOTS = [
@@ -110,7 +111,14 @@ export default function WarrantyClaimModal({
       onClose();
     } catch (err) {
       console.error("Lỗi gửi bảo hành:", err.response?.data || err);
-      const serverMsg = err.response?.data?.message || err.message;
+      if (err.response?.status === 413) {
+        showToast?.("Dung lượng ảnh tải lên quá lớn! Vui lòng chọn ảnh có dung lượng nhỏ hơn (tối đa 20MB/ảnh).", "error");
+        return;
+      }
+      const serverMsg =
+        err.response?.data?.message ||
+        err.response?.data?.messages?.[0] ||
+        err.message;
       showToast?.(
         serverMsg || "Không thể gửi yêu cầu bảo hành, vui lòng thử lại sau!",
         "error"
@@ -166,8 +174,9 @@ export default function WarrantyClaimModal({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-blue-800 italic leading-snug">
-                💡 Hệ thống sẽ tự động liên kết đúng đội thợ đã thi công hạng mục này để bảo hành trách nhiệm cho bạn.
+              <p className="text-[11px] text-slate-600 flex items-center gap-1 leading-snug">
+                <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+                <span>Hệ thống sẽ tự động liên kết đúng đội thợ đã thi công hạng mục này để bảo hành trách nhiệm cho bạn.</span>
               </p>
             </div>
           )}
@@ -186,11 +195,10 @@ export default function WarrantyClaimModal({
                     type="button"
                     onClick={() => setIssueType(t.id)}
                     className={`p-3 rounded-xl text-left border transition flex items-start gap-2.5 cursor-pointer ${isSelected
-                        ? "bg-blue-50/80 border-blue-600 ring-2 ring-blue-500/30 text-blue-950 shadow-xs"
+                        ? "bg-slate-100 border-slate-900 text-slate-950 shadow-xs"
                         : "bg-slate-50 hover:bg-slate-100/80 border-slate-200 text-slate-700"
                       }`}
                   >
-                    <span className="text-base shrink-0 mt-0.5">{t.icon}</span>
                     <div className="min-w-0 flex-1">
                       <span className="font-bold block text-xs leading-tight text-slate-900">{t.label}</span>
                       <span className="text-[11px] text-slate-500 block mt-0.5 leading-snug">{t.desc}</span>
@@ -239,8 +247,9 @@ export default function WarrantyClaimModal({
                 </label>
               )}
             </div>
-            <p className="text-[11px] text-slate-500">
-              💡 Chụp rõ nét khu vực bong tróc hoặc đổi màu để kỹ thuật viên chuẩn bị sẵn vật tư đúng loại sơn ban đầu.
+            <p className="text-[11px] text-slate-500 flex items-center gap-1">
+              <Info className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={1.75} />
+              <span>Chụp rõ nét khu vực bong tróc hoặc đổi màu để kỹ thuật viên chuẩn bị sẵn vật tư đúng loại sơn ban đầu.</span>
             </p>
           </div>
 

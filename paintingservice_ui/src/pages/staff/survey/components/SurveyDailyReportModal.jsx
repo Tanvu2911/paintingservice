@@ -35,9 +35,9 @@ export default function SurveyDailyReportModal({
           </div>
           <button
             onClick={closeModal}
-            className="w-7 h-7 rounded-lg hover:bg-slate-50 flex items-center justify-center text-slate-500 hover:text-slate-500 text-base transition cursor-pointer"
+            className="w-7 h-7 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-700 transition cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
         </div>
 
@@ -159,7 +159,7 @@ export default function SurveyDailyReportModal({
           <button
             onClick={handleSubmitDailyReport}
             disabled={submitting}
-            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
+            className="px-5 py-2.5 bg-[#1E3A8A] hover:bg-blue-950 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs transition cursor-pointer"
           >
             {submitting ? "Đang xử lý..." : "Gửi Báo Cáo Ngày"}
           </button>

@@ -33,7 +33,7 @@ export default function CustomerRevenueTab({
           onClick={() => setSubTab("ALL")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
             subTab === "ALL"
-              ? "bg-slate-900 text-white shadow-2xs"
+              ? "bg-[#1E3A8A] text-white shadow-2xs"
               : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
           }`}
         >
@@ -44,7 +44,7 @@ export default function CustomerRevenueTab({
           onClick={() => setSubTab("BOOKING")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
             subTab === "BOOKING"
-              ? "bg-blue-600 text-white shadow-2xs"
+              ? "bg-[#1E3A8A] text-white shadow-2xs"
               : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
           }`}
         >
@@ -56,7 +56,7 @@ export default function CustomerRevenueTab({
           onClick={() => setSubTab("WARRANTY")}
           className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
             subTab === "WARRANTY"
-              ? "bg-indigo-600 text-white shadow-2xs"
+              ? "bg-[#1E3A8A] text-white shadow-2xs"
               : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
           }`}
         >

@@ -59,4 +59,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     long countBySurveyor_IdAndCreatedAtAfter(Long surveyorId, java.time.LocalDateTime after);
 
     long countByTechnician_IdAndStatusIn(Long technicianId, Collection<BookingStatus> statuses);
+
+    @Query("SELECT COUNT(DISTINCT b.id) FROM Booking b LEFT JOIN b.bookingServices bsi WHERE (b.technician.id = :technicianId OR (bsi.technician.id = :technicianId AND (bsi.cancelled IS NULL OR bsi.cancelled = false))) AND b.status IN :statuses")
+    long countActiveBookingsForTechnician(@Param("technicianId") Long technicianId, @Param("statuses") Collection<BookingStatus> statuses);
 }

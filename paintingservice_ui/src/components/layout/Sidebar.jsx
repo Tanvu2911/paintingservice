@@ -71,8 +71,8 @@ export default function Sidebar({
               {item.badge != null && item.badge > 0 && (
                 <span
                   className={`min-w-[1.25rem] h-5 px-1.5 rounded-full text-[10px] font-bold flex items-center justify-center ${isActive
-                      ? "bg-white/20 text-inherit"
-                      : `${accent.dot} text-white`
+                      ? "bg-[#F59E0B] text-white shadow-2xs"
+                      : "bg-slate-100 text-slate-700"
                     }`}
                 >
                   {item.badge}

@@ -47,6 +47,12 @@ public class BookingServiceItem extends BaseEntity {
     @Column(name = "estimated_area")
     private Double estimatedArea;
 
+    /**
+     * Khối lượng / Diện tích thực tế đo đạc được do Giám sát viên nhập trong biên bản khảo sát
+     */
+    @Column(name = "actual_area")
+    private Double actualArea;
+
     @Column(name = "price", precision = 12, scale = 2)
     @Builder.Default
     private BigDecimal price = BigDecimal.ZERO;
@@ -109,4 +115,8 @@ public class BookingServiceItem extends BaseEntity {
 
     @Column(name = "cancelled_at")
     private java.time.LocalDateTime cancelledAt;
+
+    public boolean isCancelled() {
+        return Boolean.TRUE.equals(this.cancelled);
+    }
 }

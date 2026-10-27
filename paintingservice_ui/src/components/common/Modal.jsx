@@ -1,3 +1,6 @@
+import React from "react";
+import { X } from "lucide-react";
+
 export default function Modal({
   isOpen,
   onClose,
@@ -37,9 +40,9 @@ export default function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition"
+            className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition cursor-pointer"
           >
-            ✕
+            <X className="w-5 h-5" strokeWidth={1.75} />
           </button>
         </div>
 

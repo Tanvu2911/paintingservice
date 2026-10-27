@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { getRedirectPath, isAdmin, isSurveyStaff, isTechnicianStaff, isCustomer } from "../util/roleUtils";
+import { getRedirectPath, isAdmin, isSurveyStaff, isTechnicianStaff, isCustomer, ROLES, hasRole, getRoleLabel } from "../util/roleUtils";
 
 const AuthContext = createContext(null);
 
@@ -57,6 +57,9 @@ export function AuthProvider({ children }) {
         user,
         isAuthenticated: !!user,
         role: user?.role,
+        ROLES,
+        hasRole: (targetRole) => hasRole(user, targetRole),
+        getRoleLabel: (targetRole) => getRoleLabel(targetRole || user?.role),
         isAdmin: isAdmin(user),
         isSurveyStaff: isSurveyStaff(user),
         isTechnicianStaff: isTechnicianStaff(user),

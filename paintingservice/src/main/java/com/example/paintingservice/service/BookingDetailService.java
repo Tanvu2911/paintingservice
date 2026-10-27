@@ -36,9 +36,13 @@ public interface BookingDetailService {
     void delete(Long id);
 
     /**
-     * Giám sát viên cập nhật biên bản khảo sát và upload hình ảnh hiện trạng
+     * Giám sát viên cập nhật biên bản khảo sát, khối lượng thực tế và upload hình ảnh hiện trạng
      */
-    BookingDetailDto updateSurvey(Long id, BookingDetailDto request, List<MultipartFile> files, String username);
+    BookingDetailDto updateSurvey(Long id, BookingDetailDto request, List<MultipartFile> files, String actualAreas, Double actualArea, String username);
+
+    default BookingDetailDto updateSurvey(Long id, BookingDetailDto request, List<MultipartFile> files, String username) {
+        return updateSurvey(id, request, files, null, null, username);
+    }
 
     /**
      * Báo cáo phát sinh thiếu vật tư tại hiện trường

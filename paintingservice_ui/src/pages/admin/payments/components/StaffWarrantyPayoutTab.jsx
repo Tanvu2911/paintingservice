@@ -136,12 +136,12 @@ export default function StaffWarrantyPayoutTab({
                       <p className="font-bold text-slate-800">{c.customerName || "Khách hàng"}</p>
                       <div className="pt-0.5">
                         {isCustomerFault ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">
-                            <Sparkles className="w-2.5 h-2.5 text-purple-600" /> Lỗi khách quan (Khách trả)
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-300 px-2 py-0.5 rounded-full">
+                            <Sparkles className="w-2.5 h-2.5 text-slate-700" strokeWidth={1.75} /> Lỗi khách quan (Khách trả)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
-                            <ShieldCheck className="w-2.5 h-2.5 text-blue-600" /> Lỗi kỹ thuật (Công ty chi)
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E3A8A] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">
+                            <ShieldCheck className="w-2.5 h-2.5 text-slate-700" strokeWidth={1.75} /> Lỗi kỹ thuật (Công ty chi)
                           </span>
                         )}
                       </div>
@@ -156,9 +156,9 @@ export default function StaffWarrantyPayoutTab({
                           </div>
                           <div className="text-[10px] font-medium">
                             {c.customerPaid ? (
-                              <span className="text-emerald-700">✓ Đã thu tiền khách</span>
+                              <span className="text-emerald-700">Đã thu tiền khách</span>
                             ) : (
-                              <span className="text-amber-600">⏳ Chờ khách thanh toán</span>
+                              <span className="text-amber-600">Chờ khách thanh toán</span>
                             )}
                           </div>
                         </div>

@@ -9,10 +9,17 @@ export const bookingDetailApi = {
     const response = await AxiosConfig.post("/booking-details", { bookingId });
     return response.data;
   },
-  updateSurvey: async (detailId, { surveyNote, materialNote, files = [] }) => {
+  updateSurvey: async (detailId, { surveyNote, materialNote, actualArea, actualAreas, files = [] }) => {
     const formData = new FormData();
     if (surveyNote != null) formData.append("surveyNote", surveyNote);
     if (materialNote != null) formData.append("materialNote", materialNote);
+    if (actualArea != null) formData.append("actualArea", actualArea);
+    if (actualAreas != null) {
+      formData.append(
+        "actualAreas",
+        typeof actualAreas === "object" ? JSON.stringify(actualAreas) : actualAreas
+      );
+    }
     files.forEach((file) => formData.append("files", file));
     const response = await AxiosConfig.put(`/booking-details/${detailId}/survey`, formData, {
       headers: { "Content-Type": "multipart/form-data" },

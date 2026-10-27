@@ -12,6 +12,7 @@ import com.example.paintingservice.enums.PaymentStatus;
 import com.example.paintingservice.enums.WarrantyStatus;
 import com.example.paintingservice.repository.BookingRepository;
 import com.example.paintingservice.repository.ContractRepository;
+import com.example.paintingservice.repository.DailyReportRepository;
 import com.example.paintingservice.repository.PaymentRepository;
 import com.example.paintingservice.repository.UserRepository;
 import com.example.paintingservice.repository.WarrantyClaimRepository;
@@ -46,6 +47,7 @@ public class VNPayServiceImpl implements VNPayService {
     private final WarrantyClaimRepository warrantyClaimRepository;
     private final NotificationService notificationService;
     private final BookingService bookingService;
+    private final DailyReportRepository dailyReportRepository;
 
     @Override
     @Transactional
@@ -94,11 +96,16 @@ public class VNPayServiceImpl implements VNPayService {
 
             amount = claim.getReport().getFinalSupportPrice();
             vnp_TxnRef = "VNP_BH_" + claim.getId() + "_" + bookingId + "_" + System.currentTimeMillis();
-            orderInfo = "Thanh toan phi ho tro sua chua bao hanh #" + claim.getId() + " don hang #" + bookingId;
+            orderInfo = "Thanh toan phi bao hanh " + claim.getId() + " don hang " + bookingId;
         } else {
             PaymentStatus current = booking.getPaymentStatus();
-            if (type.equals("DEPOSIT") && (current == PaymentStatus.DEPOSIT_PAID || current == PaymentStatus.FULLY_PAID)) {
-                throw new RuntimeException("Đơn hàng đã được thanh toán cọc hoặc hoàn tất!");
+            if (type.equals("DEPOSIT")) {
+                if (booking.getQuoteExpiresAt() != null && java.time.LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
+                    throw new RuntimeException("Báo giá đã hết hạn hiệu lực (quá 7 ngày kể từ khi Admin gửi báo giá). Không thể đặt cọc!");
+                }
+                if (current == PaymentStatus.DEPOSIT_PAID || current == PaymentStatus.FULLY_PAID) {
+                    throw new RuntimeException("Đơn hàng đã được thanh toán cọc hoặc hoàn tất!");
+                }
             }
             if (type.equals("FINAL")) {
                 if (current == PaymentStatus.FULLY_PAID) {
@@ -123,28 +130,29 @@ public class VNPayServiceImpl implements VNPayService {
                 }
             }
 
-            amount = type.equals("DEPOSIT")
-                    ? (booking.getDepositAmount() != null && booking.getDepositAmount().compareTo(BigDecimal.ZERO) > 0
-                            ? booking.getDepositAmount()
-                            : (booking.getTotalAmount() != null
-                                    ? booking.getTotalAmount().multiply(AppConstants.DEPOSIT_RATE)
-                                    : BigDecimal.ZERO))
-                    : (booking.getRemainingAmount() != null
-                            && booking.getRemainingAmount().compareTo(BigDecimal.ZERO) > 0
-                                    ? booking.getRemainingAmount()
-                                    : (booking.getTotalAmount() != null
-                                            ? (booking.getDepositAmount() != null
-                                                    && booking.getDepositAmount().compareTo(BigDecimal.ZERO) > 0
-                                                            ? booking.getTotalAmount()
-                                                                    .subtract(booking.getDepositAmount())
-                                                            : booking.getTotalAmount()
-                                                                    .multiply(AppConstants.REMAINING_RATE))
-                                            : BigDecimal.ZERO));
+            if (type.equals("DEPOSIT")) {
+                amount = (booking.getDepositAmount() != null && booking.getDepositAmount().compareTo(BigDecimal.ZERO) > 0)
+                        ? booking.getDepositAmount()
+                        : com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(booking.getTotalAmount());
+                vnp_TxnRef = "VNP_COC_" + bookingId + "_" + System.currentTimeMillis();
+                orderInfo = "Thanh toan coc don hang " + bookingId;
+            } else {
+                // Đợt tất toán cuối (70% còn lại - WAITING_FINAL_PAYMENT):
+                // Công thức: (70% * Tổng giá trị hợp đồng) + Tổng chi phí vật tư phát sinh được duyệt trong DailyReport
+                BigDecimal contractTotal = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
+                BigDecimal baseRemaining = (booking.getRemainingAmount() != null && booking.getRemainingAmount().compareTo(BigDecimal.ZERO) > 0)
+                        ? booking.getRemainingAmount()
+                        : com.example.paintingservice.util.FinancialCalculationHelper.calculateRemainingAmount(contractTotal);
 
-            vnp_TxnRef = (type.equals("DEPOSIT") ? "VNP_COC_" : "VNP_TT_") + bookingId + "_"
-                    + System.currentTimeMillis();
-            orderInfo = "Thanh toan " + (type.equals("DEPOSIT") ? "coc 30%" : "tat toan") + " don hang #"
-                    + bookingId;
+                // Tổng tiền vật tư phát sinh từ tất cả DailyReport của đơn hàng này
+                BigDecimal materialCostTotal = dailyReportRepository.findAllByBooking_Id(bookingId).stream()
+                        .map(r -> r.getMaterialCost() != null ? r.getMaterialCost() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                amount = baseRemaining.add(materialCostTotal);
+                vnp_TxnRef = "VNP_TT_" + bookingId + "_" + System.currentTimeMillis();
+                orderInfo = "Thanh toan tat toan don hang " + bookingId;
+            }
         }
 
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -200,21 +208,17 @@ public class VNPayServiceImpl implements VNPayService {
         StringBuilder hashData = new StringBuilder();
         StringBuilder query = new StringBuilder();
 
-        Iterator<String> itr = fieldNames.iterator();
-        while (itr.hasNext()) {
-            String fieldName = itr.next();
+        boolean first = true;
+        for (String fieldName : fieldNames) {
             String fieldValue = vnp_Params.get(fieldName);
-            if ((fieldValue != null) && (fieldValue.length() > 0)) {
-                hashData.append(fieldName);
-                hashData.append('=');
-                hashData.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
-                query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString()));
-                query.append('=');
-                query.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
-                if (itr.hasNext()) {
-                    query.append('&');
+            if (fieldValue != null && !fieldValue.isEmpty()) {
+                if (!first) {
                     hashData.append('&');
+                    query.append('&');
                 }
+                hashData.append(fieldName).append('=').append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+                query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString())).append('=').append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+                first = false;
             }
         }
 
@@ -250,15 +254,15 @@ public class VNPayServiceImpl implements VNPayService {
         StringBuilder simQuery = new StringBuilder();
         List<String> simFieldNames = new ArrayList<>(simParams.keySet());
         Collections.sort(simFieldNames);
-        for (Iterator<String> simItr = simFieldNames.iterator(); simItr.hasNext(); ) {
-            String fieldName = simItr.next();
+        boolean firstSim = true;
+        for (String fieldName : simFieldNames) {
             String fieldValue = simParams.get(fieldName);
             if (fieldValue != null && !fieldValue.isEmpty()) {
-                simQuery.append(fieldName).append("=")
-                        .append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII));
-                if (simItr.hasNext()) {
-                    simQuery.append("&");
+                if (!firstSim) {
+                    simQuery.append('&');
                 }
+                simQuery.append(fieldName).append('=').append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
+                firstSim = false;
             }
         }
         String simHash = VNPayConfig.hashAllFields(simParams, vnPayConfig.getSecretKey());
@@ -288,11 +292,19 @@ public class VNPayServiceImpl implements VNPayService {
         }
 
         String vnp_SecureHash = vnp_Params.remove("vnp_SecureHash");
+        if (vnp_SecureHash == null) {
+            vnp_SecureHash = vnp_Params.remove("vnp_securehash");
+        }
         vnp_Params.remove("vnp_SecureHashType");
+        vnp_Params.remove("vnp_securehashtype");
 
         String signValue = VNPayConfig.hashAllFields(vnp_Params, vnPayConfig.getSecretKey());
 
-        if (!signValue.equalsIgnoreCase(vnp_SecureHash)) {
+        log.info("VNPay callback verification: calculatedHash={}, receivedHash={}, secretKeyPresent={}",
+                signValue, vnp_SecureHash, vnPayConfig.getSecretKey() != null && !vnPayConfig.getSecretKey().isBlank());
+
+        if (vnp_SecureHash == null || !signValue.equalsIgnoreCase(vnp_SecureHash)) {
+            log.warn("VNPay signature MISMATCH! Expected: [{}], Received: [{}]", signValue, vnp_SecureHash);
             response.put("status", "INVALID_SIGNATURE");
             response.put("message", "Chữ ký bảo mật không hợp lệ");
             response.put("success", false);
@@ -495,11 +507,19 @@ public class VNPayServiceImpl implements VNPayService {
         String vnp_TxnRef = (String) orderData.get("transactionCode");
         BigDecimal amount = (BigDecimal) orderData.get("amount");
 
+        Optional<Payment> paymentOpt = paymentRepository.findByTransactionCode(vnp_TxnRef);
+        String simOrderInfo = paymentOpt.map(Payment::getNote).orElse(
+                "FINAL".equalsIgnoreCase(paymentType)
+                        ? "Thanh toan tat toan don hang " + bookingId
+                        : ("DEPOSIT".equalsIgnoreCase(paymentType)
+                                ? "Thanh toan coc don hang " + bookingId
+                                : "Thanh toan bao hanh don hang " + bookingId));
+
         Map<String, String> simFields = new HashMap<>();
         simFields.put("vnp_Amount", String.valueOf(amount.multiply(new BigDecimal(100)).longValue()));
         simFields.put("vnp_BankCode", "NCB");
         simFields.put("vnp_CardType", "ATM");
-        simFields.put("vnp_OrderInfo", "Thanh toan thu nghiem Sandbox cho don #" + bookingId);
+        simFields.put("vnp_OrderInfo", simOrderInfo);
         simFields.put("vnp_PayDate", new SimpleDateFormat("yyyyMMddHHmmss").format(new Date()));
         simFields.put("vnp_ResponseCode", "00");
         simFields.put("vnp_TmnCode", vnPayConfig.getVnp_TmnCode());

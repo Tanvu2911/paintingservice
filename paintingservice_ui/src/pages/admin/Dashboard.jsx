@@ -41,34 +41,31 @@ import {
   ThumbsUp,
 } from "lucide-react";
 
-// ── Palette màu hiện đại & chuẩn Design System
+// ── Palette màu chuẩn thương hiệu #1E3A8A & #F59E0B
 const PALETTE = {
-  primary: "#2563eb",   // Blue 600
-  secondary: "#4f46e5", // Indigo 600
+  primary: "#1E3A8A",   // Navy Blue (Brand Primary)
+  secondary: "#1e40af", // Navy Light
   success: "#10b981",   // Emerald 500
-  warning: "#f59e0b",   // Amber 500
+  warning: "#F59E0B",   // Amber (Brand Accent)
   danger: "#ef4444",    // Red 500
-  teal: "#0d9488",      // Teal 600
-  emerald: "#059669",   // Emerald 600
   slate: "#64748b",    // Slate 500
   dark: "#0f172a",     // Slate 900
 };
 
 const PIE_COLORS = [
   PALETTE.primary,
-  PALETTE.success,
-  PALETTE.teal,
   PALETTE.warning,
+  PALETTE.success,
   PALETTE.secondary,
-  PALETTE.emerald,
+  PALETTE.slate,
 ];
 
 const STAGE_CONFIG = [
-  { key: "PENDING", label: "1. Đặt lịch mới", color: "bg-amber-500", textColor: "text-amber-600" },
-  { key: "SURVEY", label: "2. Khảo sát & Báo giá", color: "bg-blue-500", textColor: "text-blue-600" },
-  { key: "CONTRACT", label: "3. Ký HĐ & Đặt cọc", color: "bg-teal-600", textColor: "text-teal-600" },
-  { key: "PROCESSING", label: "4. Đang thi công", color: "bg-indigo-600", textColor: "text-indigo-600" },
-  { key: "COMPLETED", label: "5. Nghiệm thu xong", color: "bg-emerald-500", textColor: "text-emerald-600" },
+  { key: "PENDING", label: "1. Đặt lịch mới", color: "bg-[#F59E0B]", textColor: "text-amber-700" },
+  { key: "SURVEY", label: "2. Khảo sát & Báo giá", color: "bg-[#1E3A8A]", textColor: "text-[#1E3A8A]" },
+  { key: "CONTRACT", label: "3. Ký HĐ & Đặt cọc", color: "bg-amber-600", textColor: "text-amber-800" },
+  { key: "PROCESSING", label: "4. Đang thi công", color: "bg-[#1E3A8A]", textColor: "text-[#1E3A8A]" },
+  { key: "COMPLETED", label: "5. Nghiệm thu xong", color: "bg-emerald-600", textColor: "text-emerald-700" },
 ];
 
 /** Parse an toàn ngày tháng từ Backend (Array [y,m,d] hoặc ISO String) */
@@ -129,39 +126,39 @@ const PremiumTooltip = ({ active, payload, label, isMoney = false }) => {
 function MetricCard({ title, value, subValue, icon: Icon, badge, trendText, colorScheme = "blue" }) {
   const schemeStyles = {
     blue: {
-      cardBg: "bg-gradient-to-br from-indigo-50/70 via-white to-white border-indigo-100",
-      bgIcon: "bg-indigo-600 text-white shadow-xs shadow-indigo-500/20",
-      border: "hover:border-indigo-300",
-      titleColor: "text-indigo-950 font-bold",
-      valColor: "text-indigo-600",
+      cardBg: "bg-white border-slate-200",
+      bgIcon: "bg-[#1E3A8A] text-white shadow-xs shadow-blue-900/20",
+      border: "hover:border-[#1E3A8A]",
+      titleColor: "text-slate-700 font-bold",
+      valColor: "text-[#1E3A8A]",
     },
     emerald: {
-      cardBg: "bg-gradient-to-br from-emerald-50/70 via-white to-white border-emerald-100",
+      cardBg: "bg-white border-slate-200",
       bgIcon: "bg-emerald-600 text-white shadow-xs shadow-emerald-500/20",
-      border: "hover:border-emerald-300",
-      titleColor: "text-emerald-950 font-bold",
-      valColor: "text-emerald-600",
+      border: "hover:border-emerald-400",
+      titleColor: "text-slate-700 font-bold",
+      valColor: "text-emerald-700",
     },
     amber: {
-      cardBg: "bg-gradient-to-br from-amber-50/70 via-white to-white border-amber-100",
-      bgIcon: "bg-amber-500 text-white shadow-xs shadow-amber-500/20",
-      border: "hover:border-amber-300",
-      titleColor: "text-amber-950 font-bold",
-      valColor: "text-amber-600",
+      cardBg: "bg-white border-slate-200",
+      bgIcon: "bg-[#F59E0B] text-white shadow-xs shadow-amber-500/20",
+      border: "hover:border-amber-400",
+      titleColor: "text-slate-700 font-bold",
+      valColor: "text-amber-800",
     },
     teal: {
-      cardBg: "bg-gradient-to-br from-teal-50/70 via-white to-white border-teal-100",
-      bgIcon: "bg-teal-600 text-white shadow-xs shadow-teal-500/20",
-      border: "hover:border-teal-300",
-      titleColor: "text-teal-950 font-bold",
-      valColor: "text-teal-600",
+      cardBg: "bg-white border-slate-200",
+      bgIcon: "bg-[#1E3A8A] text-white shadow-xs shadow-blue-900/20",
+      border: "hover:border-[#1E3A8A]",
+      titleColor: "text-slate-700 font-bold",
+      valColor: "text-[#1E3A8A]",
     },
   }[colorScheme] || {
-    cardBg: "bg-gradient-to-br from-teal-50/70 via-white to-white border-teal-100",
-    bgIcon: "bg-teal-600 text-white shadow-xs shadow-teal-500/20",
-    border: "hover:border-teal-300",
-    titleColor: "text-teal-950 font-bold",
-    valColor: "text-teal-600",
+    cardBg: "bg-white border-slate-200",
+    bgIcon: "bg-[#1E3A8A] text-white shadow-xs shadow-blue-900/20",
+    border: "hover:border-[#1E3A8A]",
+    titleColor: "text-slate-700 font-bold",
+    valColor: "text-[#1E3A8A]",
   };
 
   return (
@@ -508,7 +505,7 @@ export default function Dashboard() {
           value={metrics.totalOrders}
           subValue={`${metrics.inProgressBookings} đang thực hiện`}
           icon={Briefcase}
-          colorScheme="teal"
+          colorScheme="blue"
           badge={`${metrics.pendingBookings} chờ xử lý`}
         />
         <MetricCard

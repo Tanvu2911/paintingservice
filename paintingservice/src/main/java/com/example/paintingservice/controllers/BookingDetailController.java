@@ -31,7 +31,7 @@ public class BookingDetailController {
      * Đường dẫn: POST /api/booking-details
      */
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public ResponseEntity<BookingDetailDto> create(@RequestBody BookingDetailDto request, Principal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(bookingDetailService.create(request, principal.getName()));
@@ -60,7 +60,7 @@ public class BookingDetailController {
      * Đường dẫn: PUT /api/booking-details/{id}
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('STAFF') or hasRole('SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public BookingDetailDto update(@PathVariable Long id, @RequestBody BookingDetailDto request, Principal principal) {
         return bookingDetailService.update(id, request, principal.getName());
     }
@@ -78,19 +78,25 @@ public class BookingDetailController {
     }
 
     /**
-     * API: Nhân viên giám sát cập nhật biên bản khảo sát hiện trường và upload ảnh chụp hiện trạng
-     * Đường dẫn: PUT /api/booking-details/{id}/survey
+     * API: Nhân viên giám sát / Kỹ thuật cập nhật biên bản khảo sát hiện trường, khối lượng thực tế và upload ảnh chụp hiện trạng
+     * Đường dẫn: PUT /api/booking-details/{id}/survey hoặc PUT /api/booking-details/booking/{id}/survey
      * Định dạng: multipart/form-data
      */
-    @PutMapping(value = "/{id}/survey", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('ADMIN')")
+    @PutMapping(value = {"/{id}/survey", "/booking/{id}/survey"}, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public BookingDetailDto updateSurvey(@PathVariable Long id,
             @RequestParam(required = false) String surveyNote,
             @RequestParam(required = false) String materialNote,
+            @RequestParam(required = false) Double actualArea,
+            @RequestParam(required = false) String actualAreas,
             @RequestParam(required = false) List<MultipartFile> files,
             Principal principal) {
         return bookingDetailService.updateSurvey(id, BookingDetailDto.builder()
-                .surveyNote(surveyNote).materialNote(materialNote).build(), files, principal.getName());
+                .surveyNote(surveyNote)
+                .materialNote(materialNote)
+                .actualArea(actualArea)
+                .actualAreas(actualAreas)
+                .build(), files, actualAreas, actualArea, principal.getName());
     }
 
     /**
@@ -98,7 +104,7 @@ public class BookingDetailController {
      * Đường dẫn: PUT /api/booking-details/{id}/material-shortage
      */
     @PutMapping("/{id}/material-shortage")
-    @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('TECHNICIAN')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'TECHNICIAN')")
     public BookingDetailDto reportMaterialShortage(@PathVariable Long id,
             @RequestBody BookingDetailDto request,
             Principal principal) {
@@ -110,7 +116,7 @@ public class BookingDetailController {
      * Đường dẫn: POST /api/booking-details/{id}/supervisor-accept
      */
     @PostMapping("/{id}/supervisor-accept")
-    @PreAuthorize("hasRole('STAFF') or hasRole('SUPERVISOR') or hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('SURVEYOR', 'ADMIN')")
     public BookingDetailDto supervisorAccept(@PathVariable Long id, Principal principal) {
         return bookingDetailService.supervisorAccept(id, principal.getName());
     }
@@ -120,7 +126,7 @@ public class BookingDetailController {
      * Đường dẫn: POST /api/booking-details/{id}/customer-accept
      */
     @PostMapping("/{id}/customer-accept")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
     public BookingDetailDto customerAccept(@PathVariable Long id, Principal principal) {
         return bookingDetailService.customerAccept(id, principal.getName());
     }

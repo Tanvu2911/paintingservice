@@ -15,7 +15,7 @@ public class FormerStaffDto {
     private String fullName;
     private String phoneNumber;
     private String avatar;
-    private String role; // ROLE_SUPERVISOR or ROLE_TECHNICIAN
+    private String role; // ROLE_SURVEYOR or ROLE_TECHNICIAN
     private String specialty;
     private String serviceArea;
     private Integer experienceYears;

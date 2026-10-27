@@ -49,6 +49,15 @@ public class WarrantyPaymentServiceImpl implements WarrantyPaymentService {
         BigDecimal payAmount = resolvePayAmount(amount, isSurveyor);
         String roleKey = isSurveyor ? "SURVEYOR" : "TECHNICIAN";
 
+        // Logic 3: Nếu nguyên nhân bảo hành là THI_CONG_LOI (Lỗi thi công) / COMPANY_FAULT
+        // VÀ người thợ đi sửa bảo hành trùng với người thợ cũ đã thi công đơn hàng/hạng mục đó (warrantyTechId.equals(originalTechId)),
+        // thì tiền công bảo hành của thợ đó = 0 VNĐ (trách nhiệm tự khắc phục lỗi).
+        // Chỉ trả tiền công bảo hành nếu điều động một thợ khác đến sửa thay.
+        if (!isSurveyor && isWarrantyTechnicianSelfFixing(claim, staff.getId())) {
+            payAmount = BigDecimal.ZERO;
+            log.info("Thợ sửa chữa bảo hành #{} trùng với thợ thi công cũ và nguyên nhân là lỗi thi công (THI_CONG_LOI/COMPANY_FAULT). Tiền công bảo hành = 0 VNĐ (trách nhiệm tự khắc phục).", staff.getId());
+        }
+
         SalaryHistory sh = salaryHistoryRepository
                 .findByWarrantyClaimIdAndRoleInBooking(claim.getId(), roleKey)
                 .orElse(null);
@@ -74,6 +83,11 @@ public class WarrantyPaymentServiceImpl implements WarrantyPaymentService {
 
         warrantyNotificationService.notifyStaffPaid(claim, staff, role, payAmount);
         log.info("Đã thanh toán thù lao bảo hành claimId={} role={} amount={}", claim.getId(), role, payAmount);
+    }
+
+    @Override
+    public boolean isWarrantyTechnicianSelfFixing(WarrantyClaim claim, Long warrantyTechId) {
+        return com.example.paintingservice.util.FinancialCalculationHelper.isWarrantyTechnicianSelfFixing(claim, warrantyTechId);
     }
 
     @Override

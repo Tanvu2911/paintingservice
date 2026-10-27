@@ -1,6 +1,7 @@
 import React from "react";
 import { formatMoney } from "../../util/formatters";
 import { parseImageUrls } from "../../util/orderFlowUtils";
+import { FileText, AlertTriangle, Camera, Eye } from "lucide-react";
 
 /**
  * DailyReportCard - Thẻ hiển thị một báo cáo tiến độ/nhật ký thi công thống nhất
@@ -28,8 +29,9 @@ export default function DailyReportCard({
       {/* Header: Số báo cáo, Người lập, Ngày giờ, % tiến độ */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2.5">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-lg">
-            📅 Báo cáo #{reportNumber}
+          <span className="font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded-lg flex items-center gap-1">
+            <FileText className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+            <span>Báo cáo #{reportNumber}</span>
           </span>
           <span className="text-slate-500 font-medium">
             Lập bởi: <strong className="text-slate-900">@{report.reporterName || "Nhân sự thi công"}</strong>
@@ -73,7 +75,10 @@ export default function DailyReportCard({
       {/* Vật tư phát sinh / thiếu hụt */}
       {report.materialShortage && (
         <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 font-medium space-y-0.5">
-          <span className="font-bold block text-amber-950">⚠️ Vật tư phát sinh / thiếu hụt:</span>
+          <span className="font-bold block text-amber-950 flex items-center gap-1">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-700" strokeWidth={1.75} />
+            <span>Vật tư phát sinh / thiếu hụt:</span>
+          </span>
           <span>{report.materialShortage}</span>
         </div>
       )}
@@ -81,8 +86,9 @@ export default function DailyReportCard({
       {/* Lưới hình ảnh thi công thực tế */}
       {reportImages.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <span className="font-semibold text-slate-700 block text-[11px]">
-            📸 Hình ảnh thi công thực tế ({reportImages.length} ảnh):
+          <span className="font-semibold text-slate-700 block text-[11px] flex items-center gap-1">
+            <Camera className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
+            <span>Hình ảnh thi công thực tế ({reportImages.length} ảnh):</span>
           </span>
           <div className="flex flex-wrap gap-2">
             {reportImages.map((imgUrl, imgIdx) => (
@@ -100,8 +106,9 @@ export default function DailyReportCard({
                     e.target.src = "https://placehold.co/150x150?text=Anh+TD";
                   }}
                 />
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold">
-                  🔍 Xem
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold gap-1">
+                  <Eye className="w-3.5 h-3.5 text-white" strokeWidth={1.75} />
+                  <span>Xem</span>
                 </div>
               </div>
             ))}

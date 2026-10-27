@@ -112,53 +112,21 @@ export function parseImageUrls(str) {
   }
 }
 
-/**
- * Tính toán nhanh các số liệu tài chính của đơn hàng
- */
-export function calculateFinancials(booking) {
-  const total = Number(booking?.totalAmount) || 0;
-  const deposit =
-    booking?.depositAmount && Number(booking.depositAmount) > 0
-      ? Number(booking.depositAmount)
-      : total * 0.3;
-  const remaining =
-    booking?.remainingAmount && Number(booking.remainingAmount) > 0
-      ? Number(booking.remainingAmount)
-      : Math.max(0, total - deposit);
+// ==================== CÔNG THỨC TÀI CHÍNH & TÍNH THÙ LAO (SINGLE SOURCE OF TRUTH) ====================
+export {
+  FINANCIAL_RATES,
+  formatMoney,
+  formatCurrency,
+  getActiveBookingServices,
+  getItemPriceInfo,
+  calculateActiveTotal,
+  calculateDeposit,
+  calculateRemaining,
+  calculateFinancials,
+  calculateStaffWage,
+} from "./pricingUtils";
 
-  const isDepositPaid = Boolean(
-    booking?.depositPaid ||
-    booking?.paymentStatus === "DEPOSIT_PAID" ||
-    booking?.paymentStatus === "FULLY_PAID" ||
-    ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING", "WORKER_COMPLETED", "WAITING_FINAL_PAYMENT", "COMPLETED", "PAID_TO_STAFF"].includes(booking?.status)
-  );
 
-  const isFinalPaid = Boolean(
-    booking?.finalPaid ||
-    booking?.paymentStatus === "FULLY_PAID" ||
-    booking?.status === "PAID_TO_STAFF" ||
-    booking?.status === "COMPLETED"
-  );
-
-  let collected = 0;
-  if (isFinalPaid) {
-    collected = total;
-  } else if (isDepositPaid) {
-    collected = deposit;
-  }
-
-  const uncollected = Math.max(0, total - collected);
-
-  return {
-    total,
-    deposit,
-    remaining,
-    isDepositPaid,
-    isFinalPaid,
-    collected,
-    uncollected,
-  };
-}
 
 export const VIETNAMESE_BANK_CODES = {
   MB: "MB",

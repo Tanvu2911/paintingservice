@@ -2,11 +2,14 @@
 @import "tailwindcss";
 
 :root {
+  --color-primary: #1E3A8A;
   --color-primary-navy: #1E3A8A;
   --color-navy-dark: #0f172a;
   --color-navy-light: #1e40af;
   --color-navy-bg: #eff6ff;
   
+  --color-accent: #F59E0B;
+  --color-accent-hover: #D97706;
   --color-accent-amber: #F59E0B;
   --color-accent-amber-hover: #D97706;
   

@@ -309,7 +309,7 @@ ${contract.content || "1. Bên B cam kết sử dụng vật liệu sơn chính 
       <div class="sig-name">${customerName}</div>
       ${
         customerSignedAt
-          ? `<div class="sig-time">✓ Đã ký lúc: ${customerSignedAt}</div>`
+          ? `<div class="sig-time">Đã ký lúc: ${customerSignedAt}</div>`
           : ""
       }
     </div>
@@ -327,7 +327,7 @@ ${contract.content || "1. Bên B cam kết sử dụng vật liệu sơn chính 
       <div class="sig-name">CÔNG TY DỊCH VỤ SƠN NHÀ 247</div>
       ${
         adminSignedAt
-          ? `<div class="sig-time">✓ Ký duyệt lúc: ${adminSignedAt}</div>
+          ? `<div class="sig-time">Ký duyệt lúc: ${adminSignedAt}</div>
              <div class="stamp-box">ĐÃ ĐÓNG DẤU ĐIỆN TỬ</div>`
           : ""
       }

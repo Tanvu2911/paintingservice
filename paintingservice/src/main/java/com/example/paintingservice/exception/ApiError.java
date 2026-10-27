@@ -18,4 +18,11 @@ public class ApiError {
     private String error;
     private List<String> messages;
     private String path;
+
+    public String getMessage() {
+        if (messages != null && !messages.isEmpty() && messages.get(0) != null) {
+            return messages.get(0);
+        }
+        return error;
+    }
 }

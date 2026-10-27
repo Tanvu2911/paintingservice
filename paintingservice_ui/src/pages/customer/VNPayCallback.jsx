@@ -24,7 +24,18 @@ export default function VNPayCallback() {
 
     const processCallback = async () => {
       try {
-        const query = location.search;
+        let query = location.search;
+        if (!query && window.location.search) {
+          query = window.location.search;
+        }
+        // Fallback: Nếu URL chứa '?' nhưng location.search bị cắt ngắn bởi ký tự '#' (URL fragment)
+        if (window.location.href.includes("?")) {
+          const rawQuery = window.location.href.substring(window.location.href.indexOf("?"));
+          if (rawQuery.includes("vnp_SecureHash") && (!query || !query.includes("vnp_SecureHash"))) {
+            query = rawQuery.split("#")[0];
+          }
+        }
+
         if (!query) {
           setResult({
             success: false,

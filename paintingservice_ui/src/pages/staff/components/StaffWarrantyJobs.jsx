@@ -375,73 +375,73 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
         return {
           label: "Chờ Tiếp Nhận",
           color: "bg-amber-50 text-amber-800 border-amber-200",
-          icon: <Clock className="w-3.5 h-3.5 text-amber-600" />,
+          icon: <Clock className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "SURVEY_ASSIGNED":
         return {
           label: isSurveyor ? "Chờ Bạn Tiếp Nhận" : "Đang Khảo Sát",
           color: "bg-amber-50 text-amber-800 border-amber-200",
-          icon: <Clock className="w-3.5 h-3.5 text-amber-600" />,
+          icon: <Clock className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "SURVEYOR_ACCEPTED":
         return {
           label: isSurveyor ? "Đã Tiếp Nhận (Cần Khảo Sát)" : "Giám Sát Đang Khảo Sát",
           color: "bg-blue-50 text-blue-800 border-blue-200",
-          icon: <UserCheck className="w-3.5 h-3.5 text-blue-600" />,
+          icon: <UserCheck className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "SURVEYOR_REJECTED":
         return {
           label: isSurveyor ? "Đã Từ Chối Nhận Việc" : "Chờ Đổi Giám Sát",
           color: "bg-rose-50 text-rose-800 border-rose-200",
-          icon: <XCircle className="w-3.5 h-3.5 text-rose-600" />,
+          icon: <XCircle className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "SURVEYED":
         return {
           label: "Đã Nộp Báo Cáo (Chờ Admin)",
           color: "bg-indigo-50 text-indigo-800 border-indigo-200",
-          icon: <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600" />,
+          icon: <ClipboardCheck className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "CUSTOMER_ACCEPTED_SUPPORT":
         return {
           label: "Khách Đã Đồng Ý Hỗ Trợ",
-          color: "bg-purple-50 text-purple-800 border-purple-200",
-          icon: <Sparkles className="w-3.5 h-3.5 text-purple-600" />,
+          color: "bg-amber-50 text-amber-800 border-amber-300",
+          icon: <Sparkles className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "ACCEPTED":
         return {
           label: isSurveyor ? "Đã Gán Thợ Khắc Phục" : "Được Giao Khắc Phục",
-          color: "bg-teal-50 text-teal-800 border-teal-200",
-          icon: <Wrench className="w-3.5 h-3.5 text-teal-600" />,
+          color: "bg-blue-50 text-[#1E3A8A] border-blue-200 font-medium",
+          icon: <Wrench className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "IN_PROGRESS":
         return {
           label: "Đang Thi Công Khắc Phục",
-          color: "bg-sky-50 text-sky-800 border-sky-200",
-          icon: <Wrench className="w-3.5 h-3.5 text-sky-600" />,
+          color: "bg-[#1E3A8A] text-white border-[#1E3A8A] font-bold shadow-xs",
+          icon: <Wrench className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "WORKER_COMPLETED":
         return {
-          label: isSurveyor ? "⚡ Cần Nghiệm Thu Cùng Khách" : "Đã Báo Hoàn Thành (Chờ Nghiệm Thu)",
-          color: "bg-orange-50 text-orange-800 border-orange-200",
-          icon: <Clock className="w-3.5 h-3.5 text-orange-600" />,
+          label: isSurveyor ? "Cần Nghiệm Thu Cùng Khách" : "Đã Báo Hoàn Thành (Chờ Nghiệm Thu)",
+          color: "bg-slate-100 text-slate-800 border-slate-300",
+          icon: <Clock className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "COMPLETED":
         return {
           label: "Đã Hoàn Tất Nghiệm Thu",
           color: "bg-emerald-50 text-emerald-800 border-emerald-200",
-          icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />,
+          icon: <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "REJECTED":
         return {
           label: "Từ Chối / Báo Giá Hỗ Trợ",
           color: "bg-rose-50 text-rose-800 border-rose-200",
-          icon: <XCircle className="w-3.5 h-3.5 text-rose-600" />,
+          icon: <XCircle className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       case "CANCELLED":
         return {
           label: "Khách Từ Chối Hỗ Trợ (Đã Đóng)",
           color: "bg-slate-100 text-slate-600 border-slate-200",
-          icon: <XCircle className="w-3.5 h-3.5 text-slate-500" />,
+          icon: <XCircle className="w-3.5 h-3.5 text-slate-700" strokeWidth={1.75} />,
         };
       default:
         return {
@@ -586,7 +586,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
             { key: "IN_PROGRESS", label: "Đang thi công", count: counts.inProgress },
             {
               key: "WORKER_COMPLETED",
-              label: isSurveyor ? "⚡ Cần nghiệm thu" : "Chờ nghiệm thu",
+              label: isSurveyor ? "Cần nghiệm thu" : "Chờ nghiệm thu",
               count: counts.waitingAccept,
             },
             { key: "COMPLETED", label: "Hoàn tất 100%", count: counts.completed },
@@ -598,19 +598,17 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                 key={tab.key}
                 type="button"
                 onClick={() => setStatusFilter(tab.key)}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active
-                  ? isSurveyor
-                    ? "bg-blue-600 text-white shadow-xs font-bold"
-                    : "bg-amber-600 text-white shadow-xs font-bold"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
+                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? "bg-[#1E3A8A] text-white shadow-xs font-bold"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-[#1E3A8A]"
+                }`}
               >
                 <span>{tab.label}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${active
-                    ? "bg-white/25 text-white"
-                    : "bg-slate-100 text-slate-600"
-                    }`}
+                  className={`px-1.5 py-0.2 rounded text-[10px] font-mono font-bold ${
+                    active ? "bg-[#F59E0B] text-white font-black" : "bg-slate-100 text-slate-700"
+                  }`}
                 >
                   {tab.count}
                 </span>
@@ -823,7 +821,7 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                     {/* Vật tư Giám sát chuẩn bị nếu có */}
                     {claim.materialNote && (
                       <div className="text-[11px] text-slate-900 bg-[#E2E8F0]/60 p-1.5 rounded border border-slate-200 truncate">
-                        <strong>📦 Vật tư:</strong> {claim.materialNote}
+                        <strong>Vật tư:</strong> {claim.materialNote}
                       </div>
                     )}
                   </div>
@@ -894,15 +892,15 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                         )}
 
                         {claim.status === "WORKER_COMPLETED" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-xl border border-teal-200">
-                            <Clock className="w-3 h-3 text-teal-600" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-900 bg-indigo-50 px-2.5 py-1 rounded-xl border border-indigo-200">
+                            <Clock className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
                             <span>Chờ nghiệm thu</span>
                           </span>
                         )}
 
                         {claim.status === "COMPLETED" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-                            <Sparkles className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200">
+                            <CheckCircle2 className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
                             <span>Đã hoàn tất</span>
                           </span>
                         )}
@@ -963,8 +961,8 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                         )}
 
                         {claim.status === "COMPLETED" && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-                            <Sparkles className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200">
+                            <CheckCircle2 className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
                             <span>Đã nghiệm thu</span>
                           </span>
                         )}
@@ -1423,16 +1421,16 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
                     </div>
                     <div>
                       {(!isSurveyor ? selectedClaim.workerPaid : selectedClaim.surveyorPaid) ? (
-                        <span className="inline-block px-3 py-1 bg-blue-600 text-white font-bold text-xs rounded shadow-xs">
-                          ✓ Đã thanh toán vào ví
+                        <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-800 font-semibold text-xs rounded border border-emerald-200 shadow-xs">
+                          Đã thanh toán vào ví
                         </span>
                       ) : getExpectedPayout(selectedClaim) === 0 ? (
-                        <span className="inline-block px-3 py-1 bg-slate-100 text-slate-700 font-bold text-xs rounded border border-slate-200">
-                          ✓ 0đ (Bảo hành trách nhiệm)
+                        <span className="inline-block px-3 py-1 bg-slate-100 text-slate-700 font-semibold text-xs rounded border border-slate-200">
+                          0đ (Bảo hành trách nhiệm)
                         </span>
                       ) : (
-                        <span className="inline-block px-3 py-1 bg-white text-slate-900 font-bold text-xs rounded border border-slate-200">
-                          ⏳ Đang chờ Admin quyết toán
+                        <span className="inline-block px-3 py-1 bg-amber-50 text-amber-800 font-semibold text-xs rounded border border-amber-300">
+                          Đang chờ Admin quyết toán
                         </span>
                       )}
                     </div>
@@ -1970,8 +1968,8 @@ export default function StaffWarrantyJobs({ role = "survey" }) {
           maxWidth="max-w-lg"
         >
           <form onSubmit={handleConfirmSupervisorReject} className="space-y-4 text-xs">
-            <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 leading-relaxed text-xs flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-800 leading-relaxed text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" strokeWidth={1.75} />
               <div>
                 Bạn đang từ chối nhận nhiệm vụ khảo sát này. Hệ thống sẽ chuyển trạng thái sang <strong>Giám sát từ chối việc</strong> và thông báo đến Ban Quản Trị để điều phối Giám sát viên khác.
               </div>

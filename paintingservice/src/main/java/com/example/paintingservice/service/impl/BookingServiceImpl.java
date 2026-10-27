@@ -13,8 +13,6 @@ import com.example.paintingservice.repository.BookingDetailRepository;
 import com.example.paintingservice.repository.PaymentRepository;
 import com.example.paintingservice.repository.BookingServiceItemRepository;
 import com.example.paintingservice.repository.ServiceEntityRepository;
-import com.example.paintingservice.repository.SalaryHistoryRepository;
-import com.example.paintingservice.repository.DailyReportRepository;
 import com.example.paintingservice.repository.StaffProfileRepository;
 import com.example.paintingservice.service.BaseServiceImpl;
 import com.example.paintingservice.service.BookingService;
@@ -22,6 +20,7 @@ import com.example.paintingservice.service.BookingDispatchService;
 import com.example.paintingservice.service.BookingNotificationService;
 import com.example.paintingservice.service.ContractGenerationService;
 import com.example.paintingservice.service.CloudinaryService;
+import com.example.paintingservice.service.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +30,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Điều phối viên chính cho thực thể Đơn hàng (Booking Orchestration Facade).
@@ -56,6 +56,7 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
     private final BookingServiceItemRepository bookingServiceItemRepository;
     private final ServiceEntityRepository serviceEntityRepository;
     private final StaffProfileRepository staffProfileRepository;
+    private final NotificationService notificationService;
 
     public BookingServiceImpl(
             BookingRepository bookingRepository,
@@ -69,7 +70,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             CloudinaryService cloudinaryService,
             BookingServiceItemRepository bookingServiceItemRepository,
             ServiceEntityRepository serviceEntityRepository,
-            StaffProfileRepository staffProfileRepository) {
+            StaffProfileRepository staffProfileRepository,
+            NotificationService notificationService) {
         super(bookingRepository);
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
@@ -83,6 +85,7 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         this.bookingServiceItemRepository = bookingServiceItemRepository;
         this.serviceEntityRepository = serviceEntityRepository;
         this.staffProfileRepository = staffProfileRepository;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -98,6 +101,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         }
 
         Booking entity = BookingMapper.toEntity(dto);
+        // Đảm bảo miễn phí khảo sát 0đ
+        entity.setSurveyFee(BigDecimal.ZERO);
+        if (entity.getTotalAmount() == null) {
+            entity.setTotalAmount(BigDecimal.ZERO);
+        }
 
         // Lưu danh sách các dịch vụ chọn trong đơn & thợ phân công tương ứng (Quan hệ N - N)
         List<BookingServiceItem> items = new ArrayList<>();
@@ -172,7 +180,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         } else {
             if (entity.getSurveyor() != null) {
                 User s = userRepository.findById(entity.getSurveyor().getId()).orElse(null);
-                boolean validSup = s != null && s.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(s.getRole().getName());
+                boolean validSup = s != null && s.getRole() != null && 
+                        (Role.ROLE_SURVEYOR.equalsIgnoreCase(s.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(s.getRole().getName()));
                 if (!validSup) {
                     entity.setSurveyor(null);
                 }
@@ -366,10 +375,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         User supervisor = userRepository.findById(supervisorUserId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy giám sát viên #" + supervisorUserId));
 
-        // Kiểm tra chặt chẽ: Phải là Giám sát viên (ROLE_SUPERVISOR)
-        boolean isSupervisor = supervisor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(supervisor.getRole().getName());
+        // Kiểm tra chặt chẽ: Phải là Giám sát viên (ROLE_SURVEYOR)
+        boolean isSupervisor = supervisor.getRole() != null && 
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(supervisor.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(supervisor.getRole().getName()));
         if (!isSupervisor) {
-            throw new RuntimeException("Nhân viên @" + supervisor.getUsername() + " không phải là Giám sát viên (ROLE_SUPERVISOR), không thể phân công khảo sát!");
+            throw new RuntimeException("Nhân viên @" + supervisor.getUsername() + " không phải là Giám sát viên (ROLE_SURVEYOR), không thể phân công khảo sát!");
         }
 
         User previousSupervisor = booking.getSurveyor();
@@ -411,16 +421,51 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Đơn hàng không ở trạng thái có thể gửi/cập nhật báo giá");
         }
 
-        if (payload.get("totalAmount") == null || payload.get("totalAmount").toString().isBlank()) {
-            throw new RuntimeException("Thiếu thông tin tổng báo giá");
+        BigDecimal total = null;
+        if (payload.get("totalAmount") != null && !payload.get("totalAmount").toString().isBlank()) {
+            total = new BigDecimal(payload.get("totalAmount").toString());
+        } else if (booking.getSuggestedTotalPrice() != null && booking.getSuggestedTotalPrice().compareTo(BigDecimal.ZERO) > 0) {
+            total = booking.getSuggestedTotalPrice();
+        } else {
+            // Lấy tổng giá của các hạng mục active
+            List<BookingServiceItem> activeItems = booking.getBookingServices() != null
+                    ? booking.getBookingServices().stream().filter(i -> !Boolean.TRUE.equals(i.getCancelled())).toList()
+                    : List.of();
+            BigDecimal sum = activeItems.stream()
+                    .map(i -> i.getPrice() != null ? i.getPrice() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (sum.compareTo(BigDecimal.ZERO) > 0) {
+                total = sum;
+            } else {
+                throw new RuntimeException("Thiếu thông tin tổng báo giá và chưa có giá trị dự toán đề xuất từ Giám sát");
+            }
         }
 
-        BigDecimal total = new BigDecimal(payload.get("totalAmount").toString());
+        // Hỗ trợ Admin duyệt hoặc chỉnh chiết khấu (%) hoặc số tiền giảm trực tiếp
+        BigDecimal discountPct = null;
+        if (payload.get("discountPercentage") != null && !payload.get("discountPercentage").toString().isBlank()) {
+            discountPct = new BigDecimal(payload.get("discountPercentage").toString());
+        } else if (payload.get("discountRate") != null && !payload.get("discountRate").toString().isBlank()) {
+            discountPct = new BigDecimal(payload.get("discountRate").toString());
+        } else if (payload.get("discount") != null && !payload.get("discount").toString().isBlank()) {
+            discountPct = new BigDecimal(payload.get("discount").toString());
+        }
+
+        if (discountPct != null && discountPct.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal discountVal = total.multiply(discountPct).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            total = total.subtract(discountVal);
+        } else if (payload.get("discountAmount") != null && !payload.get("discountAmount").toString().isBlank()) {
+            BigDecimal discountVal = new BigDecimal(payload.get("discountAmount").toString());
+            if (discountVal.compareTo(BigDecimal.ZERO) > 0) {
+                total = total.subtract(discountVal);
+            }
+        }
+
         BigDecimal deposit;
         if (payload.get("depositAmount") != null && !payload.get("depositAmount").toString().isBlank()) {
             deposit = new BigDecimal(payload.get("depositAmount").toString());
         } else {
-            deposit = total.multiply(AppConstants.DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
+            deposit = com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(total);
         }
 
         if (total.compareTo(BigDecimal.ZERO) <= 0 || deposit.compareTo(BigDecimal.ZERO) < 0
@@ -450,6 +495,7 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         booking.setWarrantyYears(warrantyYears);
         booking.setPaymentStatus(PaymentStatus.UNPAID);
         booking.setStatus(BookingStatus.WAITING_CUSTOMER_SIGNATURE);
+        booking.setQuoteExpiresAt(LocalDateTime.now().plusDays(AppConstants.QUOTE_EXPIRY_DAYS));
 
         // Cập nhật chi tiết dự toán cho từng loại dịch vụ nếu có
         Object serviceItemsObj = payload.get("serviceItems");
@@ -571,6 +617,10 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + id));
 
+        if (booking.getQuoteExpiresAt() != null && java.time.LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
+            throw new RuntimeException("Báo giá đã hết hạn hiệu lực (quá 7 ngày kể từ khi Admin gửi báo giá). Không thể xác nhận đặt cọc!");
+        }
+
         Contract contract = contractRepository.findByBookingId(id).orElseGet(() -> Contract.builder()
                 .booking(booking)
                 .contractCode("HD-" + id + "-" + System.currentTimeMillis())
@@ -682,7 +732,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .orElseThrow(() -> new RuntimeException("Kỹ thuật viên không tồn tại #" + technicianId));
 
         // Kiểm tra chặt chẽ: Không được gán Giám sát viên vào vai trò Thợ kỹ thuật thi công
-        boolean isSupervisor = technician.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName());
+        boolean isSupervisor = technician.getRole() != null && 
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(technician.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName()));
         if (isSupervisor) {
             throw new RuntimeException("Nhân sự @" + technician.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
         }
@@ -696,6 +747,10 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         if (serviceItems != null && !serviceItems.isEmpty()) {
             boolean hasChanged = false;
             for (BookingServiceItem item : serviceItems) {
+                // Bỏ qua dịch vụ đã bị hủy
+                if (Boolean.TRUE.equals(item.getCancelled())) {
+                    continue;
+                }
                 if (item.getTechnician() == null) {
                     item.setTechnician(technician);
                     hasChanged = true;
@@ -715,18 +770,39 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
     }
 
     private boolean isAssignedTechnician(Booking booking, String username) {
-        if (booking.getTechnician() != null && booking.getTechnician().getUsername() != null
-                && booking.getTechnician().getUsername().equalsIgnoreCase(username)) {
+        User currentUser = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmailIgnoreCase(username))
+                .orElse(null);
+        Long currentUserId = currentUser != null ? currentUser.getId() : null;
+
+        java.util.function.Predicate<User> matchesUser = u -> {
+            if (u == null) return false;
+            if (currentUserId != null && currentUserId.equals(u.getId())) return true;
+            if (u.getUsername() != null && u.getUsername().equalsIgnoreCase(username)) return true;
+            if (u.getEmail() != null && u.getEmail().equalsIgnoreCase(username)) return true;
+            return false;
+        };
+
+        if (matchesUser.test(booking.getTechnician())) {
+            // Kiểm tra xem thợ này có ít nhất 1 dịch vụ active không (nếu đơn có items)
+            List<BookingServiceItem> items = bookingServiceItemRepository.findByBookingId(booking.getId());
+            if (items != null && !items.isEmpty()) {
+                boolean hasActiveItem = items.stream()
+                        .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                        .anyMatch(i -> i.getTechnician() == null || matchesUser.test(i.getTechnician()));
+                if (hasActiveItem) return true;
+            } else {
+                return true;
+            }
+        }
+        if (matchesUser.test(booking.getPreferredTechnician())) {
             return true;
         }
-        if (booking.getPreferredTechnician() != null && booking.getPreferredTechnician().getUsername() != null
-                && booking.getPreferredTechnician().getUsername().equalsIgnoreCase(username)) {
-            return true;
-        }
-        if (booking.getBookingServices() != null) {
-            for (BookingServiceItem item : booking.getBookingServices()) {
-                if (item.getTechnician() != null && item.getTechnician().getUsername() != null
-                        && item.getTechnician().getUsername().equalsIgnoreCase(username)) {
+        List<BookingServiceItem> items = bookingServiceItemRepository.findByBookingId(booking.getId());
+        if (items != null) {
+            for (BookingServiceItem item : items) {
+                if (!Boolean.TRUE.equals(item.getCancelled())
+                        && matchesUser.test(item.getTechnician())) {
                     return true;
                 }
             }
@@ -751,39 +827,59 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Đơn không ở trạng thái có thể nhận việc (hiện tại: " + booking.getStatus() + ")");
         }
 
+        // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
+        List<BookingServiceItem> activeItems = serviceItems.stream()
+                .filter(item -> !Boolean.TRUE.equals(item.getCancelled()))
+                .collect(Collectors.toList());
+
+        // Quy tắc 2: Cập nhật trạng thái của BookingServiceItem đó
         boolean hasSpecificMatch = false;
-        if (!serviceItems.isEmpty()) {
-            for (BookingServiceItem item : serviceItems) {
+        if (!activeItems.isEmpty()) {
+            for (BookingServiceItem item : activeItems) {
                 if (item.getTechnician() != null && item.getTechnician().getUsername() != null
                         && item.getTechnician().getUsername().equalsIgnoreCase(username)) {
                     item.setTechnicianAccepted(true);
-                    item.setTechnicianAcceptedAt(LocalDateTime.now());
+                    if (item.getTechnicianAcceptedAt() == null) {
+                        item.setTechnicianAcceptedAt(LocalDateTime.now());
+                    }
                     bookingServiceItemRepository.save(item);
                     hasSpecificMatch = true;
                 }
             }
             if (!hasSpecificMatch) {
-                for (BookingServiceItem item : serviceItems) {
-                    item.setTechnicianAccepted(true);
-                    item.setTechnicianAcceptedAt(LocalDateTime.now());
-                    bookingServiceItemRepository.save(item);
+                for (BookingServiceItem item : activeItems) {
+                    if (item.getTechnician() == null) {
+                        item.setTechnicianAccepted(true);
+                        if (item.getTechnicianAcceptedAt() == null) {
+                            item.setTechnicianAcceptedAt(LocalDateTime.now());
+                        }
+                        bookingServiceItemRepository.save(item);
+                    }
                 }
             }
         }
 
-        // Cập nhật booking status: nếu đơn đang ở ASSIGNED hoặc CONTRACT_APPROVED hoặc DEPOSIT_CONFIRMED
-        if (booking.getStatus() == BookingStatus.CONTRACT_APPROVED
-                || booking.getStatus() == BookingStatus.ASSIGNED
-                || booking.getStatus() == BookingStatus.DEPOSIT_CONFIRMED) {
+        // Quy tắc 2 & 4: Kiểm tra Aggregator
+        boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
+        // Kiểm tra nếu TẤT CẢ các item trong đơn đều đã được thợ accept thì mới chuyển BookingStatus sang ACCEPTED
+        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream()
+                .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianAccepted()));
+
+        if (anyStarted) {
+            booking.setStatus(BookingStatus.PROCESSING);
+        } else if (allAccepted) {
             booking.setStatus(BookingStatus.ACCEPTED);
+        } else {
+            // Nếu còn thợ khác chưa accept, giữ trạng thái ASSIGNED
+            if (booking.getStatus() == BookingStatus.CONTRACT_APPROVED
+                    || booking.getStatus() == BookingStatus.DEPOSIT_CONFIRMED) {
+                booking.setStatus(BookingStatus.ASSIGNED);
+            }
         }
-        // Nếu booking đã là PROCESSING (vì đội thợ khác đã bắt đầu làm trước), giữ nguyên PROCESSING
 
         Booking saved = bookingRepository.save(booking);
-
         bookingNotificationService.notifyJobAccepted(booking, username);
-
         return BookingMapper.toDto(saved);
     }
 
@@ -804,15 +900,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Bạn không có quyền từ chối đơn này");
         }
 
-        if (booking.getStatus() == BookingStatus.PROCESSING
-                || booking.getStatus() == BookingStatus.WORKER_COMPLETED
+        if (booking.getStatus() == BookingStatus.COMPLETED
                 || booking.getStatus() == BookingStatus.WAITING_FINAL_PAYMENT
-                || booking.getStatus() == BookingStatus.COMPLETED
                 || booking.getStatus() == BookingStatus.PAID_TO_STAFF
-                || booking.getStatus() == BookingStatus.CANCELLED
-                || booking.getStatus() == BookingStatus.WORKER_REJECTED) {
-            throw new RuntimeException(
-                    "Chỉ được từ chối khi đơn chưa bắt đầu thi công (hiện tại: " + booking.getStatus() + ")");
+                || booking.getStatus() == BookingStatus.CANCELLED) {
+            throw new RuntimeException("Không thể từ chối đơn ở trạng thái " + booking.getStatus());
         }
 
         String rejectReason = (reason != null && !reason.isBlank()) ? reason.trim() : "Không ghi rõ lý do";
@@ -820,12 +912,89 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         booking.setDescription(description + "\n[Thợ từ chối - "
                 + (currentUser != null ? currentUser.getUsername() : username) + "]: " + rejectReason);
 
-        User rejectingWorker = booking.getTechnician() != null ? booking.getTechnician() : currentUser;
+        // Quy tắc 1 & 3: Chỉ xét các item có cancelled == false.
+        // Chỉ gỡ thợ khỏi BookingServiceItem đó và đưa item đó về trạng thái chờ phân công lại, giữ nguyên các item mà thợ khác đã nhận.
+        List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
+        List<BookingServiceItem> activeItems = serviceItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(Collectors.toList());
 
-        // Tự động phân công lại cho Đội thợ khác (Smart Auto-Redispatch)
-        bookingDispatchService.reassignTechnicianAfterRejection(booking, rejectingWorker, rejectReason);
+        boolean hasItemRejected = false;
+        for (BookingServiceItem item : activeItems) {
+            if (item.getTechnician() != null && item.getTechnician().getUsername() != null
+                    && item.getTechnician().getUsername().equalsIgnoreCase(username)) {
+                item.setTechnician(null);
+                item.setTechnicianAccepted(false);
+                item.setTechnicianAcceptedAt(null);
+                item.setTechnicianStarted(false);
+                item.setTechnicianStartedAt(null);
+                item.setTechnicianCompleted(false);
+                item.setTechnicianCompletedAt(null);
+                item.setTechnicianNote(null);
+                bookingServiceItemRepository.save(item);
+                hasItemRejected = true;
+            }
+        }
 
-        Booking saved = bookingRepository.findById(bookingId).orElse(booking);
+        // Trường hợp đơn cũ không gắn thợ theo từng item mà chỉ gắn booking.getTechnician()
+        if (!hasItemRejected) {
+            if (booking.getTechnician() != null && booking.getTechnician().getUsername() != null
+                    && booking.getTechnician().getUsername().equalsIgnoreCase(username)) {
+                for (BookingServiceItem item : activeItems) {
+                    if (item.getTechnician() == null) {
+                        item.setTechnicianAccepted(false);
+                        item.setTechnicianAcceptedAt(null);
+                        bookingServiceItemRepository.save(item);
+                    }
+                }
+            }
+        }
+
+        // Nếu booking.getTechnician() là thợ vừa từ chối, tìm thợ khác đang phụ trách hạng mục còn lại (nếu có)
+        if (booking.getTechnician() != null && booking.getTechnician().getUsername() != null
+                && booking.getTechnician().getUsername().equalsIgnoreCase(username)) {
+            User otherTech = activeItems.stream()
+                    .map(BookingServiceItem::getTechnician)
+                    .filter(Objects::nonNull)
+                    .filter(t -> t.getUsername() != null && !t.getUsername().equalsIgnoreCase(username))
+                    .findFirst()
+                    .orElse(null);
+            booking.setTechnician(otherTech);
+        }
+
+        // Quy tắc Aggregator cập nhật trạng thái đơn:
+        boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
+        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream()
+                .allMatch(i -> i.getTechnician() != null && Boolean.TRUE.equals(i.getTechnicianAccepted()));
+        boolean anyTechAssigned = activeItems.stream().anyMatch(i -> i.getTechnician() != null);
+
+        if (anyStarted) {
+            // Nếu đã có hạng mục khác đang thi công, giữ nguyên PROCESSING
+            booking.setStatus(BookingStatus.PROCESSING);
+        } else if (allAccepted) {
+            booking.setStatus(BookingStatus.ACCEPTED);
+        } else if (anyTechAssigned) {
+            // Còn thợ khác ở hạng mục khác, đơn chuyển về ASSIGNED để chờ phân công lại hạng mục bị từ chối
+            booking.setStatus(BookingStatus.ASSIGNED);
+        } else {
+            // Tất cả các hạng mục đều chưa có thợ
+            booking.setStatus(BookingStatus.WORKER_REJECTED);
+        }
+
+        Booking saved = bookingRepository.save(booking);
+
+        final String fUsername = currentUser != null ? currentUser.getUsername() : username;
+        userRepository.findAllByRole_Name(AppConstants.ROLE_ADMIN).forEach(admin -> {
+            notificationService.save(Notification.builder()
+                    .user(admin)
+                    .title("Thợ từ chối nhận việc #" + bookingId)
+                    .content(String.format("Thợ @%s đã từ chối nhận hạng mục trong đơn hàng #%d (Lý do: %s). Vui lòng phân công lại thợ cho hạng mục này.",
+                            fUsername, bookingId, rejectReason))
+                    .createdAt(LocalDateTime.now())
+                    .isRead(false)
+                    .build());
+        });
+
         return BookingMapper.toDto(saved);
     }
 
@@ -846,10 +1015,15 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Đơn không ở trạng thái có thể bắt đầu thi công (hiện tại: " + booking.getStatus() + ")");
         }
 
+        // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(id);
+        List<BookingServiceItem> activeItems = serviceItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(Collectors.toList());
+
         boolean hasSpecificMatch = false;
-        if (!serviceItems.isEmpty()) {
-            for (BookingServiceItem item : serviceItems) {
+        if (!activeItems.isEmpty()) {
+            for (BookingServiceItem item : activeItems) {
                 if (item.getTechnician() != null && item.getTechnician().getUsername() != null
                         && item.getTechnician().getUsername().equalsIgnoreCase(username)) {
                     item.setTechnicianAccepted(true);
@@ -857,25 +1031,35 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                         item.setTechnicianAcceptedAt(LocalDateTime.now());
                     }
                     item.setTechnicianStarted(true);
-                    item.setTechnicianStartedAt(LocalDateTime.now());
+                    if (item.getTechnicianStartedAt() == null) {
+                        item.setTechnicianStartedAt(LocalDateTime.now());
+                    }
                     bookingServiceItemRepository.save(item);
                     hasSpecificMatch = true;
                 }
             }
             if (!hasSpecificMatch) {
-                for (BookingServiceItem item : serviceItems) {
-                    item.setTechnicianAccepted(true);
-                    if (item.getTechnicianAcceptedAt() == null) {
-                        item.setTechnicianAcceptedAt(LocalDateTime.now());
+                for (BookingServiceItem item : activeItems) {
+                    if (item.getTechnician() == null) {
+                        item.setTechnicianAccepted(true);
+                        if (item.getTechnicianAcceptedAt() == null) {
+                            item.setTechnicianAcceptedAt(LocalDateTime.now());
+                        }
+                        item.setTechnicianStarted(true);
+                        if (item.getTechnicianStartedAt() == null) {
+                            item.setTechnicianStartedAt(LocalDateTime.now());
+                        }
+                        bookingServiceItemRepository.save(item);
                     }
-                    item.setTechnicianStarted(true);
-                    item.setTechnicianStartedAt(LocalDateTime.now());
-                    bookingServiceItemRepository.save(item);
                 }
             }
         }
 
-        booking.setStatus(BookingStatus.PROCESSING);
+        // Quy tắc 4: Chuyển BookingStatus sang PROCESSING ngay khi có ÍT NHẤT 1 item bắt đầu làm
+        boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
+        if (anyStarted || activeItems.isEmpty()) {
+            booking.setStatus(BookingStatus.PROCESSING);
+        }
         Booking savedBooking = bookingRepository.save(booking);
 
         bookingNotificationService.notifyJobStarted(booking, username);
@@ -897,47 +1081,50 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Đơn chưa ở trạng thái đang thi công");
         }
 
+        // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(id);
-        if (!serviceItems.isEmpty()) {
+        List<BookingServiceItem> activeItems = serviceItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(Collectors.toList());
+
+        if (!activeItems.isEmpty()) {
             boolean hasSpecificMatch = false;
-            for (BookingServiceItem item : serviceItems) {
+            for (BookingServiceItem item : activeItems) {
                 if (item.getTechnician() != null && item.getTechnician().getUsername() != null
                         && item.getTechnician().getUsername().equalsIgnoreCase(username)) {
                     item.setTechnicianCompleted(true);
-                    item.setTechnicianCompletedAt(java.time.LocalDateTime.now());
+                    item.setTechnicianCompletedAt(LocalDateTime.now());
                     bookingServiceItemRepository.save(item);
                     hasSpecificMatch = true;
                 }
             }
-            // Nếu không có item nào gán riêng cho thợ này (thợ chính nhận chung cả đơn)
             if (!hasSpecificMatch) {
-                for (BookingServiceItem item : serviceItems) {
-                    item.setTechnicianCompleted(true);
-                    item.setTechnicianCompletedAt(java.time.LocalDateTime.now());
-                    bookingServiceItemRepository.save(item);
+                for (BookingServiceItem item : activeItems) {
+                    if (item.getTechnician() == null) {
+                        item.setTechnicianCompleted(true);
+                        item.setTechnicianCompletedAt(LocalDateTime.now());
+                        bookingServiceItemRepository.save(item);
+                    }
                 }
             }
 
-            // Kiểm tra xem tất cả items đã hoàn thành chưa
-            boolean allCompleted = serviceItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
+            // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item (không bị cancel) đều đã hoàn thành
+            boolean allCompleted = !activeItems.isEmpty() && activeItems.stream()
+                    .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
+
             if (allCompleted) {
                 booking.setStatus(BookingStatus.WORKER_COMPLETED);
-                Booking savedBooking = bookingRepository.save(booking);
-                bookingNotificationService.notifyJobCompleted(savedBooking, username);
-                return BookingMapper.toDto(savedBooking);
             } else {
                 booking.setStatus(BookingStatus.PROCESSING);
-                Booking savedBooking = bookingRepository.save(booking);
-                bookingNotificationService.notifyJobCompleted(savedBooking, username);
-                return BookingMapper.toDto(savedBooking);
             }
+            Booking savedBooking = bookingRepository.save(booking);
+            bookingNotificationService.notifyJobCompleted(savedBooking, username);
+            return BookingMapper.toDto(savedBooking);
         }
 
         booking.setStatus(BookingStatus.WORKER_COMPLETED);
         Booking savedBooking = bookingRepository.save(booking);
-
         bookingNotificationService.notifyJobCompleted(savedBooking, username);
-
         return BookingMapper.toDto(savedBooking);
     }
 
@@ -954,37 +1141,56 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Hạng mục không thuộc đơn hàng này");
         }
 
-        User currentUser = userRepository.findByUsername(username).orElse(null);
+        User currentUser = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmailIgnoreCase(username))
+                .orElse(null);
         boolean isAdmin = currentUser != null && currentUser.getRole() != null &&
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
+        boolean isStaff = currentUser != null && currentUser.getRole() != null &&
+                (Role.ROLE_TECHNICIAN.equalsIgnoreCase(currentUser.getRole().getName())
+                        || "ROLE_STAFF".equalsIgnoreCase(currentUser.getRole().getName())
+                        || "STAFF".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isAssignedWorker = item.getTechnician() != null && item.getTechnician().getUsername() != null
-                && item.getTechnician().getUsername().equalsIgnoreCase(username);
-        boolean isMainWorker = booking.getTechnician() != null && booking.getTechnician().getUsername() != null
-                && booking.getTechnician().getUsername().equalsIgnoreCase(username);
+        boolean isAssignedWorker = item.getTechnician() != null && (
+                (currentUser != null && item.getTechnician().getId().equals(currentUser.getId()))
+                || (item.getTechnician().getUsername() != null && item.getTechnician().getUsername().equalsIgnoreCase(username))
+                || (item.getTechnician().getEmail() != null && item.getTechnician().getEmail().equalsIgnoreCase(username))
+        );
+        boolean isMainWorker = booking.getTechnician() != null && (
+                (currentUser != null && booking.getTechnician().getId().equals(currentUser.getId()))
+                || (booking.getTechnician().getUsername() != null && booking.getTechnician().getUsername().equalsIgnoreCase(username))
+                || (booking.getTechnician().getEmail() != null && booking.getTechnician().getEmail().equalsIgnoreCase(username))
+        );
 
-        if (!isAdmin && !isAssignedWorker && !isMainWorker) {
+        if (!isAdmin && !isStaff && !isAssignedWorker && !isMainWorker) {
             throw new RuntimeException("Bạn không có quyền báo hoàn thành cho hạng mục này");
+        }
+
+        // Quy tắc 1: Chỉ xét các item có cancelled == false
+        if (Boolean.TRUE.equals(item.getCancelled())) {
+            throw new RuntimeException("Hạng mục dịch vụ này đã bị hủy, không thể thao tác!");
         }
 
         if (booking.getStatus() != BookingStatus.PROCESSING && booking.getStatus() != BookingStatus.ACCEPTED) {
             throw new RuntimeException("Đơn hàng chưa ở giai đoạn thi công (hiện tại: " + booking.getStatus() + ")");
         }
 
-        if (booking.getStatus() == BookingStatus.ACCEPTED) {
-            booking.setStatus(BookingStatus.PROCESSING);
-        }
-
         item.setTechnicianCompleted(true);
-        item.setTechnicianCompletedAt(java.time.LocalDateTime.now());
+        item.setTechnicianCompletedAt(LocalDateTime.now());
         if (note != null && !note.isBlank()) {
             item.setTechnicianNote(note.trim());
         }
         bookingServiceItemRepository.save(item);
 
         List<BookingServiceItem> allItems = bookingServiceItemRepository.findByBookingId(bookingId);
-        boolean allCompleted = allItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
+        List<BookingServiceItem> activeItems = allItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(Collectors.toList());
+
+        // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item (không bị cancel) đều đã hoàn thành
+        boolean allCompleted = !activeItems.isEmpty() && activeItems.stream()
+                .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
 
         if (allCompleted) {
             booking.setStatus(BookingStatus.WORKER_COMPLETED);
@@ -992,6 +1198,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             bookingNotificationService.notifyJobCompleted(saved, username);
             return BookingMapper.toDto(saved);
         } else {
+            // Còn hạng mục khác chưa hoàn thành -> Giữ nguyên PROCESSING
+            booking.setStatus(BookingStatus.PROCESSING);
             Booking saved = bookingRepository.save(booking);
             String serviceName = item.getService() != null ? item.getService().getName() : "Hạng mục";
             bookingNotificationService.notifyServiceItemCompleted(saved, username, serviceName);
@@ -1012,20 +1220,38 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Hạng mục không thuộc đơn hàng này");
         }
 
-        User currentUser = userRepository.findByUsername(username).orElse(null);
+        User currentUser = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmailIgnoreCase(username))
+                .orElse(null);
         boolean isAdmin = currentUser != null && currentUser.getRole() != null &&
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
+        boolean isStaff = currentUser != null && currentUser.getRole() != null &&
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(currentUser.getRole().getName())
+                        || "ROLE_SUPERVISOR".equalsIgnoreCase(currentUser.getRole().getName())
+                        || "ROLE_STAFF".equalsIgnoreCase(currentUser.getRole().getName())
+                        || "STAFF".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isAssignedSupervisor = booking.getSurveyor() != null && booking.getSurveyor().getUsername() != null
-                && booking.getSurveyor().getUsername().equalsIgnoreCase(username);
+        boolean isAssignedSupervisor = booking.getSurveyor() != null && (
+                (currentUser != null && booking.getSurveyor().getId().equals(currentUser.getId()))
+                || (booking.getSurveyor().getUsername() != null && booking.getSurveyor().getUsername().equalsIgnoreCase(username))
+                || (booking.getSurveyor().getEmail() != null && booking.getSurveyor().getEmail().equalsIgnoreCase(username))
+        );
 
-        if (!isAdmin && !isAssignedSupervisor) {
+        if (!isAdmin && !isStaff && !isAssignedSupervisor) {
             throw new RuntimeException("Chỉ Giám sát viên phụ trách hoặc Quản trị viên mới được nghiệm thu hạng mục này");
         }
 
+        if (Boolean.TRUE.equals(item.getCancelled())) {
+            throw new RuntimeException("Hạng mục dịch vụ này đã bị hủy, không thể thao tác nghiệm thu!");
+        }
+
         if (!Boolean.TRUE.equals(item.getTechnicianCompleted())) {
-            throw new RuntimeException("Đội thợ chưa báo hoàn thành hạng mục này, chưa thể nghiệm thu!");
+            // Khi Giám sát viên phụ trách hoặc Admin nghiệm thu thực tế, tự động xác nhận hoàn thành cho thợ
+            item.setTechnicianCompleted(true);
+            if (item.getTechnicianCompletedAt() == null) {
+                item.setTechnicianCompletedAt(java.time.LocalDateTime.now());
+            }
         }
 
         item.setSupervisorAccepted(true);
@@ -1035,9 +1261,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         }
         bookingServiceItemRepository.save(item);
 
-        // Kiểm tra xem tất cả các hạng mục đã được Giám sát nghiệm thu chưa
+        // Kiểm tra xem tất cả các hạng mục (chưa bị hủy) đã được Giám sát nghiệm thu chưa
         List<BookingServiceItem> allItems = bookingServiceItemRepository.findByBookingId(bookingId);
-        boolean allAccepted = allItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getSupervisorAccepted()));
+        List<BookingServiceItem> activeItems = allItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(java.util.stream.Collectors.toList());
+        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getSupervisorAccepted()));
 
         if (allAccepted) {
             List<BookingDetail> details = bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(bookingId);
@@ -1219,6 +1448,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         User tech = userRepository.findById(technicianId)
                 .orElseThrow(() -> new RuntimeException("Kỹ thuật viên không tồn tại #" + technicianId));
 
+        boolean isSupervisor = tech.getRole() != null && 
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(tech.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(tech.getRole().getName()));
+        if (isSupervisor) {
+            throw new RuntimeException("Nhân sự @" + tech.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
+        }
+
         BookingServiceItem item = bookingServiceItemRepository.findById(serviceItemId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy hạng mục dịch vụ #" + serviceItemId));
 
@@ -1226,18 +1461,51 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             throw new RuntimeException("Hạng mục dịch vụ không thuộc về đơn hàng này");
         }
 
+        // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
+        if (Boolean.TRUE.equals(item.getCancelled())) {
+            throw new RuntimeException("Dịch vụ này đã bị hủy, không thể phân công thợ thi công!");
+        }
+
         item.setTechnician(tech);
+        item.setTechnicianAccepted(false);
+        item.setTechnicianAcceptedAt(null);
+        item.setTechnicianStarted(false);
+        item.setTechnicianStartedAt(null);
+        item.setTechnicianCompleted(false);
+        item.setTechnicianCompletedAt(null);
         bookingServiceItemRepository.save(item);
 
         // Nếu booking chưa có technician chính đại diện, đồng bộ luôn
         if (booking.getTechnician() == null) {
             booking.setTechnician(tech);
+        }
+
+        // Quy tắc Aggregator: Cập nhật trạng thái Booking
+        List<BookingServiceItem> allItems = bookingServiceItemRepository.findByBookingId(bookingId);
+        List<BookingServiceItem> activeItems = allItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(Collectors.toList());
+
+        boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
+        boolean allCompleted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
+        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianAccepted()));
+
+        if (allCompleted) {
+            booking.setStatus(BookingStatus.WORKER_COMPLETED);
+        } else if (anyStarted) {
+            booking.setStatus(BookingStatus.PROCESSING);
+        } else if (allAccepted) {
+            booking.setStatus(BookingStatus.ACCEPTED);
+        } else {
+            // Còn item chưa được thợ accept -> Chuyển về ASSIGNED (chờ thợ nhận việc)
             if (booking.getStatus() == BookingStatus.CONTRACT_APPROVED
-                    || booking.getStatus() == BookingStatus.DEPOSIT_CONFIRMED) {
+                    || booking.getStatus() == BookingStatus.DEPOSIT_CONFIRMED
+                    || booking.getStatus() == BookingStatus.WORKER_REJECTED
+                    || booking.getStatus() == BookingStatus.ACCEPTED) {
                 booking.setStatus(BookingStatus.ASSIGNED);
             }
-            bookingRepository.save(booking);
         }
+        bookingRepository.save(booking);
 
         BigDecimal total = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
         BigDecimal workerFee = total.multiply(AppConstants.TECHNICIAN_COMMISSION_RATE);
@@ -1247,31 +1515,44 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public BookingDto assignTechnician(Long bookingId, Long serviceItemId, Long technicianId) {
+        return assignTechnicianToService(bookingId, serviceItemId, technicianId);
+    }
+
+    @Override
     @Transactional
     public BookingDto customerAcceptBooking(Long bookingId, String username) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + bookingId));
 
-        User currentUser = userRepository.findByUsername(username).orElse(null);
+        User currentUser = userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmailIgnoreCase(username))
+                .orElse(null);
         boolean isAdmin = currentUser != null && currentUser.getRole() != null &&
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
-        boolean isCustomer = booking.getCustomer() != null &&
-                booking.getCustomer().getUsername() != null &&
-                booking.getCustomer().getUsername().equalsIgnoreCase(username);
+        boolean isCustomer = booking.getCustomer() != null && (
+                (currentUser != null && booking.getCustomer().getId().equals(currentUser.getId()))
+                || (booking.getCustomer().getUsername() != null && booking.getCustomer().getUsername().equalsIgnoreCase(username))
+                || (booking.getCustomer().getEmail() != null && booking.getCustomer().getEmail().equalsIgnoreCase(username))
+        );
 
         if (!isAdmin && !isCustomer) {
             throw new SecurityException("Bạn không phải khách hàng của đơn hàng này!");
         }
 
-        // Kiểm tra xem tất cả các gói dịch vụ đã hoàn thành và được giám sát nghiệm thu chưa
+        // Kiểm tra xem tất cả các gói dịch vụ (chưa bị hủy) đã hoàn thành và được giám sát nghiệm thu chưa
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
-        if (!serviceItems.isEmpty()) {
-            boolean anyWorkerNotDone = serviceItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getTechnicianCompleted()));
+        List<BookingServiceItem> activeItems = serviceItems.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                .collect(java.util.stream.Collectors.toList());
+        if (!activeItems.isEmpty()) {
+            boolean anyWorkerNotDone = activeItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getTechnicianCompleted()));
             if (anyWorkerNotDone) {
                 throw new IllegalStateException("Còn gói dịch vụ chưa được đội thợ báo hoàn thành!");
             }
-            boolean anySupervisorNotAccepted = serviceItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getSupervisorAccepted()));
+            boolean anySupervisorNotAccepted = activeItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getSupervisorAccepted()));
             if (anySupervisorNotAccepted) {
                 throw new IllegalStateException("Giám sát viên chưa nghiệm thu đạt chuẩn cho tất cả các dịch vụ!");
             }
@@ -1382,6 +1663,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         // Đánh dấu là đã hủy thay vì xóa khỏi DB (để khách vẫn thấy lịch sử)
         itemToRemove.setCancelled(true);
         itemToRemove.setCancelledAt(LocalDateTime.now());
+        // Xóa phân công thợ và reset các cờ tiến độ của dịch vụ bị hủy
+        itemToRemove.setTechnician(null);
+        itemToRemove.setTechnicianAccepted(false);
+        itemToRemove.setTechnicianStarted(false);
+        itemToRemove.setTechnicianCompleted(false);
+        itemToRemove.setSupervisorAccepted(false);
         bookingServiceItemRepository.save(itemToRemove);
 
         // Lấy danh sách các gói chưa bị hủy để tính lại tổng tiền
@@ -1391,7 +1678,10 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         // Kiểm tra nếu không còn dịch vụ nào chưa hủy -> Đơn hàng bị hủy toàn bộ (CANCELLED)
         if (activeItems.isEmpty()) {
+            booking.setTechnician(null);
+            booking.setPreferredTechnician(null);
             booking.setTotalAmount(BigDecimal.ZERO);
+            booking.setSuggestedTotalPrice(BigDecimal.ZERO);
             booking.setDepositAmount(BigDecimal.ZERO);
             booking.setRemainingAmount(BigDecimal.ZERO);
             booking.setStatus(BookingStatus.CANCELLED);
@@ -1410,6 +1700,14 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             return BookingMapper.toDto(savedBooking);
         }
 
+        // Cập nhật lại thợ chính đại diện cho đơn hàng từ các dịch vụ active còn lại
+        User remainingTech = activeItems.stream()
+                .map(BookingServiceItem::getTechnician)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+        booking.setTechnician(remainingTech);
+
         // Nếu vẫn còn dịch vụ khác chưa hủy, tính lại tổng tiền
         BigDecimal newTotal = BigDecimal.ZERO;
         for (BookingServiceItem item : activeItems) {
@@ -1420,10 +1718,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        BigDecimal newDeposit = newTotal.multiply(AppConstants.DEPOSIT_RATE);
-        BigDecimal newRemaining = newTotal.subtract(newDeposit);
+        BigDecimal newDeposit = com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(newTotal);
+        BigDecimal newRemaining = com.example.paintingservice.util.FinancialCalculationHelper.calculateRemainingAmount(newTotal);
 
         booking.setTotalAmount(newTotal);
+        booking.setSuggestedTotalPrice(newTotal);
         booking.setDepositAmount(newDeposit);
         booking.setRemainingAmount(newRemaining);
 

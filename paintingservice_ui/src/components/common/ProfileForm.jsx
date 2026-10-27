@@ -814,8 +814,8 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
                       </div>
                     </div>
 
-                    <div className="text-[11.5px] text-slate-300 flex items-center gap-2 bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-                      <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="text-[11.5px] text-[#1E3A8A] flex items-center gap-2 bg-blue-50/80 p-3 rounded-xl border border-blue-200">
+                      <ShieldCheck className="w-4 h-4 text-[#1E3A8A] shrink-0" />
                       <span>
                         Hệ thống đối soát thù lao tự động. Admin sẽ chuyển khoản trực tiếp vào tài khoản này sau khi đơn hàng hoàn tất. Bạn không cần làm lệnh rút tiền thủ công.
                       </span>
@@ -833,7 +833,7 @@ export default function ProfileForm({ user, showToast, roleLabel = "Người dù
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full sm:w-auto px-8 py-3.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 disabled:opacity-50 text-white font-bold rounded-2xl text-xs transition shadow-md shadow-amber-500/20 active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-8 py-3.5 bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-50 text-white font-bold rounded-2xl text-xs transition shadow-md shadow-amber-500/20 active:scale-98 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {saving ? (
                   <>

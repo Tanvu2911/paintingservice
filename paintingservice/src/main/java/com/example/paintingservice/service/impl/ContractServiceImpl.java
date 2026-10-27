@@ -8,6 +8,7 @@ import com.example.paintingservice.entity.Notification;
 import com.example.paintingservice.entity.Payment;
 import com.example.paintingservice.enums.BookingStatus;
 import com.example.paintingservice.enums.PaymentStatus;
+import com.example.paintingservice.exception.BadRequestException;
 import com.example.paintingservice.mapper.ContractMapper;
 import com.example.paintingservice.repository.BookingRepository;
 import com.example.paintingservice.repository.ContractRepository;
@@ -43,6 +44,9 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
     private final NotificationService notificationService;
     private final CloudinaryService cloudinaryService;
     private final BookingService bookingService;
+    private final com.example.paintingservice.repository.BookingServiceItemRepository bookingServiceItemRepository;
+    private final com.example.paintingservice.repository.BookingDetailRepository bookingDetailRepository;
+    private final com.example.paintingservice.service.ContractGenerationService contractGenerationService;
 
     public ContractServiceImpl(
             ContractRepository repository,
@@ -51,7 +55,10 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
             UserRepository userRepository,
             NotificationService notificationService,
             CloudinaryService cloudinaryService,
-            BookingService bookingService) {
+            BookingService bookingService,
+            com.example.paintingservice.repository.BookingServiceItemRepository bookingServiceItemRepository,
+            com.example.paintingservice.repository.BookingDetailRepository bookingDetailRepository,
+            com.example.paintingservice.service.ContractGenerationService contractGenerationService) {
         super(repository);
         this.contractRepository = repository;
         this.bookingRepository = bookingRepository;
@@ -60,6 +67,9 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
         this.notificationService = notificationService;
         this.cloudinaryService = cloudinaryService;
         this.bookingService = bookingService;
+        this.bookingServiceItemRepository = bookingServiceItemRepository;
+        this.bookingDetailRepository = bookingDetailRepository;
+        this.contractGenerationService = contractGenerationService;
     }
 
     @Override
@@ -113,8 +123,11 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
 
         Contract savedEntity = contractRepository.save(entity);
 
-        // Cập nhật status Booking → WAITING_CUSTOMER_SIGNATURE & thông báo cho khách hàng
+        // Cập nhật status Booking → WAITING_CUSTOMER_SIGNATURE & thời hạn hiệu lực theo quy định hệ thống
         booking.setStatus(BookingStatus.WAITING_CUSTOMER_SIGNATURE);
+        if (booking.getQuoteExpiresAt() == null) {
+            booking.setQuoteExpiresAt(LocalDateTime.now().plusDays(AppConstants.QUOTE_EXPIRY_DAYS));
+        }
         bookingRepository.save(booking);
 
         if (booking.getCustomer() != null) {
@@ -146,7 +159,7 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
 
         // Khách chỉ được ký khi đơn ở trạng thái WAITING_CUSTOMER_SIGNATURE
         if (!isAdmin && bookingStatus != BookingStatus.WAITING_CUSTOMER_SIGNATURE) {
-            throw new IllegalStateException("Đơn hàng chưa ở trạng thái sẵn sàng để ký");
+            throw new BadRequestException("Báo giá chưa được Quản trị viên phê duyệt và phát hành!");
         }
 
         if (!isAdmin && !isCustomer && Boolean.TRUE.equals(existing.getCustomerSigned())) {
@@ -188,6 +201,21 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
         }
 
         if (!wasSigned && isSigningNow) {
+            // Chặn ký nếu đơn không ở trạng thái WAITING_CUSTOMER_SIGNATURE
+            if (booking != null && booking.getStatus() != BookingStatus.WAITING_CUSTOMER_SIGNATURE) {
+                throw new BadRequestException("Báo giá chưa được Quản trị viên phê duyệt và phát hành hợp đồng!");
+            }
+
+            // Chặn ký nếu báo giá đã quá hạn quy định
+            if (booking != null && booking.getQuoteExpiresAt() != null && LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
+                throw new IllegalStateException("Báo giá đã hết hạn hiệu lực (quá " + AppConstants.QUOTE_EXPIRY_DAYS + " ngày kể từ khi phát hành báo giá). Vui lòng yêu cầu Quản trị viên gửi báo giá mới!");
+            }
+
+            // Nếu có bất kỳ hạng mục nào bị Soft-Cancel, bắt buộc sinh lại nội dung hợp đồng mới trước khi lưu chữ ký của khách hàng
+            if (booking != null) {
+                refreshContractContentIfAnyItemCancelled(booking, existing);
+            }
+
             existing.setCustomerSignedAt(LocalDateTime.now());
             existing.setCustomerIp(request != null ? request.getRemoteAddr() : null);
         }
@@ -241,6 +269,21 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
         String folder = AppConstants.FOLDER_CONTRACT_SIGNATURES + "/" + (booking != null ? booking.getId() : id);
 
         if ("CUSTOMER".equalsIgnoreCase(role)) {
+            // Chặn ký nếu đơn không ở trạng thái WAITING_CUSTOMER_SIGNATURE
+            if (booking != null && booking.getStatus() != BookingStatus.WAITING_CUSTOMER_SIGNATURE) {
+                throw new BadRequestException("Báo giá chưa được Quản trị viên phê duyệt và phát hành!");
+            }
+
+            // Chặn ký nếu báo giá đã quá hạn quy định
+            if (booking != null && booking.getQuoteExpiresAt() != null && LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
+                throw new IllegalStateException("Báo giá đã hết hạn hiệu lực (quá " + AppConstants.QUOTE_EXPIRY_DAYS + " ngày kể từ khi phát hành báo giá). Vui lòng yêu cầu Quản trị viên gửi báo giá mới!");
+            }
+
+            // Nếu có bất kỳ hạng mục nào bị Soft-Cancel, bắt buộc sinh lại nội dung hợp đồng mới trước khi lưu chữ ký của khách hàng
+            if (booking != null) {
+                refreshContractContentIfAnyItemCancelled(booking, existing);
+            }
+
             existing.setCustomerSigned(true);
             existing.setCustomerSignedAt(LocalDateTime.now());
             if (signatureImg != null && !signatureImg.isBlank()) {
@@ -262,6 +305,15 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
                             .isRead(false)
                             .build());
                 });
+                if (booking.getCustomer() != null) {
+                    notificationService.save(Notification.builder()
+                            .user(booking.getCustomer())
+                            .title("Ký hợp đồng thành công #" + booking.getId())
+                            .content("Vui lòng thanh toán cọc để hệ thống phân công đội thợ thi công.")
+                            .createdAt(LocalDateTime.now())
+                            .isRead(false)
+                            .build());
+                }
             }
         } else if ("ADMIN".equalsIgnoreCase(role)) {
             existing.setAdminSigned(true);
@@ -286,6 +338,11 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
         Booking booking = existing.getBooking();
         if (booking == null) {
             throw new IllegalArgumentException("Hợp đồng không gắn liền với đơn hàng nào");
+        }
+
+        // Chặn đặt cọc nếu báo giá đã quá hạn 7 ngày
+        if (booking.getQuoteExpiresAt() != null && LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
+            throw new IllegalStateException("Báo giá đã hết hạn hiệu lực (quá 7 ngày kể từ khi Admin gửi báo giá). Không thể xác nhận đặt cọc!");
         }
 
         if (booking.getStatus() != BookingStatus.WAITING_DEPOSIT) {
@@ -329,9 +386,7 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
             BigDecimal depositAmount = booking.getDepositAmount() != null
                     && booking.getDepositAmount().compareTo(BigDecimal.ZERO) > 0
                     ? booking.getDepositAmount()
-                    : (booking.getTotalAmount() != null
-                    ? booking.getTotalAmount().multiply(AppConstants.DEPOSIT_RATE)
-                    : BigDecimal.ZERO);
+                    : com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(booking.getTotalAmount());
 
             Payment newPayment = Payment.builder()
                     .booking(booking)
@@ -359,5 +414,38 @@ public class ContractServiceImpl extends BaseServiceImpl<Contract, Long> impleme
         }
 
         return ContractMapper.toDto(savedEntity);
+    }
+
+    private void refreshContractContentIfAnyItemCancelled(Booking booking, Contract contract) {
+        List<com.example.paintingservice.entity.BookingServiceItem> serviceItems = booking.getBookingServices();
+        if (serviceItems == null || serviceItems.isEmpty()) {
+            serviceItems = bookingServiceItemRepository.findAllByBookingIdWithDetails(booking.getId());
+            if (booking.getBookingServices() != null) {
+                booking.getBookingServices().addAll(serviceItems);
+            }
+        }
+
+        List<com.example.paintingservice.entity.BookingServiceItem> effectiveItems =
+                (booking.getBookingServices() != null && !booking.getBookingServices().isEmpty())
+                        ? booking.getBookingServices()
+                        : serviceItems;
+
+        boolean hasCancelled = effectiveItems != null
+                && effectiveItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getCancelled()));
+
+        if (hasCancelled) {
+            log.info("Phát hiện đơn hàng #{} có hạng mục bị hủy (Soft-Cancel), tiến hành sinh lại nội dung hợp đồng mới nhất trước khi khách ký", booking.getId());
+            List<com.example.paintingservice.entity.BookingDetail> details =
+                    bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(booking.getId());
+            int estimatedDays = booking.getEstimatedDays() != null ? booking.getEstimatedDays() : 3;
+            int warrantyYears = booking.getWarrantyYears() != null ? booking.getWarrantyYears() : 2;
+            BigDecimal total = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
+            BigDecimal deposit = booking.getDepositAmount() != null ? booking.getDepositAmount() : com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(total);
+
+            String refreshedContent = contractGenerationService.generateContractContent(
+                    booking, total, deposit, estimatedDays, warrantyYears, details
+            );
+            contract.setContent(refreshedContent);
+        }
     }
 }

@@ -95,13 +95,25 @@ public class ReviewServiceImpl extends BaseServiceImpl<Review, Long> implements 
 
         Review saved = reviewRepository.save(review);
 
-        // 6. Cập nhật điểm đánh giá trung bình cho thợ trong StaffProfile
-        User technician = (booking.getTechnician() != null) ? booking.getTechnician() : booking.getPreferredTechnician();
-        if (technician != null) {
-            updateStaffAverageRating(technician);
+        // 6. Cập nhật điểm đánh giá trung bình cho tất cả các thợ tham gia thi công (thợ chính & thợ từng dịch vụ)
+        java.util.Set<User> involvedTechnicians = new java.util.HashSet<>();
+        User mainTechnician = (booking.getTechnician() != null) ? booking.getTechnician() : booking.getPreferredTechnician();
+        if (mainTechnician != null) {
+            involvedTechnicians.add(mainTechnician);
+        }
+        if (booking.getBookingServices() != null) {
+            for (com.example.paintingservice.entity.BookingServiceItem item : booking.getBookingServices()) {
+                if (item.getTechnician() != null && !Boolean.TRUE.equals(item.getCancelled())) {
+                    involvedTechnicians.add(item.getTechnician());
+                }
+            }
         }
 
-        // 7. Gửi thông báo cho thợ thi công
+        for (User tech : involvedTechnicians) {
+            updateStaffAverageRating(tech);
+        }
+
+        // 7. Gửi thông báo cho từng thợ thi công
         String customerName = (booking.getCustomer() != null && booking.getCustomer().getUsername() != null)
                 ? booking.getCustomer().getUsername()
                 : "Khách hàng";
@@ -109,11 +121,11 @@ public class ReviewServiceImpl extends BaseServiceImpl<Review, Long> implements 
                 ? String.format("\nGóp ý: \"%s\"", dto.getComment().trim())
                 : "";
 
-        if (technician != null) {
+        for (User tech : involvedTechnicians) {
             notificationService.save(Notification.builder()
-                    .user(technician)
+                    .user(tech)
                     .title("Đánh giá mới từ khách hàng #" + booking.getId())
-                    .content(String.format("Khách hàng %s đã đánh giá %d sao cho bạn ở đơn hàng #%d.%s",
+                    .content(String.format("Khách hàng %s đã gửi đánh giá %d sao cho công trình #%d mà bạn tham gia thi công.%s",
                             customerName, dto.getRating(), booking.getId(), commentSnippet))
                     .createdAt(LocalDateTime.now())
                     .isRead(false)
@@ -121,13 +133,15 @@ public class ReviewServiceImpl extends BaseServiceImpl<Review, Long> implements 
         }
 
         // 8. Gửi thông báo cho Admin
-        final String techName = (technician != null) ? technician.getUsername() : "Chưa chỉ định";
+        final String techSummary = involvedTechnicians.isEmpty()
+                ? "Chưa chỉ định"
+                : involvedTechnicians.stream().map(User::getUsername).collect(Collectors.joining(", "));
         userRepository.findAllByRole_Name("ROLE_ADMIN").forEach(admin -> {
             notificationService.save(Notification.builder()
                     .user(admin)
                     .title("Đánh giá đơn hàng #" + booking.getId())
-                    .content(String.format("Khách hàng %s vừa gửi đánh giá %d sao cho đơn #%d (Thợ: %s).%s",
-                            customerName, dto.getRating(), booking.getId(), techName, commentSnippet))
+                    .content(String.format("Khách hàng %s vừa gửi đánh giá %d sao cho đơn #%d (Đội thợ: %s).%s",
+                            customerName, dto.getRating(), booking.getId(), techSummary, commentSnippet))
                     .createdAt(LocalDateTime.now())
                     .isRead(false)
                     .build());
@@ -247,12 +261,7 @@ public class ReviewServiceImpl extends BaseServiceImpl<Review, Long> implements 
         Review updated = reviewRepository.save(review);
 
         if (review.getBooking() != null) {
-            User tech = review.getBooking().getTechnician() != null
-                    ? review.getBooking().getTechnician()
-                    : review.getBooking().getPreferredTechnician();
-            if (tech != null) {
-                updateStaffAverageRating(tech);
-            }
+            updateAllTechniciansRating(review.getBooking());
         }
 
         return ReviewMapper.toDto(updated);
@@ -271,11 +280,26 @@ public class ReviewServiceImpl extends BaseServiceImpl<Review, Long> implements 
         }
 
         Booking booking = review.getBooking();
-        User tech = (booking != null) ? (booking.getTechnician() != null ? booking.getTechnician() : booking.getPreferredTechnician()) : null;
-
         reviewRepository.delete(review);
 
-        if (tech != null) {
+        if (booking != null) {
+            updateAllTechniciansRating(booking);
+        }
+    }
+
+    private void updateAllTechniciansRating(Booking booking) {
+        if (booking == null) return;
+        java.util.Set<User> techs = new java.util.HashSet<>();
+        if (booking.getTechnician() != null) techs.add(booking.getTechnician());
+        if (booking.getPreferredTechnician() != null) techs.add(booking.getPreferredTechnician());
+        if (booking.getBookingServices() != null) {
+            for (com.example.paintingservice.entity.BookingServiceItem item : booking.getBookingServices()) {
+                if (item.getTechnician() != null && !Boolean.TRUE.equals(item.getCancelled())) {
+                    techs.add(item.getTechnician());
+                }
+            }
+        }
+        for (User tech : techs) {
             updateStaffAverageRating(tech);
         }
     }

@@ -52,13 +52,13 @@ export default function HeroSection({ onBookingCTA }) {
 
   return (
     <section className="relative overflow-hidden bg-slate-950 text-white min-h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] flex items-center border-b border-slate-800/80">
-      {/* ẢNH CÔNG TRÌNH FULL BANNER 100% (Full Background Slider) */}
+      {/* ẢNH CÔNG TRÌNH FULL BANNER 100% (Full Background Slider - Fade êm ái) */}
       <div className="absolute inset-0 w-full h-full overflow-hidden">
         {SHOWCASE_ITEMS.map((item, idx) => (
           <div
             key={item.id}
-            className={`absolute inset-0 w-full h-full transition-all duration-1000 ease-in-out ${
-              idx === activeIdx ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"
+            className={`absolute inset-0 w-full h-full transition-opacity duration-700 ease-in-out ${
+              idx === activeIdx ? "opacity-100" : "opacity-0 pointer-events-none"
             }`}
           >
             <img
@@ -69,7 +69,7 @@ export default function HeroSection({ onBookingCTA }) {
           </div>
         ))}
 
-        {/* Lớp phủ đa tầng: Làm nổi bật ảnh ở bên phải, giữ nền chữ bên trái rõ nét và sang trọng */}
+        {/* Lớp phủ đa tầng: Giữ nền chữ rõ nét và sang trọng */}
         <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/70 to-slate-950/25 pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/40 pointer-events-none" />
       </div>
@@ -79,7 +79,7 @@ export default function HeroSection({ onBookingCTA }) {
         type="button"
         onClick={handlePrev}
         aria-label="Ảnh trước"
-        className="hidden md:flex absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/60 hover:bg-slate-900/90 border border-slate-700/80 text-white items-center justify-center backdrop-blur-md transition-all hover:scale-110 z-20 cursor-pointer shadow-xl"
+        className="hidden md:flex absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#1E3A8A]/70 hover:bg-[#1E3A8A] border border-blue-400/40 text-white items-center justify-center backdrop-blur-md transition-colors z-20 cursor-pointer shadow-lg"
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
@@ -87,7 +87,7 @@ export default function HeroSection({ onBookingCTA }) {
         type="button"
         onClick={handleNext}
         aria-label="Ảnh kế tiếp"
-        className="hidden md:flex absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/60 hover:bg-slate-900/90 border border-slate-700/80 text-white items-center justify-center backdrop-blur-md transition-all hover:scale-110 z-20 cursor-pointer shadow-xl"
+        className="hidden md:flex absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#1E3A8A]/70 hover:bg-[#1E3A8A] border border-blue-400/40 text-white items-center justify-center backdrop-blur-md transition-colors z-20 cursor-pointer shadow-lg"
       >
         <ChevronRight className="w-6 h-6" />
       </button>
@@ -96,15 +96,15 @@ export default function HeroSection({ onBookingCTA }) {
       <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 z-10">
         <div className="max-w-2xl flex flex-col items-start space-y-6 text-left">
           
-          <ScrollReveal animation="fade-up" duration={500}>
+          <ScrollReveal animation="fade-up">
             {/* 1. Huy hiệu nhỏ trang nhã */}
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-amber-300 bg-slate-900/80 border border-amber-500/30 shadow-md backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold text-amber-300 bg-[#1E3A8A]/60 border border-amber-500/40 shadow-md backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>Dịch Vụ Thi Công Sơn Nhà 5 Sao • Precision Paint</span>
             </div>
           </ScrollReveal>
 
-          <ScrollReveal animation="fade-up" duration={600} delay={100}>
+          <ScrollReveal animation="fade-up">
             {/* 2. Tiêu đề cô đọng, súc tích */}
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]">
               Nâng Tầm Không Gian Sống <br />
@@ -114,29 +114,29 @@ export default function HeroSection({ onBookingCTA }) {
             </h1>
           </ScrollReveal>
 
-          <ScrollReveal animation="fade-up" duration={600} delay={200}>
+          <ScrollReveal animation="fade-up">
             {/* 3. Mô tả ngắn 1 câu - Chữ là phụ */}
             <p className="text-sm sm:text-base lg:text-lg text-slate-200/95 leading-relaxed font-normal max-w-xl drop-shadow-sm">
               Khảo sát &amp; tư vấn phối màu 0đ tận nơi. Thi công sắc nét, bàn giao sạch sẽ với chính sách bảo hành điện tử 5 năm.
             </p>
           </ScrollReveal>
 
-          <ScrollReveal animation="fade-up" duration={600} delay={300} className="w-full">
+          <ScrollReveal animation="fade-up" className="w-full">
             {/* 4. Nút hành động */}
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <button
                 type="button"
                 onClick={onBookingCTA}
-                className="px-7 py-3.5 sm:py-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-lg shadow-amber-500/30 transition-all duration-200 flex items-center gap-2.5 cursor-pointer hover:scale-105 active:scale-95"
+                className="px-7 py-3.5 sm:py-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-sm sm:text-base rounded-xl shadow-md transition-colors flex items-center gap-2.5 cursor-pointer"
               >
                 <CalendarPlus className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>Đặt Lịch Khảo Sát 0đ</span>
-                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
               <a
                 href="#services"
-                className="px-6 py-3.5 sm:py-4 bg-slate-900/80 hover:bg-slate-800/90 text-slate-100 hover:text-white font-semibold text-sm sm:text-base rounded-xl border border-slate-700/80 transition-all duration-200 flex items-center gap-2 backdrop-blur-md hover:scale-105 active:scale-95 shadow-md"
+                className="px-6 py-3.5 sm:py-4 bg-[#1E3A8A]/40 hover:bg-[#1E3A8A]/80 text-white font-semibold text-sm sm:text-base rounded-xl border border-blue-400/40 transition-colors flex items-center gap-2 backdrop-blur-md shadow-md"
               >
                 <span>Xem Bảng Giá &amp; Dịch Vụ</span>
               </a>

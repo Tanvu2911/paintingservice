@@ -75,8 +75,8 @@ export default function AssignWarrantyTechnicianModal({
             <div className="flex gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
               {[
                 { id: "all", label: `Tất cả (${technicians?.length || 0})` },
-                { id: "area", label: "★ Cùng khu vực" },
-                { id: "available", label: "⚡ Đang rảnh / Hoạt động" },
+                { id: "area", label: "Cùng khu vực" },
+                { id: "available", label: "Đang rảnh / Hoạt động" },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -84,8 +84,8 @@ export default function AssignWarrantyTechnicianModal({
                   onClick={() => setTechTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] whitespace-nowrap transition cursor-pointer ${
                     techTab === tab.id
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                      ? "bg-[#1E3A8A] text-white shadow-xs"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   {tab.label}
@@ -158,8 +158,8 @@ export default function AssignWarrantyTechnicianModal({
                           </span>
 
                           {isPreviousTech && (
-                            <span className="text-[10px] font-semibold bg-emerald-600 text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
-                              ★ Thợ đã thi công {prevTechMatch?.serviceName ? `: ${prevTechMatch.serviceName}` : "công trình"}
+                            <span className="text-[10px] font-semibold bg-[#1E3A8A] text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
+                              Thợ đã thi công {prevTechMatch?.serviceName ? `: ${prevTechMatch.serviceName}` : "công trình"}
                             </span>
                           )}
 
@@ -169,8 +169,8 @@ export default function AssignWarrantyTechnicianModal({
                           </span>
 
                           {isDistrictMatch && !isPreviousTech && (
-                            <span className="text-[10px] font-semibold bg-blue-600 text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
-                              ★ Cùng khu vực
+                            <span className="text-[10px] font-semibold bg-[#1E3A8A] text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
+                              Cùng khu vực
                             </span>
                           )}
                         </div>
@@ -205,12 +205,12 @@ export default function AssignWarrantyTechnicianModal({
         <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-200 space-y-2.5">
           <div className="flex items-center justify-between">
             <label className="block font-bold text-slate-900 text-xs flex items-center gap-1.5">
-              <DollarSign className="w-4 h-4 text-blue-600" />
+              <DollarSign className="w-4 h-4 text-[#1E3A8A]" strokeWidth={1.75} />
               <span>Số Tiền Công Cho Thợ Thi Công (VNĐ)</span>
             </label>
             {isCustomerFault && supportPrice > 0 && (
-              <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded border border-purple-200 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-purple-600" />
+              <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300 flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-slate-700" strokeWidth={1.75} />
                 Giá khách đóng: {formatMoney(supportPrice)}
               </span>
             )}
@@ -221,7 +221,7 @@ export default function AssignWarrantyTechnicianModal({
               <input
                 type="number"
                 min="0"
-                step="10000"
+                step="any"
                 value={workerSalary}
                 onChange={(e) => setWorkerSalary(e.target.value)}
                 placeholder="Nhập số tiền công..."
@@ -292,7 +292,7 @@ export default function AssignWarrantyTechnicianModal({
             {isCustomerFault
               ? "Lỗi khách quan: Tiền công trích từ khoản phí hỗ trợ khách đóng. Admin có thể nhập bất kỳ số tiền nào phù hợp với công việc."
               : isSelectedPreviousTech
-              ? "★ Thợ cũ chịu trách nhiệm bảo hành: Gợi ý 0đ (không phát sinh thù lao). Admin có thể hỗ trợ thêm tiền xăng xe nếu muốn."
+              ? "Thợ cũ chịu trách nhiệm bảo hành: Gợi ý 0đ (không phát sinh thù lao). Admin có thể hỗ trợ thêm tiền xăng xe nếu muốn."
               : "Thợ mới thi công: Công ty thanh toán thù lao theo định mức thỏa thuận (mặc định 200.000đ hoặc gõ số tiền khác)."}
           </p>
         </div>
@@ -319,7 +319,7 @@ export default function AssignWarrantyTechnicianModal({
           <button
             type="submit"
             disabled={submittingTechnician}
-            className="px-5 py-2 bg-blue-600 hover:bg-blue-600 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5 text-center leading-normal"
+            className="px-5 py-2 bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5 text-center leading-normal"
           >
             <Wrench className="w-4 h-4 shrink-0" />
             <span>{submittingTechnician ? "Đang gán..." : "Xác Nhận Phân Thợ & Tiền Công"}</span>

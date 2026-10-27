@@ -117,11 +117,11 @@ function Login({ onLogin, showToast }) {
       {/* 2. Floating Card with Premium Depth */}
       <div className="relative z-10 max-w-4xl w-full bg-white rounded-3xl shadow-2xl shadow-black/60 border border-slate-700/50 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[620px] backdrop-blur-sm">
 
-        {/* Left Side: Brand Showcase (Dark Minimalist Slate) */}
-        <div className="lg:col-span-5 bg-slate-900/95 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden border-r border-slate-800">
+        {/* Left Side: Brand Showcase (Dark Navy Brand Gradient) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#1E3A8A] via-blue-950 to-slate-950 text-white p-8 sm:p-10 flex flex-col justify-between relative overflow-hidden border-r border-blue-900/40">
           {/* Ambient decorative subtle glow */}
-          <div className="absolute -top-24 -left-24 w-64 h-64 bg-slate-800/80 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-emerald-950/40 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-24 -left-24 w-64 h-64 bg-blue-600/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
           {/* Top Brand Header */}
           <div className="relative z-10">
@@ -153,22 +153,22 @@ function Login({ onLogin, showToast }) {
           {/* Middle Feature Highlights */}
           <div className="relative z-10 my-8 space-y-3.5">
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <Clock className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <Clock className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Khảo sát &amp; báo giá tận nơi sau 30 phút</span>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Hợp đồng điện tử, bảo hành lên tới 5 năm</span>
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-300">
-              <div className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5 text-slate-300" />
+              <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-700/50 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5 text-blue-200" />
               </div>
               <span>Đội ngũ thợ tay nghề cao, được chọn lọc</span>
             </div>
@@ -299,8 +299,9 @@ function Login({ onLogin, showToast }) {
                       <span className="block text-[11px] font-bold text-slate-800 truncate">
                         {acc.role}
                       </span>
-                      <span className="block text-[10px] text-blue-600 font-mono mt-0.5 truncate">
-                        ✉️ {acc.email}
+                      <span className="block text-[10px] text-slate-700 font-mono mt-0.5 truncate flex items-center gap-1">
+                        <Mail className="w-3 h-3 text-slate-400" strokeWidth={1.5} />
+                        <span>{acc.email}</span>
                       </span>
                       <span className="block text-[9px] text-slate-400 font-mono">
                         Mật khẩu: {acc.pass}

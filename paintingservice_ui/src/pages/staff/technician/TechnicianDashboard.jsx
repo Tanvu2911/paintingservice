@@ -124,7 +124,7 @@ export default function TechnicianDashboard() {
                 onClick={handleToggleAvailability}
                 title={available ? "Gạt để tắt nhận việc" : "Gạt để bật nhận việc"}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                  available ? "bg-emerald-500" : "bg-slate-700"
+                  available ? "bg-emerald-500" : "bg-slate-300"
                 }`}
               >
                 <span
@@ -138,7 +138,7 @@ export default function TechnicianDashboard() {
             {/* Nút Xem công trình */}
             <Link
               to="/staff/technician/jobs"
-              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-blue-400/30 shadow-md cursor-pointer"
+              className="px-4 py-2.5 bg-[#1E3A8A] hover:bg-blue-950 text-white font-bold rounded-2xl text-xs transition flex items-center gap-2 border border-blue-400/30 shadow-xs cursor-pointer"
             >
               <Briefcase className="w-4 h-4 text-white" />
               <span>Xem công trình</span>
@@ -154,69 +154,69 @@ export default function TechnicianDashboard() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 rounded-3xl border border-emerald-100 shadow-xs hover:shadow-md transition">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
               Đang thi công
             </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white shadow-xs shadow-emerald-500/20 flex items-center justify-center">
-              <Clock className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <Clock className="w-5 h-5" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-3xl font-black text-emerald-600 mt-3">{stats?.inProgress || 0}</p>
+          <p className="text-3xl font-black text-slate-900 mt-3">{stats?.inProgress || 0}</p>
           <p className="text-[11px] text-slate-500 mt-1 font-medium">Công trình đang triển khai</p>
         </div>
 
-        <div className="bg-gradient-to-br from-teal-50/70 via-white to-white p-5 rounded-3xl border border-teal-100 shadow-xs hover:shadow-md transition">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-teal-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
               Đã hoàn thành
             </span>
-            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white shadow-xs shadow-teal-500/20 flex items-center justify-center">
-              <CheckCircle2 className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-3xl font-black text-teal-600 mt-3">{stats?.completed || 0}</p>
+          <p className="text-3xl font-black text-slate-900 mt-3">{stats?.completed || 0}</p>
           <p className="text-[11px] text-slate-500 mt-1 font-medium">Công trình đã bàn giao</p>
         </div>
 
-        <div className="bg-gradient-to-br from-amber-50/70 via-white to-white p-5 rounded-3xl border border-amber-100 shadow-xs hover:shadow-md transition flex flex-col justify-between">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-800 uppercase tracking-wider">
+              <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
                 Đánh giá khách hàng
               </span>
-              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white shadow-xs shadow-amber-500/20 flex items-center justify-center">
-                <Star className="w-5 h-5 fill-white" />
+              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                <Star className="w-5 h-5" strokeWidth={1.75} />
               </div>
             </div>
             <div className="flex items-baseline gap-1.5 mt-3">
-              <span className="text-3xl font-black text-amber-600">{ratingStats.average}</span>
+              <span className="text-3xl font-black text-slate-900">{ratingStats.average}</span>
               <span className="text-xs text-slate-400 font-bold">/ 5.0</span>
             </div>
           </div>
-          <div className="mt-2 pt-2 border-t border-amber-100 flex items-center justify-between">
+          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
             <span className="text-[11px] text-slate-500 font-medium">{ratingStats.count} lượt đánh giá</span>
             <Link
               to="/staff/technician/reviews"
-              className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-0.5"
+              className="text-[11px] font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-0.5"
             >
               <span>Xem góp ý</span>
-              <ChevronRight className="w-3 h-3" />
+              <ChevronRight className="w-3 h-3" strokeWidth={1.75} />
             </Link>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-emerald-50/70 via-white to-white p-5 rounded-3xl border border-emerald-100 shadow-xs hover:shadow-md transition">
+        <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-xs hover:shadow-md transition">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+            <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">
               Tổng thù lao nhận
             </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white shadow-xs shadow-emerald-500/20 flex items-center justify-center">
-              <Wallet className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+              <Wallet className="w-5 h-5" strokeWidth={1.75} />
             </div>
           </div>
-          <p className="text-2xl font-black text-emerald-600 mt-3 truncate font-mono">
+          <p className="text-2xl font-black text-slate-900 mt-3 truncate font-mono">
             {formatMoney(stats?.totalRevenue || 0)}
           </p>
           <p className="text-[11px] text-slate-500 mt-1 font-medium">Tổng thù lao công trình</p>
@@ -226,7 +226,7 @@ export default function TechnicianDashboard() {
       {/* Safety Alert */}
       <div className="bg-white border border-slate-200 text-slate-800 p-5 rounded-2xl text-xs space-y-2 shadow-xs">
         <p className="font-bold flex items-center gap-2 text-slate-900">
-          <AlertTriangle className="w-4 h-4 text-amber-600" />
+          <AlertTriangle className="w-4 h-4 text-slate-700" strokeWidth={1.75} />
           <span>Nguyên tắc an toàn lao động &amp; bảo vệ tài sản:</span>
         </p>
         <ul className="list-disc list-inside space-y-1 text-slate-600 pl-1">

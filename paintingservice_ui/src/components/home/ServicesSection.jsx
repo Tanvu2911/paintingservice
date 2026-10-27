@@ -59,16 +59,15 @@ export default function ServicesSection({ services, loadingServices, onSelectSer
                 <ScrollReveal
                   key={srv.id}
                   animation="fade-up"
-                  delay={(index % 3) * 120}
                   className="h-full"
                 >
                   <div
                     onClick={() => onSelectService(srv)}
-                    className="h-full bg-white/95 backdrop-blur-xs rounded-3xl border border-slate-200/90 p-7 shadow-xs hover:shadow-2xl hover:border-blue-400/80 transition-all duration-300 flex flex-col justify-between group hover:-translate-y-1.5 hover:scale-[1.02] cursor-pointer"
+                    className="h-full bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-xs hover:shadow-md hover:border-blue-300 transition-all duration-200 flex flex-col justify-between group cursor-pointer"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-5">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center group-hover:bg-[#1E3A8A] group-hover:text-white group-hover:scale-110 transition-all duration-300 shadow-xs">
+                        <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#1E3A8A] flex items-center justify-center group-hover:bg-[#1E3A8A] group-hover:text-white transition-colors duration-200 shadow-2xs">
                           <ServiceIcon className="w-6 h-6" />
                         </div>
                         <span className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-blue-50 text-[#1E3A8A] border border-blue-200 group-hover:bg-blue-100 transition-colors">

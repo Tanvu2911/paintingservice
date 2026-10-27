@@ -24,7 +24,7 @@ export default function DataTable({
     <div
       className={`rounded-2xl overflow-hidden ${
         isDark
-          ? "bg-slate-800/60 border border-slate-700/60 shadow-lg shadow-black/20"
+          ? "bg-[#1E3A8A]/10 border border-blue-900/30 shadow-lg"
           : "bg-white shadow-xs border border-slate-200/90"
       }`}
     >
@@ -34,7 +34,7 @@ export default function DataTable({
             <tr
               className={`uppercase text-[10.5px] font-black tracking-wider ${
                 isDark
-                  ? "bg-slate-900/50 text-slate-400 border-b border-slate-700/50"
+                  ? "bg-[#1E3A8A]/20 text-blue-200 border-b border-blue-800/40"
                   : "bg-slate-50/80 text-slate-500 border-b border-slate-200/70"
               }`}
             >

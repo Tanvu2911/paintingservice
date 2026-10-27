@@ -45,8 +45,8 @@ export default function AssignWarrantySurveyorModal({
             <div className="flex gap-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
               {[
                 { id: "all", label: `Tất cả (${surveyors?.length || 0})` },
-                { id: "district", label: "★ Cùng khu vực" },
-                { id: "idle", label: "⚡ Đang rảnh / Hoạt động" },
+                { id: "district", label: "Cùng khu vực" },
+                { id: "idle", label: "Đang rảnh / Hoạt động" },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -54,8 +54,8 @@ export default function AssignWarrantySurveyorModal({
                   onClick={() => setSupervisorModalTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] whitespace-nowrap transition cursor-pointer ${
                     supervisorModalTab === tab.id
-                      ? "bg-blue-600 text-white shadow-xs"
-                      : "bg-slate-50 text-slate-500 hover:bg-slate-50"
+                      ? "bg-[#1E3A8A] text-white shadow-xs"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
                   {tab.label}
@@ -129,8 +129,8 @@ export default function AssignWarrantySurveyorModal({
                           </span>
 
                           {isDistrictMatch && (
-                            <span className="text-[10px] font-semibold bg-blue-600 text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
-                              ★ Cùng khu vực
+                            <span className="text-[10px] font-semibold bg-[#1E3A8A] text-white px-1.5 py-0.5 rounded shrink-0 leading-none">
+                              Cùng khu vực
                             </span>
                           )}
                         </div>
@@ -186,7 +186,7 @@ export default function AssignWarrantySurveyorModal({
           <button
             type="submit"
             disabled={submittingSurveyor}
-            className="px-5 py-2 bg-blue-600 hover:bg-blue-600 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5 text-center leading-normal"
+            className="px-5 py-2 bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold rounded-lg transition cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-1.5 text-center leading-normal"
           >
             <UserCheck className="w-4 h-4 shrink-0" />
             <span>{submittingSurveyor ? "Đang gán..." : "Xác Nhận Phân Công"}</span>

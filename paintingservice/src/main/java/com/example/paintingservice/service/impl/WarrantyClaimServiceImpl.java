@@ -2,6 +2,7 @@ package com.example.paintingservice.service.impl;
 
 import com.example.paintingservice.dto.WarrantyClaimDto;
 import com.example.paintingservice.entity.Booking;
+import com.example.paintingservice.entity.Role;
 import com.example.paintingservice.entity.SalaryHistory;
 import com.example.paintingservice.entity.StaffProfile;
 import com.example.paintingservice.entity.User;
@@ -211,9 +212,10 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
         WarrantyClaim claim = getClaimOrThrow(claimId);
         User surveyor = resolveStaffUser(surveyorId);
 
-        boolean isSupervisor = surveyor.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName());
+        boolean isSupervisor = surveyor.getRole() != null && 
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(surveyor.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(surveyor.getRole().getName()));
         if (!isSupervisor) {
-            throw new RuntimeException("Nhân sự @" + surveyor.getUsername() + " không phải là Giám sát viên (ROLE_SUPERVISOR), không thể phân công khảo sát bảo hành!");
+            throw new RuntimeException("Nhân sự @" + surveyor.getUsername() + " không phải là Giám sát viên (ROLE_SURVEYOR), không thể phân công khảo sát bảo hành!");
         }
 
         claim.setSurveyor(surveyor);
@@ -374,7 +376,7 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
         report.setFaultType(faultType != null && !faultType.isBlank() ? faultType : "COMPANY_FAULT");
         report.setSurveyNote(surveyNote != null ? surveyNote.trim() : "");
         report.setMaterialNote(materialNote != null ? materialNote.trim() : "");
-        report.setSuggestedPrice("COMPANY_FAULT".equalsIgnoreCase(report.getFaultType())
+        report.setSuggestedPrice(("COMPANY_FAULT".equalsIgnoreCase(report.getFaultType()) || "THI_CONG_LOI".equalsIgnoreCase(report.getFaultType()))
                 ? BigDecimal.ZERO
                 : (suggestedPrice != null ? suggestedPrice : BigDecimal.ZERO));
 
@@ -391,7 +393,8 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
         WarrantyClaim claim = getClaimOrThrow(claimId);
         User technician = resolveStaffUser(technicianId);
 
-        boolean isSupervisor = technician.getRole() != null && "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName());
+        boolean isSupervisor = technician.getRole() != null && 
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(technician.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName()));
         if (isSupervisor) {
             throw new RuntimeException("Nhân sự @" + technician.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật khắc phục bảo hành!");
         }
@@ -402,7 +405,12 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
             getOrCreateReport(claim).setAdminNote(adminNote.trim());
         }
 
-        if (workerSalary != null && workerSalary.compareTo(BigDecimal.ZERO) >= 0) {
+        // Logic 3: Nếu nguyên nhân bảo hành là THI_CONG_LOI / COMPANY_FAULT và thợ sửa trùng với thợ cũ -> thù lao = 0 VNĐ
+        boolean isSelfFixing = warrantyPaymentService.isWarrantyTechnicianSelfFixing(claim, technicianId);
+        BigDecimal effectiveWorkerSalary = isSelfFixing ? BigDecimal.ZERO : workerSalary;
+
+        if (isSelfFixing || (effectiveWorkerSalary != null && effectiveWorkerSalary.compareTo(BigDecimal.ZERO) >= 0)) {
+            BigDecimal salaryToSave = effectiveWorkerSalary != null ? effectiveWorkerSalary : BigDecimal.ZERO;
             SalaryHistory sh = salaryHistoryRepository
                     .findByWarrantyClaimIdAndRoleInBooking(claim.getId(), "TECHNICIAN")
                     .orElse(null);
@@ -412,13 +420,13 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
                         .warrantyClaim(claim)
                         .worker(technician)
                         .roleInBooking("TECHNICIAN")
-                        .amountEarned(workerSalary)
+                        .amountEarned(salaryToSave)
                         .paymentStatus(SalaryStatus.UNPAID)
                         .calculatedAt(LocalDateTime.now())
                         .build();
             } else {
                 sh.setWorker(technician);
-                sh.setAmountEarned(workerSalary);
+                sh.setAmountEarned(salaryToSave);
             }
             salaryHistoryRepository.save(sh);
         }
@@ -438,25 +446,32 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
     public WarrantyClaimDto updateSalaries(Long claimId, BigDecimal workerSalary, BigDecimal surveyorSalary) {
         WarrantyClaim claim = getClaimOrThrow(claimId);
 
-        if (workerSalary != null && workerSalary.compareTo(BigDecimal.ZERO) >= 0 && claim.getTechnician() != null) {
-            SalaryHistory techSh = salaryHistoryRepository
-                    .findByWarrantyClaimIdAndRoleInBooking(claim.getId(), "TECHNICIAN")
-                    .orElse(null);
-            if (techSh == null) {
-                techSh = SalaryHistory.builder()
-                        .booking(claim.getBooking())
-                        .warrantyClaim(claim)
-                        .worker(claim.getTechnician())
-                        .roleInBooking("TECHNICIAN")
-                        .amountEarned(workerSalary)
-                        .paymentStatus(SalaryStatus.UNPAID)
-                        .calculatedAt(LocalDateTime.now())
-                        .build();
-            } else {
-                techSh.setAmountEarned(workerSalary);
-                techSh.setWorker(claim.getTechnician());
+        if (claim.getTechnician() != null) {
+            // Logic 3: Nếu thợ cũ tự khắc phục lỗi thi công (THI_CONG_LOI / COMPANY_FAULT), tiền công = 0 VNĐ
+            boolean isSelfFixing = warrantyPaymentService.isWarrantyTechnicianSelfFixing(claim, claim.getTechnician().getId());
+            BigDecimal effectiveWorkerSalary = isSelfFixing ? BigDecimal.ZERO : workerSalary;
+
+            if (isSelfFixing || (effectiveWorkerSalary != null && effectiveWorkerSalary.compareTo(BigDecimal.ZERO) >= 0)) {
+                BigDecimal salaryToSave = effectiveWorkerSalary != null ? effectiveWorkerSalary : BigDecimal.ZERO;
+                SalaryHistory techSh = salaryHistoryRepository
+                        .findByWarrantyClaimIdAndRoleInBooking(claim.getId(), "TECHNICIAN")
+                        .orElse(null);
+                if (techSh == null) {
+                    techSh = SalaryHistory.builder()
+                            .booking(claim.getBooking())
+                            .warrantyClaim(claim)
+                            .worker(claim.getTechnician())
+                            .roleInBooking("TECHNICIAN")
+                            .amountEarned(salaryToSave)
+                            .paymentStatus(SalaryStatus.UNPAID)
+                            .calculatedAt(LocalDateTime.now())
+                            .build();
+                } else {
+                    techSh.setAmountEarned(salaryToSave);
+                    techSh.setWorker(claim.getTechnician());
+                }
+                salaryHistoryRepository.save(techSh);
             }
-            salaryHistoryRepository.save(techSh);
         }
 
         if (surveyorSalary != null && surveyorSalary.compareTo(BigDecimal.ZERO) >= 0 && claim.getSurveyor() != null) {
