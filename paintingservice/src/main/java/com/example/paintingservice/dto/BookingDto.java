@@ -92,6 +92,8 @@ public class BookingDto {
 
     private BigDecimal suggestedTotalPrice;
     private LocalDateTime quoteExpiresAt;
+    private String surveyMaterialsJson;
+    private Double baseMaterialCost;
     // ================================
 
     private LocalDateTime createdAt;

@@ -21,11 +21,13 @@ import {
   Clock,
   User,
   CheckCircle2,
+  Palette,
 } from "lucide-react";
 import AxiosConfig from "../../util/AxiosConfig";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import AddressMapModal from "../../components/common/AddressMapModal";
 import StaffDetailModal from "../../components/common/StaffDetailModal";
+import PaintColorCatalogModal from "../../components/common/PaintColorCatalogModal";
 import {
   HANOI_DISTRICTS,
   TIME_SLOT_GROUPS,
@@ -81,6 +83,7 @@ export default function CustomerBooking() {
   const [formerSupervisors, setFormerSupervisors] = useState([]);
   const [selectedSupervisorId, setSelectedSupervisorId] = useState(null);
   const [selectedStaffProfile, setSelectedStaffProfile] = useState(null);
+  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
 
   const setForm = (key, value) => {
     setFormState((prev) => ({ ...prev, [key]: value }));
@@ -468,6 +471,27 @@ export default function CustomerBooking() {
                 <span>{errors.selectedServiceId}</span>
               </p>
             )}
+
+            {/* Tham khảo bảng màu & vật tư sơn */}
+            <div className="p-3.5 bg-gradient-to-r from-blue-50/80 to-amber-50/60 rounded-xl border border-blue-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#1E3A8A] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  <Palette className="w-5 h-5 text-amber-400" />
+                </div>
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900">Bảng màu &amp; Đơn giá sơn tham khảo</h4>
+                  <p className="text-[11px] text-slate-500">Tra cứu các dòng sơn Dulux, Jotun, Kova kèm đơn giá và định mức thùng</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCatalogModalOpen(true)}
+                className="px-3.5 py-1.5 rounded-lg bg-[#1E3A8A] hover:bg-blue-900 text-white text-xs font-bold shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <Palette className="w-3.5 h-3.5 text-amber-300" />
+                <span>Xem bảng màu &amp; giá</span>
+              </button>
+            </div>
           </div>
 
           {/* BƯỚC 2: ĐỊA CHỈ & THỜI GIAN KHẢO SÁT */}
@@ -954,6 +978,12 @@ export default function CustomerBooking() {
         isOpen={Boolean(selectedStaffProfile)}
         onClose={() => setSelectedStaffProfile(null)}
         staff={selectedStaffProfile}
+      />
+
+      {/* Modal Bảng màu & Đơn giá sơn tham khảo */}
+      <PaintColorCatalogModal
+        isOpen={catalogModalOpen}
+        onClose={() => setCatalogModalOpen(false)}
       />
     </div>
   );

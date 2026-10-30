@@ -89,10 +89,11 @@ public class SecurityConfig {
                                 "/error",
                                 "/api/payments/vnpay/**") // Endpoint IPN & return URL của VNPay
                         .permitAll()
-                        // Cho phép xem danh sách dịch vụ, đánh giá, danh sách nhân viên công khai
+                        // Cho phép xem danh sách dịch vụ, đánh giá, danh sách nhân viên và bảng màu sơn công khai
                         .requestMatchers(HttpMethod.GET, "/api/services", "/api/services/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/staff", "/api/staff/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/paint-catalogs", "/api/paint-catalogs/**").permitAll()
                         // 2. Tất cả các request còn lại bắt buộc phải xác thực (Authenticated)
                         .anyRequest().authenticated())
                 // Xử lý khi xác thực thất bại (401 Unauthorized) trả về JSON chuẩn

@@ -111,7 +111,7 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       {/* Main Header */}
       <header className="bg-white border-b border-slate-200/80 sticky top-0 z-40 shadow-xs backdrop-blur-md bg-white/95">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           {/* Logo - Precision Paint Navy */}
           <Link
             to="/home"

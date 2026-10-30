@@ -94,6 +94,9 @@ export default function TechnicianJobDetailModal({
   const status = myStatus || selectedJob.status || "";
   const allServices = selectedJob.bookingServices || [];
   const activeServices = allServices.filter((s) => !s.cancelled);
+  const displayServices = [...allServices].sort(
+    (a, b) => (a.cancelled ? 1 : 0) - (b.cancelled ? 1 : 0)
+  );
 
   // Gói dịch vụ do thợ này phụ trách
   const myServices = activeServices.filter(
@@ -278,7 +281,7 @@ export default function TechnicianJobDetailModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {allServices.map((bs, idx) => {
+                  {displayServices.map((bs, idx) => {
                     const isCancelled = Boolean(bs.cancelled);
                     const isMyJob =
                       !isCancelled &&
@@ -292,16 +295,16 @@ export default function TechnicianJobDetailModal({
                     return (
                       <tr
                         key={bs.id || idx}
-                        className={`transition ${
+                        className={`transition text-xs ${
                           isCancelled
-                            ? "bg-slate-50/60 text-slate-400 line-through"
+                            ? "bg-slate-50/60 text-slate-400 opacity-60"
                             : isMyJob
                             ? "bg-slate-50 font-medium"
                             : "hover:bg-slate-50/50"
                         }`}
                       >
                         {/* 1. Tên dịch vụ */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`font-semibold ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
                               {bs.serviceName || `Gói dịch vụ #${idx + 1}`}
@@ -325,7 +328,7 @@ export default function TechnicianJobDetailModal({
                         </td>
 
                         {/* 2. Khối lượng */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {area && !isCancelled ? (
                             <span className="font-semibold text-slate-800">{area} m²</span>
                           ) : (
@@ -334,7 +337,7 @@ export default function TechnicianJobDetailModal({
                         </td>
 
                         {/* 3. Đơn giá & Thành tiền */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {isCancelled ? (
                             <span className="text-slate-400 line-through">0 VNĐ</span>
                           ) : priceInfo.finalPrice > 0 ? (
@@ -354,7 +357,7 @@ export default function TechnicianJobDetailModal({
                         </td>
 
                         {/* 4. Nhân sự phụ trách */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {bs.technicianName ? (
                             <span className={`font-medium ${isMyJob ? "text-slate-900 font-bold" : "text-slate-600"}`}>
                               @{bs.technicianName}
@@ -365,7 +368,7 @@ export default function TechnicianJobDetailModal({
                         </td>
 
                         {/* 5. Trạng thái hạng mục */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {isCancelled ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-300 line-through">
                               Đã hủy
@@ -529,16 +532,16 @@ export default function TechnicianJobDetailModal({
                         Chưa có ảnh khảo sát hiện trạng công trình.
                       </p>
                     ) : (
-                      <div className="flex flex-wrap gap-3">
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                         {surveyImages.map((url, idx) => (
                           <div
                             key={idx}
                             onClick={() => setSelectedPreviewImage?.(url)}
-                            className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
+                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
                           >
                             <img src={url} alt={`img-${idx}`} className="w-full h-full object-cover group-hover:scale-105 transition" />
                             <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                              <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
+                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </div>
                           </div>
                         ))}

@@ -176,6 +176,10 @@ public class BookingMapper {
                     }
                 }
                 dto.setLatestDetail(latest);
+                if (latest != null) {
+                    dto.setSurveyMaterialsJson(latest.getSurveyMaterialsJson());
+                    dto.setBaseMaterialCost(latest.getBaseMaterialCost());
+                }
             }
         } catch (Exception ignored) {
             // Phòng hờ LazyInitializationException

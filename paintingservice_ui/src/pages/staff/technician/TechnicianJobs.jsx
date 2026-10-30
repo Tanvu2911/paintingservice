@@ -557,65 +557,20 @@ export default function TechnicianJobs() {
                       className="hover:bg-slate-50/80 transition group cursor-pointer"
                     >
                       {/* 1. Mã & Dịch vụ */}
-                      <td className="py-3.5 px-4 align-middle">
+                      <td className="py-2.5 px-4 align-middle">
                         <div className="flex items-center gap-1.5 font-bold">
                           <span className="font-mono text-slate-900 group-hover:text-slate-700 transition">
                             #ĐH-{job.id}
                           </span>
                           <span className="text-slate-300">·</span>
-                          {job.bookingServices && job.bookingServices.length > 0 ? (
-                            <span className="text-slate-800 font-semibold bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
-                              {job.bookingServices.filter((s) => !s.cancelled).length} hạng mục thi công
-                            </span>
-                          ) : (
-                            <span className="text-slate-800 truncate max-w-[140px]">
-                              {job.serviceName || job.service?.name || "Sơn sửa nhà"}
-                            </span>
-                          )}
+                          <span className="text-slate-800 font-semibold truncate max-w-[180px]" title={job.serviceName}>
+                            {job.serviceName || (job.bookingServices?.length ? `${job.bookingServices.filter((s) => !s.cancelled).length} gói thi công` : "Sơn sửa nhà")}
+                          </span>
                         </div>
-                        {/* Visual Badges cho các gói dịch vụ */}
-                        {job.bookingServices && job.bookingServices.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1.5 max-w-xs">
-                            {job.bookingServices.map((bs, idx) => {
-                              const isC = Boolean(bs.cancelled);
-                              const isMyPart =
-                                !isC &&
-                                ((currentUser?.username && bs.technicianName?.toLowerCase() === currentUser.username.toLowerCase()) ||
-                                  (currentUser?.id && bs.technicianId && String(bs.technicianId) === String(currentUser.id)));
-                              const area = bs.actualArea || bs.estimatedArea;
-
-                              return (
-                                <span
-                                  key={bs.id || idx}
-                                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded border flex items-center gap-1 ${
-                                    isC
-                                      ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                                      : isMyPart
-                                      ? "bg-[#F59E0B] text-white border-amber-500 font-bold shadow-2xs"
-                                      : "bg-white text-slate-700 border-slate-200"
-                                  }`}
-                                >
-                                  <span>{bs.serviceName}</span>
-                                  {area && !isC && (
-                                    <span className="font-mono text-[9px] px-1 rounded bg-slate-100 text-slate-800">
-                                      {area}m²
-                                    </span>
-                                  )}
-                                  {isMyPart && (
-                                    <span className="text-[8.5px] bg-white/20 text-white px-1 rounded uppercase tracking-wider font-bold">
-                                      Của bạn
-                                    </span>
-                                  )}
-                                  {isC && <span className="text-[9px] text-slate-400 no-underline">(Đã hủy)</span>}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
                         {(job.expectedStartDate || job.appointmentDate) && (
-                          <div className="text-[10.5px] text-slate-500 mt-1 flex items-center gap-1">
+                          <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
                             <Calendar className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.5} />
-                            <span>Ngày hẹn: {formatDate(job.expectedStartDate || job.appointmentDate)}</span>
+                            <span>Hẹn: {formatDate(job.expectedStartDate || job.appointmentDate)}</span>
                           </div>
                         )}
                       </td>

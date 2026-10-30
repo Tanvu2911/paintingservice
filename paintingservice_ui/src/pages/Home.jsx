@@ -11,6 +11,7 @@ import TechnicianSection from "../components/home/TechnicianSection";
 import CommitmentsSection from "../components/home/CommitmentsSection";
 import TestimonialsSection from "../components/home/TestimonialsSection";
 import BrandPartnersSection from "../components/home/BrandPartnersSection";
+import ColorShowcaseSection from "../components/home/ColorShowcaseSection";
 import HomeFooter from "../components/home/HomeFooter";
 
 export default function Home({ user, onLogout, showToast }) {
@@ -162,8 +163,11 @@ export default function Home({ user, onLogout, showToast }) {
         onSelectService={handleSelectService}
       />
 
+      {/* 3.1 Bảng màu sơn xu hướng & Trực quan đổi màu */}
+      <ColorShowcaseSection />
+
       {/* 4. Quy trình làm việc 4 bước */}
-      <WorkflowSection onBookingCTA={handleBookingCTA} />
+      <WorkflowSection />
 
       {/* 4.1 Đội ngũ thợ lành nghề */}
       <TechnicianSection
@@ -172,7 +176,7 @@ export default function Home({ user, onLogout, showToast }) {
       />
 
       {/* 5. Cam kết vàng */}
-      <CommitmentsSection onBookingCTA={handleBookingCTA} />
+      <CommitmentsSection />
 
       {/* 6. Đánh giá khách hàng */}
       <TestimonialsSection />

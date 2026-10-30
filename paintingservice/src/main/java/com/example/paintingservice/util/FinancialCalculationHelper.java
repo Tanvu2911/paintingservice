@@ -67,14 +67,11 @@ public final class FinancialCalculationHelper {
     }
 
     /**
-     * Tính tiền tất toán 70% cộng thêm vật tư phát sinh (nếu có).
+     * Tính tiền tất toán 70% theo mô hình trọn gói Fixed-Price (Tuyệt đối không thu thêm tiền vật tư thiếu từ khách hàng).
      */
     public static BigDecimal calculateRemainingWithMaterial(BigDecimal totalContract, BigDecimal materialCostTotal) {
-        BigDecimal baseRemaining = calculateRemainingAmount(totalContract);
-        BigDecimal material = (materialCostTotal != null && materialCostTotal.compareTo(BigDecimal.ZERO) > 0)
-                ? materialCostTotal
-                : BigDecimal.ZERO;
-        return baseRemaining.add(material);
+        // Hợp đồng trọn gói: Khách chỉ trả cố định 70% còn lại theo hợp đồng
+        return calculateRemainingAmount(totalContract);
     }
 
     /**
@@ -152,6 +149,19 @@ public final class FinancialCalculationHelper {
         BigDecimal pool = netLaborPool != null ? netLaborPool : BigDecimal.ZERO;
         BigDecimal material = origMaterialCost != null ? origMaterialCost : BigDecimal.ZERO;
         return pool.multiply(AppConstants.PLATFORM_COMMISSION_RATE).add(material).setScale(0, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Lợi nhuận ròng Công ty = (NetLaborPool * 30%) - extraMaterialCost
+     * (Trích từ 30% doanh thu quản lý sàn để bù phần vật tư thiếu).
+     */
+    public static BigDecimal calculatePlatformNetProfit(BigDecimal netLaborPool, BigDecimal extraMaterialCost) {
+        BigDecimal pool = netLaborPool != null ? netLaborPool : BigDecimal.ZERO;
+        BigDecimal extra = (extraMaterialCost != null && extraMaterialCost.compareTo(BigDecimal.ZERO) > 0)
+                ? extraMaterialCost
+                : BigDecimal.ZERO;
+        BigDecimal share = pool.multiply(AppConstants.PLATFORM_COMMISSION_RATE);
+        return share.subtract(extra).setScale(0, RoundingMode.HALF_UP);
     }
 
     /**

@@ -21,6 +21,8 @@ public class BookingDetailDto {
     private String materialShortage;
     private Double actualArea;
     private String actualAreas;
+    private String surveyMaterialsJson;
+    private Double baseMaterialCost;
     private Boolean supervisorAccepted;
     private Boolean customerAccepted;
     private LocalDateTime createdAt;

@@ -40,6 +40,8 @@ import StaffDetailModal from "../../components/common/StaffDetailModal";
 import QuoteResponseModal from "../../components/common/QuoteResponseModal";
 import WarrantyClaimModal from "../../components/common/WarrantyClaimModal";
 import WarrantyClaimList from "../../components/common/WarrantyClaimList";
+import TwoPartPriceBreakdown from "../../components/common/TwoPartPriceBreakdown";
+import PaintColorCatalogModal from "../../components/common/PaintColorCatalogModal";
 import { formatMoney } from "../../util/formatters";
 import {
   formatDate,
@@ -90,6 +92,7 @@ export default function BookingDetail(props) {
   const [quoteResponseModalOpen, setQuoteResponseModalOpen] = useState(false);
   const [warrantyClaims, setWarrantyClaims] = useState([]);
   const [warrantyModalOpen, setWarrantyModalOpen] = useState(false);
+  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
 
   const hasActiveWarrantyClaim = useMemo(() => {
     return warrantyClaims.some(
@@ -426,7 +429,34 @@ export default function BookingDetail(props) {
     );
   }
 
-  const financials = calculateFinancials(booking, dailyReports);
+  const surveyDetail =
+    (bookingDetails && bookingDetails.length > 0 ? bookingDetails[0] : null) ||
+    booking?.latestDetail ||
+    (booking?.bookingDetails && booking.bookingDetails[0]) ||
+    null;
+
+  let orderSurveyMaterials = [];
+  try {
+    if (booking?.surveyMaterialsJson) {
+      orderSurveyMaterials = JSON.parse(booking.surveyMaterialsJson);
+    } else if (surveyDetail?.surveyMaterialsJson) {
+      orderSurveyMaterials = JSON.parse(surveyDetail.surveyMaterialsJson);
+    }
+  } catch (e) {
+    orderSurveyMaterials = [];
+  }
+
+  const augmentedBooking = {
+    ...booking,
+    latestDetail: surveyDetail,
+    surveyMaterialsJson: booking?.surveyMaterialsJson || surveyDetail?.surveyMaterialsJson,
+    surveyMaterials:
+      Array.isArray(surveyDetail?.surveyMaterials) && surveyDetail.surveyMaterials.length > 0
+        ? surveyDetail.surveyMaterials
+        : orderSurveyMaterials,
+  };
+
+  const financials = calculateFinancials(augmentedBooking, dailyReports);
   const total = financials.total;
   const deposit = financials.deposit;
   const remaining = financials.remaining;
@@ -462,19 +492,14 @@ export default function BookingDetail(props) {
     ["PENDING", "SURVEY_ASSIGNED", "SURVEYING", "ACCEPTED", "WAITING_CUSTOMER_SIGNATURE", "WAITING_ADMIN_QUOTE", "WAITING_CUSTOMER_QUOTE_APPROVAL", "CUSTOMER_ACCEPTED_QUOTE", "WAITING_DEPOSIT"].includes(booking.status) &&
     (!contract || !contract.customerSigned);
 
-  const surveyDetail =
-    (bookingDetails && bookingDetails.length > 0 ? bookingDetails[0] : null) ||
-    booking?.latestDetail ||
-    (booking?.bookingDetails && booking.bookingDetails[0]) ||
-    null;
   const negInfo = parseNegotiationInfo(booking?.description);
   const displayDesc = negInfo.initialDesc || (!negInfo.hasNegotiation ? booking?.description : "") || "Không có ghi chú thêm.";
   const pastHistory = negInfo.history.filter((h) => !h.isCurrent);
 
   return (
     <div className="space-y-5 max-w-6xl mx-auto pb-12">
-      {/* 1. Top Header Card */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
+      {/* 1. Top Header Card (Sticky Header Tóm Tắt Gọn Gàng) */}
+      <div className="bg-white/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs sticky top-0 z-20 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -486,8 +511,11 @@ export default function BookingDetail(props) {
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900">
-                Công Trình #{booking.id}
+              <span className="font-mono font-bold text-xs bg-[#1E3A8A] text-white px-2.5 py-1 rounded-md">
+                #ĐH-{booking.id}
+              </span>
+              <h1 className="text-base sm:text-lg font-bold text-slate-900">
+                {booking.serviceName || "Hồ sơ công trình"}
               </h1>
               <StatusBadge status={booking.status} />
             </div>
@@ -523,7 +551,7 @@ export default function BookingDetail(props) {
                     ? "Xem Hợp Đồng"
                     : booking.status === "WAITING_CUSTOMER_SIGNATURE"
                     ? "Ký Hợp Đồng"
-                    : "Xem Dự Thảo Hợp Đồng"}
+                    : "Xem Dự Thảo"}
                 </span>
               </button>
             )}
@@ -536,6 +564,43 @@ export default function BookingDetail(props) {
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
+          </div>
+        </div>
+
+        {/* Khối định danh tóm tắt gọn gàng 1 lần duy nhất */}
+        <div className="pt-2.5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-slate-600">
+          <div className="flex items-center gap-2 min-w-0">
+            <User className="w-4 h-4 text-blue-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">Khách:</span>
+            <strong className="text-slate-900 font-bold truncate">{booking.customerName || user?.username || "Khách hàng"}</strong>
+          </div>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">Địa chỉ:</span>
+            <span className="text-slate-800 font-medium truncate" title={booking.address}>
+              {booking.address || "Hà Nội"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
+            <span className="text-slate-400 shrink-0">
+              {booking.expectedStartDate ? "Khởi công:" : "Hẹn KS:"}
+            </span>
+            <strong className="text-slate-900 font-bold truncate">
+              {booking.expectedStartDate
+                ? formatDate(booking.expectedStartDate)
+                : `${formatDate(booking.appointmentDate)} (${booking.appointmentTime?.slice(0, 5) || "08:00"})`}
+            </strong>
+          </div>
+
+          <div className="flex items-center gap-2 min-w-0">
+            <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="text-slate-400 shrink-0">Tổng tiền:</span>
+            <strong className="font-mono text-sm font-bold text-[#1E3A8A] truncate">
+              {total > 0 ? formatMoney(total) : "Chờ khảo sát"}
+            </strong>
           </div>
         </div>
       </div>
@@ -1029,13 +1094,27 @@ export default function BookingDetail(props) {
 
       {/* TAB 2: DỰ TOÁN & HỢP ĐỒNG */}
       {activeTab === "contract_quote" && (
-        <div className="space-y-4">
+        <div className="space-y-5">
+          {/* PHẦN 1: BÁO CÁO KHẢO SÁT HIỆN TRƯỜNG (NẾU CÓ) */}
+          {surveyDetail && (
+            <div>
+              <SurveyReportCard
+                surveyDetail={surveyDetail}
+                supervisorName={booking.supervisorName}
+                onPreviewImage={setPreviewImage}
+              />
+            </div>
+          )}
+
+          {/* PHẦN 2: BÁO GIÁ VÀ DỰ TOÁN CHI PHÍ (2 BẢNG + KHUNG TỔNG KẾT) */}
           <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#1E3A8A]" />
-                <span>Báo Giá &amp; Dự Toán Chi Phí</span>
-              </h3>
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                  Bảng Bóc Tách Dự Toán Chi Phí Chi Tiết
+                </h3>
+              </div>
               {booking.warrantyYears && (
                 <span className="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                   Bảo hành chính hãng {booking.warrantyYears} năm
@@ -1049,332 +1128,147 @@ export default function BookingDetail(props) {
                 <p className="font-bold text-slate-700">Dự toán đang được lập sau khi hoàn tất khảo sát.</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {/* 3 Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <span className="text-slate-400 block text-[10.5px]">Tổng dự toán</span>
-                    <span className="text-xl font-black text-[#1E3A8A] font-mono block mt-0.5">
-                      {formatMoney(total)}
-                    </span>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <span className="text-slate-400 block text-[10.5px]">Thời gian dự kiến</span>
-                    <span className="text-sm font-bold text-slate-800 block mt-0.5">
-                      {booking.estimatedDays ? `${booking.estimatedDays} ngày làm việc` : "3-5 ngày"}
-                    </span>
-                  </div>
-
-                  <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <span className="text-slate-400 block text-[10.5px]">Lịch khởi công</span>
-                    <span className="text-sm font-bold text-slate-800 block mt-0.5">
-                      {booking.expectedStartDate ? formatDate(booking.expectedStartDate) : "Chờ chốt ngày"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Báo cáo khảo sát thực tế từ Giám sát viên */}
-                {surveyDetail && (
-                  <div className="pt-2">
-                    <SurveyReportCard
-                      surveyDetail={surveyDetail}
-                      supervisorName={booking.supervisorName}
-                      onPreviewImage={setPreviewImage}
-                    />
-                  </div>
-                )}
-
-                {/* Danh sách bóc tách từng gói dịch vụ kèm nút Hủy trực tiếp */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between pb-1">
-                    <span className="text-xs font-bold text-slate-700 block">Chi tiết các gói dịch vụ trong dự toán:</span>
-                    <span className="text-[11px] font-bold text-[#1E3A8A] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {booking.bookingServices?.length || 1} gói
-                    </span>
-                  </div>
-                  {(booking.bookingServices && booking.bookingServices.length > 0
-                    ? booking.bookingServices
-                    : [
-                        {
-                          id: 1,
-                          serviceName: booking.serviceName || "Dịch vụ sơn chính",
-                          price: booking.totalAmount,
-                        },
-                      ]
-                  ).map((item, idx) => {
-                    const isWorkerDone = Boolean(item.technicianCompleted);
-                    const isSuperAccepted = Boolean(item.supervisorAccepted);
-                    const isCancelled = Boolean(item.cancelled);
-                    const priceInfo = getItemPriceInfo(item, booking);
-
-                    return (
-                      <div
-                        key={item.id || idx}
-                        className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition ${
-                          isCancelled
-                            ? "bg-rose-50/60 border-rose-200 opacity-70"
-                            : "bg-slate-50/80 border-slate-200"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`w-5 h-5 rounded font-bold text-[11px] flex items-center justify-center shrink-0 ${
-                                isCancelled ? "bg-rose-100 text-rose-500" : "bg-blue-100 text-[#1E3A8A]"
-                              }`}
-                            >
-                              {idx + 1}
-                            </span>
-                            <span
-                              className={`font-bold text-xs sm:text-sm truncate ${
-                                isCancelled ? "line-through text-slate-400" : "text-slate-900"
-                              }`}
-                            >
-                              {item.serviceName}
-                            </span>
-                            {(item.actualArea || item.estimatedArea) && (
-                              <span className={`text-[10.5px] px-2 py-0.5 rounded border ml-1.5 ${
-                                isCancelled
-                                  ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                                  : item.actualArea
-                                  ? "bg-blue-50 text-blue-800 border-blue-200 font-bold"
-                                  : "bg-slate-50 text-slate-600 border-slate-200"
-                              }`}>
-                                {item.actualArea ? `Đo đạc: ${item.actualArea} m²` : `Ước tính: ${item.estimatedArea} m²`}
-                              </span>
-                            )}
-                          </div>
-                          {isCancelled ? (
-                            <span className="font-mono text-xs text-rose-500 font-bold block pl-7 mt-0.5 line-through">
-                              Thành tiền: 0 đ (Đã hủy)
-                            </span>
-                          ) : priceInfo.isNegotiated ? (
-                            <div className="flex items-center gap-2 pl-7 mt-0.5 flex-wrap">
-                              <span className="font-mono font-bold text-xs sm:text-sm text-[#1E3A8A]">
-                                Sau thương lượng: {formatMoney(priceInfo.finalPrice)}
-                              </span>
-                              <span className="line-through text-gray-400 text-xs font-mono">
-                                {formatMoney(priceInfo.originalPrice)}
-                              </span>
-                            </div>
-                          ) : priceInfo.finalPrice > 0 ? (
-                            <span className="font-mono font-bold block pl-7 mt-0.5 text-[#1E3A8A]">
-                              Dự toán: {formatMoney(priceInfo.finalPrice)}
-                            </span>
-                          ) : null}
-
-                          {/* LỖI 3: Hiển thị Thợ phụ trách trong tab Dự toán */}
-                          {!isCancelled && (
-                            <div className="pl-7 mt-2 flex items-center gap-2 flex-wrap">
-                              <span className="text-[11px] text-slate-500 font-medium">Thợ phụ trách:</span>
-                              {item.technicianName ? (
-                                <div
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenStaffModal("technician", item);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-medium cursor-pointer transition border border-slate-200"
-                                  title="Bấm để xem hồ sơ thợ thi công"
-                                >
-                                  {item.technicianAvatar ? (
-                                    <img
-                                      src={item.technicianAvatar}
-                                      alt={item.technicianName}
-                                      className="w-4 h-4 rounded-full object-cover shrink-0"
-                                    />
-                                  ) : (
-                                    <div className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[9px] flex items-center justify-center shrink-0">
-                                      {item.technicianName.charAt(0).toUpperCase()}
-                                    </div>
-                                  )}
-                                  <span className="font-bold text-slate-900">@{item.technicianName}</span>
-                                  {item.technicianPhone && (
-                                    <span className="text-slate-500 font-mono">({item.technicianPhone})</span>
-                                  )}
-                                  <span className="text-slate-300">·</span>
-                                  <span className={`font-semibold ${
-                                    item.technicianCompleted
-                                      ? "text-emerald-700"
-                                      : item.technicianStarted
-                                      ? "text-[#1E3A8A]"
-                                      : item.technicianAccepted
-                                      ? "text-blue-700"
-                                      : "text-amber-700"
-                                  }`}>
-                                    {item.technicianCompleted
-                                      ? "Đã hoàn thành"
-                                      : item.technicianStarted
-                                      ? "Đang thi công"
-                                      : item.technicianAccepted
-                                      ? "Đã nhận việc"
-                                      : "Chờ nhận việc"}
-                                  </span>
-                                </div>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 italic bg-white px-2 py-0.5 rounded border border-slate-200">
-                                  <Clock className="w-3 h-3 text-slate-400" />
-                                  <span>Đang chờ phân công thợ</span>
-                                </span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 pl-7 sm:pl-0 flex-wrap">
-                          {isCancelled ? (
-                            <span className="text-[10.5px] font-semibold bg-rose-50 text-rose-800 px-2 py-0.5 rounded border border-rose-200 flex items-center gap-1">
-                              <Trash2 className="w-3 h-3" />
-                              Đã hủy
-                            </span>
-                          ) : isSuperAccepted ? (
-                            <span className="text-[10.5px] font-semibold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200">
-                              Giám sát đã duyệt
-                            </span>
-                          ) : isWorkerDone ? (
-                            <span className="text-[10.5px] font-semibold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded border border-indigo-200">
-                              Thợ đã xong
-                            </span>
-                          ) : (
-                            <span className="text-[10.5px] font-semibold bg-blue-50 text-[#1E3A8A] px-2 py-0.5 rounded border border-blue-200">
-                              Đang xử lý
-                            </span>
-                          )}
-
-                          {/* Nút hủy dịch vụ trực tiếp - chỉ hiện khi chưa hủy */}
-                          {canCancelServices && !isCancelled && (
-                            <button
-                              type="button"
-                              onClick={() => handleCancelServiceItem(item)}
-                              className="px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 rounded-lg transition flex items-center gap-1 cursor-pointer shrink-0 shadow-2xs"
-                              title="Hủy không làm dịch vụ này nữa"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              <span>Hủy gói này</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Split Deposit vs Final */}
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="space-y-1">
-                    <div>
-                      <span className="text-slate-500">Đợt 1 - Cọc 30%: </span>
-                      <strong className="text-slate-900 font-bold">{formatMoney(deposit)}</strong>
-                      {isDepositPaid ? (
-                        <span className="ml-2 text-[10px] font-semibold text-slate-900 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300">Đã nộp</span>
-                      ) : (
-                        <span className="ml-2 text-[10px] font-medium text-slate-600 bg-slate-200 px-1.5 py-0.2 rounded">Chờ cọc</span>
-                      )}
-                    </div>
-                    <div>
-                      <span className="text-slate-500">Đợt 2 - Tất toán 70%: </span>
-                      <strong className="text-slate-900 font-bold">{formatMoney(remaining)}</strong>
-                      {isFinalPaid ? (
-                        <span className="ml-2 text-[10px] font-semibold text-slate-900 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-300">Đã xong</span>
-                      ) : (
-                        <span className="ml-2 text-[10px] font-medium text-slate-400">Sau nghiệm thu</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {/* LỖI 4: Chỉ hiển thị nút Duyệt Báo Giá & Ký HĐ khi Admin đã phát hành chính thức */}
-                    {canAcceptQuote && (
-                      <button
-                        type="button"
-                        onClick={() => setQuoteResponseModalOpen(true)}
-                        className="px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs"
-                      >
-                        Đồng ý báo giá &amp; Ký hợp đồng điện tử
-                      </button>
-                    )}
-
-                    {booking.status === "WAITING_DEPOSIT" && !isDepositPaid && (
-                      <button
-                        type="button"
-                        onClick={() => handleBannerAction("pay_deposit")}
-                        className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      >
-                        <CreditCard className="w-4 h-4" />
-                        <span>Thanh toán Cọc 30%</span>
-                      </button>
-                    )}
-
-                    {(booking.status === "WAITING_FINAL_PAYMENT" || (booking.customerAccepted && !isFinalPaid)) && !isFinalPaid && (
-                      <button
-                        type="button"
-                        onClick={() => handleBannerAction("pay_final")}
-                        className="px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      >
-                        <CreditCard className="w-4 h-4" />
-                        <span>Tất toán 70% VNPay</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <TwoPartPriceBreakdown
+                booking={augmentedBooking}
+                surveyMaterials={orderSurveyMaterials}
+                canCancelServices={canCancelServices}
+                onCancelService={handleCancelServiceItem}
+                onOpenStaffModal={handleOpenStaffModal}
+                onOpenCatalog={() => setCatalogModalOpen(true)}
+              />
             )}
           </div>
 
-          {/* Hợp đồng */}
+          {/* PHẦN 3: HỢP ĐỒNG ĐIỆN TỬ & KẾ HOẠCH THANH TOÁN (GOM VỀ 1 HUB THỐNG NHẤT) */}
           {contract ? (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div className="flex items-center gap-2">
                   <FileSignature className="w-4 h-4 text-[#1E3A8A]" />
-                  <span>Hợp Đồng Điện Tử (#{contract.contractCode || `HD-${booking.id}`})</span>
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-2.5 bg-slate-50 rounded-xl flex items-center justify-between">
-                  <span className="text-slate-500">Khách hàng ký:</span>
-                  <span className={`font-bold ${contract.customerSigned ? "text-slate-900" : "text-slate-600"}`}>
-                    {contract.customerSigned ? "Đã ký" : "Chưa ký"}
+                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                    Hợp Đồng Điện Tử (#{contract.contractCode || `HD-${booking.id}`})
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      contract.customerSigned
+                        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+                        : "text-amber-700 bg-amber-50 border-amber-200"
+                    }`}
+                  >
+                    {contract.customerSigned ? "Khách hàng đã ký" : "Chờ khách hàng ký"}
+                  </span>
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                      contract.adminSigned
+                        ? "text-blue-700 bg-blue-50 border-blue-200"
+                        : "text-slate-600 bg-slate-50 border-slate-200"
+                    }`}
+                  >
+                    {contract.adminSigned ? "Precision Paint đã duyệt" : "Chờ kích hoạt cọc"}
                   </span>
                 </div>
-                <div className="p-2.5 bg-slate-50 rounded-xl flex items-center justify-between">
-                  <span className="text-slate-500">Precision Paint:</span>
-                  <span className={`font-bold ${contract.adminSigned ? "text-slate-900" : "text-slate-400"}`}>
-                    {contract.adminSigned ? "Đã duyệt" : "Chờ cọc 30%"}
-                  </span>
-                </div>
               </div>
 
-              <div className="flex gap-2 pt-1">
-                {contract.customerSigned ? (
-                  <button
-                    type="button"
-                    onClick={() => setContractModal(true)}
-                    className="flex-1 py-2.5 font-bold rounded-xl text-xs transition cursor-pointer bg-[#1E3A8A] hover:bg-blue-950 text-white"
-                  >
-                    Xem Chi Tiết Hợp Đồng
-                  </button>
-                ) : booking.status === "WAITING_CUSTOMER_SIGNATURE" ? (
-                  <button
-                    type="button"
-                    onClick={() => setContractModal(true)}
-                    className="flex-1 py-2.5 font-bold rounded-xl text-xs transition cursor-pointer bg-[#F59E0B] hover:bg-[#D97706] text-white"
-                  >
-                    Đồng ý báo giá &amp; Ký hợp đồng điện tử
-                  </button>
-                ) : (
-                  <div className="flex-1 py-2.5 px-3 bg-slate-100 text-slate-500 rounded-xl text-xs font-medium text-center">
-                    Hợp đồng đang chờ Quản trị viên phê duyệt và phát hành
+              {/* Tình trạng thanh toán cọc / tất toán */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-slate-500 block text-[11px]">Đợt 1 - Cọc triển khai (30%):</span>
+                    <strong className="text-slate-900 font-mono text-sm block mt-0.5">
+                      {formatMoney(deposit)}
+                    </strong>
                   </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      isDepositPaid
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border-amber-200"
+                    }`}
+                  >
+                    {isDepositPaid ? "Đã nộp cọc" : "Chờ thanh toán"}
+                  </span>
+                </div>
+
+                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
+                  <div>
+                    <span className="text-slate-500 block text-[11px]">Đợt 2 - Tất toán sau nghiệm thu (70%):</span>
+                    <strong className="text-slate-900 font-mono text-sm block mt-0.5">
+                      {formatMoney(remaining)}
+                    </strong>
+                  </div>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                      isFinalPaid
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-100 text-slate-500 border-slate-200"
+                    }`}
+                  >
+                    {isFinalPaid ? "Đã tất toán" : "Sau nghiệm thu"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Các nút hành động chính (Gom vào 1 hàng duy nhất) */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {/* 1. Nút Duyệt Báo Giá & Ký HĐ */}
+                {canAcceptQuote && (
+                  <button
+                    type="button"
+                    onClick={() => setQuoteResponseModalOpen(true)}
+                    className="flex-1 min-w-[200px] py-2.5 px-4 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                  >
+                    <FileSignature className="w-4 h-4" />
+                    <span>Đồng ý báo giá &amp; Ký hợp đồng điện tử</span>
+                  </button>
                 )}
+
+                {/* 2. Nút Xem HĐ */}
+                {contract.customerSigned && (
+                  <button
+                    type="button"
+                    onClick={() => setContractModal(true)}
+                    className="flex-1 min-w-[160px] py-2.5 px-4 bg-[#1E3A8A] hover:bg-blue-950 text-white font-bold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Xem Chi Tiết Hợp Đồng</span>
+                  </button>
+                )}
+
+                {/* 3. Nút Nộp Cọc VNPay */}
+                {booking.status === "WAITING_DEPOSIT" && !isDepositPaid && (
+                  <button
+                    type="button"
+                    onClick={() => handleBannerAction("pay_deposit")}
+                    className="flex-1 min-w-[180px] py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>Thanh toán Cọc 30% VNPay</span>
+                  </button>
+                )}
+
+                {/* 4. Nút Tất toán VNPay */}
+                {(booking.status === "WAITING_FINAL_PAYMENT" || (booking.customerAccepted && !isFinalPaid)) && !isFinalPaid && (
+                  <button
+                    type="button"
+                    onClick={() => handleBannerAction("pay_final")}
+                    className="flex-1 min-w-[180px] py-2.5 px-4 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>Tất toán 70% VNPay</span>
+                  </button>
+                )}
+
+                {/* 5. Nút Tải PDF */}
                 <button
                   type="button"
                   onClick={() => {
                     exportContractPDF(contract, booking);
                     showToast?.("Đã xuất file PDF hợp đồng thành công!", "success");
                   }}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition flex items-center gap-1 cursor-pointer"
+                  className="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition flex items-center gap-1.5 cursor-pointer shrink-0"
+                  title="Tải bản in hợp đồng PDF"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Tải PDF</span>
@@ -1382,12 +1276,16 @@ export default function BookingDetail(props) {
               </div>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-6 text-center text-xs text-slate-500">
-              {booking.status === "WAITING_ADMIN_QUOTE"
-                ? "Giám sát đã hoàn tất khảo sát. Ban quản trị đang thẩm định và lập báo giá chính thức cho bạn."
-                : ["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "ACCEPTED", "SURVEYING"].includes(booking.status)
-                ? "Đang trong quá trình khảo sát hiện trường. Hợp đồng điện tử sẽ được lập sau khi hoàn tất khảo sát và duyệt phương án."
-                : "Hợp đồng điện tử sẽ được phát hành chính thức sau khi Quản trị viên phê duyệt báo giá."}
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-5 text-center text-xs text-slate-500 space-y-1">
+              <FileSignature className="w-6 h-6 text-slate-300 mx-auto mb-1" />
+              <p className="font-semibold text-slate-700">Hợp đồng điện tử</p>
+              <p>
+                {booking.status === "WAITING_ADMIN_QUOTE"
+                  ? "Giám sát viên đã gửi kết quả khảo sát. Quản trị viên đang duyệt báo giá và soạn thảo hợp đồng chính thức cho quý khách."
+                  : ["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "ACCEPTED", "SURVEYING"].includes(booking.status)
+                  ? "Đang trong giai đoạn khảo sát hiện trạng. Hợp đồng điện tử sẽ tự động xuất bản sau khi hoàn tất khảo sát."
+                  : "Hợp đồng điện tử sẽ được phát hành chính thức sau khi Quản trị viên phê duyệt báo giá."}
+              </p>
             </div>
           )}
         </div>
@@ -1667,6 +1565,12 @@ export default function BookingDetail(props) {
         onConfirm={() => confirmDialog?.onConfirm?.()}
         title={confirmDialog?.title}
         message={confirmDialog?.message}
+      />
+
+      {/* Modal Bảng màu & Đơn giá sơn tham khảo */}
+      <PaintColorCatalogModal
+        isOpen={catalogModalOpen}
+        onClose={() => setCatalogModalOpen(false)}
       />
     </div>
   );

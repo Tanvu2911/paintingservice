@@ -21,15 +21,15 @@ export default function ServicesSection({ services, loadingServices, onSelectSer
       <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:32px_32px] opacity-25 pointer-events-none" />
 
       <div className="relative max-w-6xl mx-auto">
-        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] bg-blue-50 px-4 py-1.5 rounded-full border border-blue-200 shadow-xs">
-            Hạng Mục Dịch Vụ Của Chúng Tôi
+        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-14">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] bg-blue-50 px-3.5 py-1 rounded-full border border-blue-200">
+            Dịch Vụ
           </span>
-          <h3 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mt-3.5">
-            Gói Dịch Vụ Sơn Nhà Trọn Gói Precision Paint
+          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-3">
+            Dịch Vụ Thi Công Trọn Gói
           </h3>
-          <p className="text-sm text-slate-500 mt-2.5">
-            Chọn gói dịch vụ bên dưới để chuyển thẳng sang phần đặt lịch khảo sát đã chọn sẵn.
+          <p className="text-xs sm:text-sm text-slate-500 mt-2">
+            Báo giá minh bạch, vật tư chính hãng 100%, thợ lành nghề và bảo hành 5 năm.
           </p>
         </ScrollReveal>
 
@@ -98,24 +98,19 @@ export default function ServicesSection({ services, loadingServices, onSelectSer
                       </div>
                     </div>
 
-                    <div className="pt-4 border-t border-slate-100">
-                      <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider">
-                        Đơn giá cơ sở
+                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                      <div>
+                        <div className="text-[10.5px] text-slate-400 font-bold uppercase tracking-wider">
+                          Đơn giá cơ sở
+                        </div>
+                        <div className="text-base font-black text-[#1E3A8A] font-mono">
+                          {srv.basePrice ? `${formatMoney(srv.basePrice)}/m²` : "Theo dự toán"}
+                        </div>
                       </div>
-                      <div className="text-xl font-black text-[#1E3A8A] mb-3 font-mono">
-                        {srv.basePrice ? `${formatMoney(srv.basePrice)} / m²` : "Khảo sát báo giá"}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectService(srv);
-                        }}
-                        className="w-full py-3.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl text-xs transition-all shadow-md shadow-amber-500/20 flex items-center justify-center gap-1.5 cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-                      >
-                        <span>Chọn dịch vụ này</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1.5" />
-                      </button>
+                      <span className="text-xs font-bold text-slate-700 group-hover:text-[#1E3A8A] transition-colors flex items-center gap-1">
+                        <span>Dự toán &amp; Đặt lịch</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </span>
                     </div>
                   </div>
                 </ScrollReveal>

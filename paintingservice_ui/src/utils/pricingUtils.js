@@ -133,19 +133,80 @@ export function calculateActiveTotal(booking) {
   if (activeServices.length > 0) {
     itemsTotal = activeServices.reduce((sum, item) => {
       const { finalPrice } = getItemPriceInfo(item, booking);
-      return sum + finalPrice;
+      return sum + (finalPrice || 0);
     }, 0);
     hasValidItems = true;
   }
 
-  let total = Number(booking.totalAmount) || 0;
-  if (hasValidItems && itemsTotal > 0) {
-    // Nếu có gói bị hủy hoặc booking.totalAmount chưa có/bằng 0, ưu tiên tính từ items
-    if (services.some((s) => Boolean(s?.cancelled)) || total <= 0) {
-      total = itemsTotal;
+  // Phân tích vật tư sơn theo khảo sát thực tế (loại trừ vật tư của các dịch vụ đã bị hủy)
+  const cancelledServiceIds = new Set(
+    services.filter((s) => Boolean(s?.cancelled)).map((s) => String(s.id))
+  );
+
+  let materialCost = 0;
+  if (Array.isArray(booking.surveyMaterials) && booking.surveyMaterials.length > 0) {
+    materialCost = booking.surveyMaterials.reduce((sum, m) => {
+      // Nếu vật tư thuộc về gói dịch vụ đã bị hủy -> loại bỏ hoàn toàn
+      if (m.bookingServiceId && cancelledServiceIds.has(String(m.bookingServiceId))) {
+        return sum;
+      }
+      const qty = Number(m.quantity || 1);
+      const uPrice = Number(m.unitPrice || 0);
+      return sum + (m.totalPrice !== undefined && m.totalPrice !== null ? Number(m.totalPrice) : qty * uPrice);
+    }, 0);
+  } else {
+    const rawJson =
+      booking.surveyMaterialsJson ||
+      booking.latestDetail?.surveyMaterialsJson ||
+      (booking.bookingDetails && booking.bookingDetails[0]?.surveyMaterialsJson);
+    if (rawJson) {
+      try {
+        const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          materialCost = parsed.reduce((sum, m) => {
+            if (m.bookingServiceId && cancelledServiceIds.has(String(m.bookingServiceId))) {
+              return sum;
+            }
+            const qty = Number(m.quantity || 1);
+            const uPrice = Number(m.unitPrice || 0);
+            return sum + (m.totalPrice !== undefined && m.totalPrice !== null ? Number(m.totalPrice) : qty * uPrice);
+          }, 0);
+        }
+      } catch (e) {
+        // ignore
+      }
     }
-  } else if (total <= 0 && Number(booking.suggestedTotalPrice) > 0) {
-    total = Number(booking.suggestedTotalPrice);
+  }
+
+  if (materialCost <= 0 && cancelledServiceIds.size === 0) {
+    materialCost = Number(
+      booking.baseMaterialCost ||
+        booking.latestDetail?.baseMaterialCost ||
+        (booking.bookingDetails && booking.bookingDetails[0]?.baseMaterialCost) ||
+        0
+    );
+  }
+
+  const surveyCalculatedTotal = itemsTotal + materialCost;
+
+  let total = Number(booking.totalAmount) || 0;
+
+  // Nếu đang ở trạng thái khảo sát xong chờ admin báo giá (WAITING_ADMIN_QUOTE)
+  // hoặc totalAmount chưa có/bằng 0: ưu tiên tổng tính từ khảo sát (nhân công + vật tư)
+  if (booking.status === "WAITING_ADMIN_QUOTE") {
+    if (surveyCalculatedTotal > 0) {
+      total = surveyCalculatedTotal;
+    } else if (Number(booking.suggestedTotalPrice) > 0) {
+      total = Number(booking.suggestedTotalPrice);
+    }
+  } else if (services.some((s) => Boolean(s?.cancelled)) || total <= 0) {
+    if (surveyCalculatedTotal > 0) {
+      total = surveyCalculatedTotal;
+    } else if (hasValidItems && itemsTotal > 0) {
+      total = itemsTotal;
+    } else if (Number(booking.suggestedTotalPrice) > 0) {
+      total = Number(booking.suggestedTotalPrice);
+    }
   }
 
   return Math.round(total);
@@ -160,17 +221,16 @@ export function calculateDeposit(total) {
 }
 
 /**
- * Tính tiền tất toán 70% (+ vật tư phát sinh nếu có)
+ * Tính tiền tất toán 70% theo mô hình trọn gói Fixed-Price (Tuyệt đối không thu thêm tiền vật tư thiếu từ khách)
  */
 export function calculateRemaining(total, materialCostTotal = 0) {
   const num = Number(total) || 0;
   const baseRemaining = Math.max(0, num - calculateDeposit(num));
-  const material = Number(materialCostTotal) || 0;
-  return Math.round(baseRemaining + material);
+  return Math.round(baseRemaining);
 }
 
 /**
- * Tính toán tài chính tổng hợp toàn bộ thông số của đơn hàng
+ * Tính toán tài chính tổng hợp toàn bộ thông số của đơn hàng theo mô hình trọn gói
  * @param {Object} booking
  * @param {Array} dailyReports
  */
@@ -190,7 +250,8 @@ export function calculateFinancials(booking, dailyReports = []) {
     ? dailyReports.reduce((sum, r) => sum + (Number(r?.materialCost) || 0), 0)
     : 0;
 
-  const finalPaymentRequired = baseRemaining + materialCostTotal;
+  // Hợp đồng trọn gói: khách chỉ thanh toán đúng số tiền còn lại 70%, công ty tự chịu vật tư thiếu
+  const finalPaymentRequired = baseRemaining;
 
   const isDepositPaid = Boolean(
     booking?.depositPaid ||
@@ -217,29 +278,90 @@ export function calculateFinancials(booking, dailyReports = []) {
 
   let collected = 0;
   if (isFinalPaid) {
-    collected = total + materialCostTotal;
+    collected = total;
   } else if (isDepositPaid) {
     collected = deposit;
   }
 
-  const uncollected = Math.max(0, total + materialCostTotal - collected);
+  const uncollected = Math.max(0, total - collected);
 
-  // Quỹ nhân công thuần (NetLaborPool) = max(0, total - origMaterialCost)
-  const origMaterialCost = Number(booking?.materialCost || 0);
-  const netLaborPool = Math.max(0, total - origMaterialCost);
+  // Chi phí vật tư gốc (baseMaterialCost): lấy từ booking hoặc bookingDetail hoặc surveyMaterials
+  const bookingServicesList = booking?.bookingServices || [];
+  const cancelledServiceIdsInFin = new Set(
+    bookingServicesList.filter((s) => Boolean(s?.cancelled)).map((s) => String(s.id))
+  );
 
-  // Thù lao nhân sự dự kiến
+  let baseMaterialCost = 0;
+  if (Array.isArray(booking?.surveyMaterials) && booking.surveyMaterials.length > 0) {
+    baseMaterialCost = booking.surveyMaterials.reduce((sum, m) => {
+      if (m.bookingServiceId && cancelledServiceIdsInFin.has(String(m.bookingServiceId))) {
+        return sum;
+      }
+      const qty = Number(m.quantity || 1);
+      const uPrice = Number(m.unitPrice || 0);
+      return sum + (m.totalPrice !== undefined && m.totalPrice !== null ? Number(m.totalPrice) : qty * uPrice);
+    }, 0);
+  } else {
+    const rawJson =
+      booking?.surveyMaterialsJson ||
+      booking?.latestDetail?.surveyMaterialsJson ||
+      (booking?.bookingDetails && booking?.bookingDetails[0]?.surveyMaterialsJson);
+    if (rawJson) {
+      try {
+        const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          baseMaterialCost = parsed.reduce((sum, m) => {
+            if (m.bookingServiceId && cancelledServiceIdsInFin.has(String(m.bookingServiceId))) {
+              return sum;
+            }
+            const qty = Number(m.quantity || 1);
+            const uPrice = Number(m.unitPrice || 0);
+            return sum + (m.totalPrice !== undefined && m.totalPrice !== null ? Number(m.totalPrice) : qty * uPrice);
+          }, 0);
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
+
+  if (baseMaterialCost <= 0 && cancelledServiceIdsInFin.size === 0) {
+    baseMaterialCost = Number(
+      booking?.baseMaterialCost ||
+        booking?.latestDetail?.baseMaterialCost ||
+        (booking?.bookingDetails && booking.bookingDetails[0]?.baseMaterialCost) ||
+        booking?.materialCost ||
+        0
+    );
+  }
+
+  // Quỹ nhân công thuần (NetLaborPool) = Math.max(0, totalPrice - baseMaterialCost)
+  // Chỉ lấy phần tiền công dịch vụ để chia, không lẹm vào tiền thùng sơn
+  const netLaborPool = Math.max(0, total - baseMaterialCost);
+
+  // extraMaterialCost: chi phí vật tư phát sinh báo qua DailyReport (Hệ thống tự chịu, hoàn ứng 100% cho Giám sát)
+  const extraMaterialCost = materialCostTotal;
+
+  // Thù lao Thợ Kỹ thuật = NetLaborPool * 60%
   const workerPayout = Math.round(netLaborPool * FINANCIAL_RATES.TECHNICIAN_RATE);
+
+  // Thù lao Giám sát viên = (NetLaborPool * 10%) + extraMaterialCost (Gồm 10% công giám sát + hoàn ứng 100% tiền mua vật tư thiếu)
   const supervisorPayout =
-    Math.round(netLaborPool * FINANCIAL_RATES.SUPERVISOR_RATE) + materialCostTotal;
+    Math.round(netLaborPool * FINANCIAL_RATES.SUPERVISOR_RATE) + extraMaterialCost;
+
+  // Lợi nhuận ròng Công ty = (NetLaborPool * 30%) - extraMaterialCost (Trích từ 30% quản lý sàn để bù phần vật tư thiếu)
+  const platformNetProfit =
+    Math.round(netLaborPool * FINANCIAL_RATES.PLATFORM_RATE) - extraMaterialCost;
 
   const services = booking?.bookingServices || [];
   return {
     total,
     deposit,
     remaining: baseRemaining,
-    materialCostTotal,
-    origMaterialCost,
+    materialCostTotal: extraMaterialCost,
+    extraMaterialCost,
+    origMaterialCost: baseMaterialCost,
+    baseMaterialCost,
     netLaborPool,
     finalPaymentRequired,
     isDepositPaid,
@@ -248,6 +370,7 @@ export function calculateFinancials(booking, dailyReports = []) {
     uncollected,
     workerPayout,
     supervisorPayout,
+    platformNetProfit,
     activeServicesCount: services.filter((s) => !Boolean(s?.cancelled)).length,
     cancelledServicesCount: services.filter((s) => Boolean(s?.cancelled)).length,
   };

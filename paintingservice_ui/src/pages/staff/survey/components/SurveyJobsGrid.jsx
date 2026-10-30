@@ -74,116 +74,76 @@ export default function SurveyJobsGrid({
           <div
             key={job.id}
             onClick={() => openModal(job, "view")}
-            className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:border-slate-400 hover:shadow-sm transition flex flex-col justify-between cursor-pointer space-y-4"
+            className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-[#1E3A8A]/50 hover:shadow-xs transition flex flex-col justify-between cursor-pointer space-y-3"
           >
-            <div className="space-y-3.5">
-              {/* 1. Header Card: Mã đơn (#ĐH-...) + Ngày giờ hẹn + Badge Trạng Thái */}
+            <div className="space-y-2.5">
+              {/* Dòng 1: Mã đơn + Badge trạng thái Tiếng Việt + Thời gian hẹn */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono font-bold text-xs bg-[#1E3A8A] text-white px-2.5 py-1 rounded-md">
+                  <span className="font-mono font-bold text-xs bg-[#1E3A8A] text-white px-2 py-0.5 rounded">
                     #ĐH-{job.id}
                   </span>
-
-                  {appointmentStr && (
-                    <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-slate-200">
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-                      <span>{appointmentStr}</span>
-                    </span>
-                  )}
-
-                  {parsed.district && (
-                    <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">
-                      {parsed.district}
-                    </span>
-                  )}
+                  <StatusBadge status={status} />
                 </div>
 
-                <StatusBadge status={status} />
+                {appointmentStr && (
+                  <span className="text-[11px] font-medium text-slate-600 bg-slate-50 px-2 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
+                    <Calendar className="w-3 h-3 text-slate-400" strokeWidth={1.5} />
+                    <span>{appointmentStr}</span>
+                  </span>
+                )}
               </div>
 
-              {/* 2. Body Card: Tên khách hàng, SĐT, Địa chỉ công trình */}
-              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
-                <div className="flex items-start gap-2">
-                  <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" strokeWidth={1.5} />
-                  <p className="font-semibold text-slate-900 leading-snug line-clamp-2" title={job.address}>
-                    {job.address || "Địa chỉ công trình"}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 text-slate-600">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <User className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.5} />
-                    <span>Khách: <strong className="text-slate-900">{job.customerName || "Khách hàng"}</strong></span>
-                  </div>
+              {/* Dòng 2: Tên khách hàng + Quận/Huyện địa chỉ */}
+              <div className="flex items-center justify-between gap-2 text-xs flex-wrap">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <User className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={1.5} />
+                  <span className="text-slate-400 shrink-0">Khách:</span>
+                  <strong className="text-slate-900 font-bold truncate max-w-[120px]">
+                    {job.customerName || "Khách hàng"}
+                  </strong>
                   {job.customerPhone && (
                     <a
                       href={`tel:${job.customerPhone}`}
                       onClick={(e) => e.stopPropagation()}
-                      className="font-mono font-semibold text-[11px] text-slate-800 bg-white hover:bg-slate-100 px-2 py-0.5 rounded border border-slate-300 shrink-0 flex items-center gap-1 transition"
+                      className="font-mono font-semibold text-[11px] text-blue-700 hover:underline flex items-center gap-0.5 bg-blue-50 px-1.5 py-0.2 rounded"
                       title="Gọi khách hàng"
                     >
-                      <Phone className="w-3 h-3 text-slate-500" strokeWidth={1.5} />
+                      <Phone className="w-2.5 h-2.5" />
                       <span>{job.customerPhone}</span>
                     </a>
                   )}
                 </div>
-              </div>
 
-              {/* 3. Danh sách gói dịch vụ khách đặt (Thẻ Tag/Badge phẳng, đơn sắc) */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-                  Hạng mục công việc ({allServices.length > 0 ? allServices.length : 1} gói)
-                </span>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {allServices.length > 0 ? (
-                    allServices.map((bs, idx) => {
-                      const area = bs.actualArea || bs.estimatedArea;
-                      const isCancelled = Boolean(bs.cancelled);
-
-                      return (
-                        <span
-                          key={bs.id || idx}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border ${
-                            isCancelled
-                              ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                              : "bg-white text-slate-800 border-slate-300 font-medium"
-                          }`}
-                        >
-                          <span>{bs.serviceName || `Gói #${idx + 1}`}</span>
-                          {area && <span>({area}m²)</span>}
-                          {isCancelled && <span className="text-[10px] no-underline font-normal">(Đã hủy)</span>}
-                        </span>
-                      );
-                    })
-                  ) : (
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs bg-white text-slate-800 border border-slate-300 font-medium">
-                      {job.serviceName || "Dịch vụ sơn chính"}
-                    </span>
-                  )}
+                <div className="flex items-center gap-1 text-slate-600 truncate max-w-[200px]" title={job.address}>
+                  <MapPin className="w-3 h-3 text-rose-500 shrink-0" strokeWidth={1.5} />
+                  <span className="truncate">{parsed.district ? `${parsed.district} • ${job.address}` : (job.address || "Hà Nội")}</span>
                 </div>
               </div>
 
-              {/* 4. Thù lao Giám sát (10% Quỹ nhân công thuần) & Tổng giá trị sau thương lượng */}
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs flex-wrap gap-2">
-                <div className="flex items-center gap-1.5 text-slate-600 font-medium">
-                  <Wallet className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-                  <span>Thù lao giám sát (10%):</span>
+              {/* Dòng 3: Pills/Badges tổng hợp ([2 gói dịch vụ], [Sơn nội thất...]) kèm thù lao dự kiến */}
+              <div className="flex items-center justify-between gap-2 text-xs flex-wrap pt-1 border-t border-slate-100">
+                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                  <span className="text-[10.5px] font-bold text-[#1E3A8A] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">
+                    {activeServices.length || 1} gói dịch vụ
+                  </span>
+                  <span className="text-[10.5px] text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[180px]">
+                    {activeServices.length > 0
+                      ? activeServices.map((s) => s.serviceName).slice(0, 2).join(", ") + (activeServices.length > 2 ? "..." : "")
+                      : (job.serviceName || "Sơn nhà")}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 font-mono text-xs shrink-0">
+                  <Wallet className="w-3.5 h-3.5 text-amber-500 shrink-0" strokeWidth={1.5} />
                   {isWageDraft ? (
-                    <span className="font-semibold text-slate-500 italic bg-white px-2 py-0.5 rounded border border-slate-200">
-                      Chưa chốt báo giá
-                    </span>
+                    <span className="text-[10.5px] text-slate-400 italic">Chờ dự toán</span>
                   ) : (
-                    <strong className="font-mono text-[#F59E0B] font-bold">
+                    <strong className="text-[#D97706] font-bold">
                       {formatMoney(supervisorFee)}
                     </strong>
                   )}
                 </div>
-                {totalContract > 0 && (
-                  <span className="text-slate-500 font-mono text-xs">
-                    Tổng đơn: {formatMoney(totalContract)}
-                  </span>
-                )}
               </div>
             </div>
 

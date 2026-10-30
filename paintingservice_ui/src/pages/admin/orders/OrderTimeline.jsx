@@ -1,6 +1,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { ORDER_STAGES, getActiveStageIndex, formatDate } from "../../../util/orderFlowUtils";
+import { getStatusLabel } from "../../../utils/statusConfig";
 
 export default function OrderTimeline({ status, history = [] }) {
   const activeStage = getActiveStageIndex(status);
@@ -101,7 +102,7 @@ export default function OrderTimeline({ status, history = [] }) {
                 key={i}
                 className="bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg text-slate-600 font-medium text-[11px]"
               >
-                {h.fromStatus || "START"} → <strong className="text-slate-900">{h.toStatus}</strong> ({formatDate(h.timestamp || h.createdAt)})
+                {h.fromStatus ? getStatusLabel(h.fromStatus) : "Bắt đầu"} → <strong className="text-slate-900">{getStatusLabel(h.toStatus)}</strong> ({formatDate(h.timestamp || h.createdAt)})
               </span>
             ))}
           </div>

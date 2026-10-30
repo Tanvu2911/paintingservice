@@ -33,6 +33,13 @@ public class BookingDetail extends BaseEntity {
     @Column(name = "material_shortage", columnDefinition = "TEXT")
     private String materialShortage;
 
+    @Column(name = "survey_materials_json", columnDefinition = "TEXT")
+    private String surveyMaterialsJson;
+
+    @Column(name = "base_material_cost")
+    @Builder.Default
+    private Double baseMaterialCost = 0.0;
+
     @Column(name = "supervisor_accepted", nullable = false)
     @Builder.Default
     private Boolean supervisorAccepted = false;

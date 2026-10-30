@@ -138,18 +138,13 @@ public class VNPayServiceImpl implements VNPayService {
                 orderInfo = "Thanh toan coc don hang " + bookingId;
             } else {
                 // Đợt tất toán cuối (70% còn lại - WAITING_FINAL_PAYMENT):
-                // Công thức: (70% * Tổng giá trị hợp đồng) + Tổng chi phí vật tư phát sinh được duyệt trong DailyReport
+                // Mô hình trọn gói Fixed-Price: Cố định 70% theo hợp đồng gốc, tuyệt đối không thu thêm tiền vật tư thiếu từ khách hàng
                 BigDecimal contractTotal = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
                 BigDecimal baseRemaining = (booking.getRemainingAmount() != null && booking.getRemainingAmount().compareTo(BigDecimal.ZERO) > 0)
                         ? booking.getRemainingAmount()
                         : com.example.paintingservice.util.FinancialCalculationHelper.calculateRemainingAmount(contractTotal);
 
-                // Tổng tiền vật tư phát sinh từ tất cả DailyReport của đơn hàng này
-                BigDecimal materialCostTotal = dailyReportRepository.findAllByBooking_Id(bookingId).stream()
-                        .map(r -> r.getMaterialCost() != null ? r.getMaterialCost() : BigDecimal.ZERO)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                amount = baseRemaining.add(materialCostTotal);
+                amount = baseRemaining;
                 vnp_TxnRef = "VNP_TT_" + bookingId + "_" + System.currentTimeMillis();
                 orderInfo = "Thanh toan tat toan don hang " + bookingId;
             }

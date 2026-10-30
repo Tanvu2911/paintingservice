@@ -132,15 +132,15 @@ export default function TechnicianSection({ technicians = [], loading = false })
       <div className="absolute inset-0 bg-[radial-gradient(#1E3A8A_1px,transparent_1px)] [background-size:32px_32px] opacity-5 pointer-events-none" />
 
       <div className="relative max-w-6xl mx-auto">
-        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] bg-blue-50 px-4 py-1.5 rounded-full border border-blue-200 shadow-xs">
-            Đội Ngũ Nhân Sự Tận Tâm
+        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-14">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#1E3A8A] bg-blue-50 px-3.5 py-1 rounded-full border border-blue-200">
+            Đội Thợ
           </span>
-          <h3 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight mt-3.5">
-            Kỹ Thuật Viên &amp; Đội Thợ Lành Nghề
+          <h3 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-3">
+            Kỹ Thuật Viên Lành Nghề
           </h3>
-          <p className="text-sm text-slate-500 mt-2.5">
-            Mỗi kỹ thuật viên đều được xác thực danh tính và có tay nghề cao. Bấm vào ảnh để xem chi tiết hồ sơ.
+          <p className="text-xs sm:text-sm text-slate-500 mt-2">
+            Đội ngũ thợ thi công tay nghề cao, được đào tạo bài bản và định danh minh bạch.
           </p>
         </ScrollReveal>
 

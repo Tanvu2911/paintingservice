@@ -76,18 +76,18 @@ export default function JobCard({
   return (
     <div
       onClick={() => onViewDetail?.(job)}
-      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:border-slate-400 hover:shadow-sm transition flex flex-col justify-between space-y-4 cursor-pointer"
+      className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-slate-400 hover:shadow-xs transition flex flex-col justify-between space-y-3 cursor-pointer"
     >
-      <div className="space-y-3.5">
-        {/* 1. Header Card: Mã đơn (#ĐH-...) + Ngày giờ hẹn + Badge Trạng Thái Tiếng Việt */}
+      <div className="space-y-2.5">
+        {/* Dòng 1: Mã đơn (#ĐH-...) + Badge Trạng Thái Tiếng Việt + Ngày giờ hẹn */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono font-bold text-xs bg-[#1E3A8A] text-white px-2.5 py-1 rounded-md shadow-2xs">
+          <div className="flex items-center gap-2">
+            <span className="font-mono font-bold text-xs bg-[#1E3A8A] text-white px-2 py-0.5 rounded shadow-2xs">
               #ĐH-{job.id}
             </span>
             {appointmentStr && (
-              <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md flex items-center gap-1.5 border border-slate-200">
-                <Calendar className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
+              <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded flex items-center gap-1 border border-slate-200">
+                <Calendar className="w-3 h-3 text-slate-500" strokeWidth={1.5} />
                 <span>{appointmentStr}</span>
               </span>
             )}
@@ -95,100 +95,80 @@ export default function JobCard({
           <StatusBadge status={status} />
         </div>
 
-        {/* 2. Body Card: Khách hàng, SĐT, Địa chỉ */}
-        <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
-          <div className="flex items-start gap-2">
-            <MapPin className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" strokeWidth={1.5} />
-            <p className="font-semibold text-slate-900 leading-snug line-clamp-2" title={job.address}>
-              {job.address || "Địa chỉ theo công trình"}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 text-slate-600">
-            <div className="flex items-center gap-1.5 truncate">
+        {/* Dòng 2: Tên khách hàng + SĐT + Địa chỉ rút gọn */}
+        <div className="flex items-start justify-between gap-2 text-xs">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 font-medium text-slate-900 truncate">
               <User className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.5} />
-              <span>Khách hàng: <strong className="text-slate-900">{job.customerName || "Khách hàng"}</strong></span>
+              <span className="truncate">{job.customerName || "Khách hàng"}</span>
+              {job.customerPhone && (
+                <a
+                  href={`tel:${job.customerPhone}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="font-mono text-[11px] text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200 ml-1 inline-flex items-center gap-0.5"
+                >
+                  <Phone className="w-2.5 h-2.5 text-slate-400" strokeWidth={1.5} />
+                  <span>{job.customerPhone}</span>
+                </a>
+              )}
             </div>
-            {job.customerPhone && (
-              <a
-                href={`tel:${job.customerPhone}`}
-                onClick={(e) => e.stopPropagation()}
-                className="font-mono font-semibold text-[11px] text-slate-800 bg-white hover:bg-slate-100 px-2 py-0.5 rounded border border-slate-300 flex items-center gap-1 transition shrink-0"
-              >
-                <Phone className="w-3 h-3 text-slate-500" strokeWidth={1.5} />
-                <span>{job.customerPhone}</span>
-              </a>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Danh sách gói dịch vụ khách đặt (Thẻ Tag/Badge phẳng, đơn sắc) */}
-        <div className="space-y-2">
-          <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
-            Hạng mục thi công ({allServices.length > 0 ? allServices.length : 1} gói)
-          </span>
-
-          <div className="flex flex-wrap gap-1.5">
-            {allServices.length > 0 ? (
-              allServices.map((bs, idx) => {
-                const area = bs.actualArea || bs.estimatedArea;
-                const isCancelled = Boolean(bs.cancelled);
-
-                return (
-                  <span
-                    key={bs.id || idx}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs border ${
-                      isCancelled
-                        ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                        : "bg-white text-slate-800 border-slate-300 font-medium"
-                    }`}
-                  >
-                    <span>{bs.serviceName || `Gói #${idx + 1}`}</span>
-                    {area && <span>({area}m²)</span>}
-                    {isCancelled && <span className="text-[10px] no-underline font-normal">(Đã hủy)</span>}
-                  </span>
-                );
-              })
-            ) : (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs bg-white text-slate-800 border border-slate-300 font-medium">
-                {job.serviceName || "Dịch vụ sơn thi công"}
+            <div className="flex items-center gap-1 text-slate-500 mt-1 truncate">
+              <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.5} />
+              <span className="truncate" title={job.address}>
+                {job.address || "Địa chỉ công trình"}
               </span>
-            )}
+            </div>
           </div>
         </div>
 
-        {/* 4. Giá trị đơn / Thù lao dự kiến thợ nhận */}
-        <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-          <span className="text-slate-600 font-medium flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-            <span>Thù lao dự kiến:</span>
-          </span>
-          <strong className="font-mono text-amber-800 font-bold text-sm">
-            {formatMoney(myWage)}
-          </strong>
+        {/* Dòng 3: Pills tổng hợp gói dịch vụ + Thù lao dự kiến */}
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[11px]">
+              {relevantServices.length} gói thi công
+            </span>
+            {relevantServices.slice(0, 2).map((bs, idx) => (
+              <span
+                key={bs.id || idx}
+                className="text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded text-[11px] truncate max-w-[140px]"
+                title={bs.serviceName}
+              >
+                {bs.serviceName || `Gói #${idx + 1}`}
+              </span>
+            ))}
+            {relevantServices.length > 2 && (
+              <span className="text-slate-400 text-[11px]">+{relevantServices.length - 2}</span>
+            )}
+          </div>
+          <div className="text-right shrink-0">
+            <span className="text-[10px] text-slate-400 block leading-tight">Thù lao:</span>
+            <strong className="font-mono text-amber-700 font-bold text-xs">
+              {formatMoney(myWage)}
+            </strong>
+          </div>
         </div>
       </div>
 
-      {/* 5. Footer Card: Nút thao tác chính bằng Tiếng Việt khớp trạng thái */}
-      <div className="pt-2 border-t border-slate-200 space-y-2" onClick={(e) => e.stopPropagation()}>
+      {/* Dòng 4: Nút thao tác chính gọn gàng */}
+      <div className="pt-2 border-t border-slate-100 space-y-1.5" onClick={(e) => e.stopPropagation()}>
         {canAccept && (
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => onAccept?.(job.id)}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-1.5 px-3 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold text-xs shadow-2xs transition flex items-center justify-center gap-1 cursor-pointer"
             >
-              <Check className="w-4 h-4" strokeWidth={1.75} />
+              <Check className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Nhận việc ngay</span>
             </button>
             {canReject && (
               <button
                 type="button"
                 onClick={() => onReject?.(job.id)}
-                className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-600 font-semibold border border-slate-300 transition text-xs flex items-center justify-center gap-1 cursor-pointer"
+                className="py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-600 font-semibold border border-slate-200 transition text-xs flex items-center justify-center gap-1 cursor-pointer"
                 title="Từ chối công việc"
               >
-                <XCircle className="w-4 h-4 text-slate-500" strokeWidth={1.5} />
+                <XCircle className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
                 <span>Từ chối</span>
               </button>
             )}
@@ -199,9 +179,9 @@ export default function JobCard({
           <button
             type="button"
             onClick={() => onStart?.(job)}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-1.5 px-3 rounded-lg bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Play className="w-4 h-4" strokeWidth={1.75} />
+            <Play className="w-3.5 h-3.5" strokeWidth={2} />
             <span>Bắt đầu thi công</span>
           </button>
         )}
@@ -211,50 +191,50 @@ export default function JobCard({
             <button
               type="button"
               onClick={() => onViewDetail?.(job)}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-300 transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-200 transition flex items-center justify-center gap-1 cursor-pointer"
             >
-              <FileText className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-              <span>Cập nhật tiến độ</span>
+              <FileText className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+              <span>Tiến độ</span>
             </button>
             <button
               type="button"
               onClick={() => onComplete?.(job.id)}
-              className="flex-1 py-2.5 px-3 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs shadow-2xs transition flex items-center justify-center gap-1 cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
+              <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={2} />
               <span>Báo hoàn thành</span>
             </button>
           </div>
         )}
 
         {isWaitingAcceptance && (
-          <div className="text-center text-indigo-900 font-semibold text-xs bg-indigo-50 border border-indigo-200 rounded-xl py-2.5 flex items-center justify-center gap-1.5">
-            <Clock className="w-4 h-4 text-indigo-600" strokeWidth={1.5} />
+          <div className="text-center text-indigo-900 font-medium text-xs bg-indigo-50 border border-indigo-200 rounded-lg py-1.5 flex items-center justify-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-indigo-600" strokeWidth={1.5} />
             <span>Đã báo xong - Chờ nghiệm thu</span>
           </div>
         )}
 
         {isDone && (
-          <div className="text-center text-emerald-800 font-semibold text-xs bg-emerald-50 border border-emerald-200 rounded-xl py-2.5 flex items-center justify-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" strokeWidth={1.5} />
-            <span>Đã hoàn thành - Quyết toán thù lao</span>
+          <div className="text-center text-emerald-800 font-medium text-xs bg-emerald-50 border border-emerald-200 rounded-lg py-1.5 flex items-center justify-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" strokeWidth={1.5} />
+            <span>Đã hoàn thành</span>
           </div>
         )}
 
         {isCancelled && (
-          <div className="text-center text-rose-800 font-semibold text-xs bg-rose-50 rounded-xl py-2 border border-rose-200 flex items-center justify-center gap-1.5">
-            <XCircle className="w-4 h-4 text-rose-600" strokeWidth={1.5} />
-            <span>{status === "WORKER_REJECTED" ? "Đã từ chối nhận việc" : "Đã hủy đơn"}</span>
+          <div className="text-center text-rose-800 font-medium text-xs bg-rose-50 rounded-lg py-1.5 border border-rose-200 flex items-center justify-center gap-1">
+            <XCircle className="w-3.5 h-3.5 text-rose-600" strokeWidth={1.5} />
+            <span>{status === "WORKER_REJECTED" ? "Đã từ chối việc" : "Đã hủy đơn"}</span>
           </div>
         )}
 
         <button
           type="button"
           onClick={() => onViewDetail?.(job)}
-          className="w-full py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-semibold border border-slate-200 text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+          className="w-full py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold border border-slate-200 text-xs flex items-center justify-center gap-1 transition cursor-pointer"
         >
-          <Eye className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-          <span>Xem chi tiết</span>
+          <Eye className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
+          <span>Chi tiết đơn</span>
         </button>
       </div>
     </div>

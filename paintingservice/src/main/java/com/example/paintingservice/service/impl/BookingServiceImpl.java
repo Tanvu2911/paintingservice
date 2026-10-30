@@ -107,7 +107,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             entity.setTotalAmount(BigDecimal.ZERO);
         }
 
-        // Lưu danh sách các dịch vụ chọn trong đơn & thợ phân công tương ứng (Quan hệ N - N)
+        // Lưu danh sách các dịch vụ chọn trong đơn & thợ phân công tương ứng (Quan hệ N
+        // - N)
         List<BookingServiceItem> items = new ArrayList<>();
         if (dto.getBookingServices() != null && !dto.getBookingServices().isEmpty()) {
             for (com.example.paintingservice.dto.BookingServiceItemDto itemDto : dto.getBookingServices()) {
@@ -159,7 +160,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         if (!items.isEmpty()) {
             // Gán preferredTechnician hoặc technician cho đơn nếu có thợ được chọn
-            User firstTech = items.stream().map(BookingServiceItem::getTechnician).filter(Objects::nonNull).findFirst().orElse(null);
+            User firstTech = items.stream().map(BookingServiceItem::getTechnician).filter(Objects::nonNull).findFirst()
+                    .orElse(null);
             if (firstTech != null) {
                 if (entity.getTechnician() == null) {
                     entity.setTechnician(firstTech);
@@ -180,8 +182,9 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         } else {
             if (entity.getSurveyor() != null) {
                 User s = userRepository.findById(entity.getSurveyor().getId()).orElse(null);
-                boolean validSup = s != null && s.getRole() != null && 
-                        (Role.ROLE_SURVEYOR.equalsIgnoreCase(s.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(s.getRole().getName()));
+                boolean validSup = s != null && s.getRole() != null &&
+                        (Role.ROLE_SURVEYOR.equalsIgnoreCase(s.getRole().getName())
+                                || "ROLE_SUPERVISOR".equalsIgnoreCase(s.getRole().getName()));
                 if (!validSup) {
                     entity.setSurveyor(null);
                 }
@@ -223,17 +226,19 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isCustomer = currentUser != null && old.getCustomer() != null && (
-                old.getCustomer().getId().equals(currentUser.getId())
-                || (old.getCustomer().getUsername() != null && old.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
-                || (old.getCustomer().getEmail() != null && old.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail()))
-        );
+        boolean isCustomer = currentUser != null && old.getCustomer() != null
+                && (old.getCustomer().getId().equals(currentUser.getId())
+                        || (old.getCustomer().getUsername() != null
+                                && old.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
+                        || (old.getCustomer().getEmail() != null
+                                && old.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail())));
 
-        boolean isSurveyor = currentUser != null && old.getSurveyor() != null && (
-                old.getSurveyor().getId().equals(currentUser.getId())
-                || (old.getSurveyor().getUsername() != null && old.getSurveyor().getUsername().equalsIgnoreCase(currentUser.getUsername()))
-                || (old.getSurveyor().getEmail() != null && old.getSurveyor().getEmail().equalsIgnoreCase(currentUser.getEmail()))
-        );
+        boolean isSurveyor = currentUser != null && old.getSurveyor() != null
+                && (old.getSurveyor().getId().equals(currentUser.getId())
+                        || (old.getSurveyor().getUsername() != null
+                                && old.getSurveyor().getUsername().equalsIgnoreCase(currentUser.getUsername()))
+                        || (old.getSurveyor().getEmail() != null
+                                && old.getSurveyor().getEmail().equalsIgnoreCase(currentUser.getEmail())));
 
         if (!isAdmin) {
             if (!isCustomer && !isSurveyor) {
@@ -308,14 +313,18 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                             User tech = userRepository.findById(itemDto.getTechnicianId()).orElse(null);
                             existing.setTechnician(tech);
                         }
-                        if (itemDto.getEstimatedArea() != null) existing.setEstimatedArea(itemDto.getEstimatedArea());
-                        if (itemDto.getPrice() != null) existing.setPrice(itemDto.getPrice());
-                        if (itemDto.getNote() != null) existing.setNote(itemDto.getNote());
+                        if (itemDto.getEstimatedArea() != null)
+                            existing.setEstimatedArea(itemDto.getEstimatedArea());
+                        if (itemDto.getPrice() != null)
+                            existing.setPrice(itemDto.getPrice());
+                        if (itemDto.getNote() != null)
+                            existing.setNote(itemDto.getNote());
                         bookingServiceItemRepository.save(existing);
                     }
                 } else if (itemDto.getServiceId() != null && old.getBookingServices() != null) {
                     for (BookingServiceItem existing : old.getBookingServices()) {
-                        if (existing.getService() != null && existing.getService().getId().equals(itemDto.getServiceId())) {
+                        if (existing.getService() != null
+                                && existing.getService().getId().equals(itemDto.getServiceId())) {
                             if (itemDto.getTechnicianId() != null) {
                                 User tech = userRepository.findById(itemDto.getTechnicianId()).orElse(null);
                                 existing.setTechnician(tech);
@@ -376,10 +385,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy giám sát viên #" + supervisorUserId));
 
         // Kiểm tra chặt chẽ: Phải là Giám sát viên (ROLE_SURVEYOR)
-        boolean isSupervisor = supervisor.getRole() != null && 
-                (Role.ROLE_SURVEYOR.equalsIgnoreCase(supervisor.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(supervisor.getRole().getName()));
+        boolean isSupervisor = supervisor.getRole() != null &&
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(supervisor.getRole().getName())
+                        || "ROLE_SUPERVISOR".equalsIgnoreCase(supervisor.getRole().getName()));
         if (!isSupervisor) {
-            throw new RuntimeException("Nhân viên @" + supervisor.getUsername() + " không phải là Giám sát viên (ROLE_SURVEYOR), không thể phân công khảo sát!");
+            throw new RuntimeException("Nhân viên @" + supervisor.getUsername()
+                    + " không phải là Giám sát viên (ROLE_SURVEYOR), không thể phân công khảo sát!");
         }
 
         User previousSupervisor = booking.getSurveyor();
@@ -424,7 +435,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         BigDecimal total = null;
         if (payload.get("totalAmount") != null && !payload.get("totalAmount").toString().isBlank()) {
             total = new BigDecimal(payload.get("totalAmount").toString());
-        } else if (booking.getSuggestedTotalPrice() != null && booking.getSuggestedTotalPrice().compareTo(BigDecimal.ZERO) > 0) {
+        } else if (booking.getSuggestedTotalPrice() != null
+                && booking.getSuggestedTotalPrice().compareTo(BigDecimal.ZERO) > 0) {
             total = booking.getSuggestedTotalPrice();
         } else {
             // Lấy tổng giá của các hạng mục active
@@ -437,7 +449,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             if (sum.compareTo(BigDecimal.ZERO) > 0) {
                 total = sum;
             } else {
-                throw new RuntimeException("Thiếu thông tin tổng báo giá và chưa có giá trị dự toán đề xuất từ Giám sát");
+                throw new RuntimeException(
+                        "Thiếu thông tin tổng báo giá và chưa có giá trị dự toán đề xuất từ Giám sát");
             }
         }
 
@@ -452,7 +465,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         }
 
         if (discountPct != null && discountPct.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal discountVal = total.multiply(discountPct).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            BigDecimal discountVal = total.multiply(discountPct).divide(BigDecimal.valueOf(100), 0,
+                    RoundingMode.HALF_UP);
             total = total.subtract(discountVal);
         } else if (payload.get("discountAmount") != null && !payload.get("discountAmount").toString().isBlank()) {
             BigDecimal discountVal = new BigDecimal(payload.get("discountAmount").toString());
@@ -538,8 +552,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         // Nếu chỉ còn 1 dịch vụ chưa hủy và chưa có giá, gán giá bằng total
         List<BookingServiceItem> activeServiceItems = booking.getBookingServices() != null
                 ? booking.getBookingServices().stream()
-                    .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
-                    .collect(java.util.stream.Collectors.toList())
+                        .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
+                        .collect(java.util.stream.Collectors.toList())
                 : java.util.List.of();
 
         if (activeServiceItems.size() == 1) {
@@ -618,7 +632,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + id));
 
         if (booking.getQuoteExpiresAt() != null && java.time.LocalDateTime.now().isAfter(booking.getQuoteExpiresAt())) {
-            throw new RuntimeException("Báo giá đã hết hạn hiệu lực (quá 7 ngày kể từ khi Admin gửi báo giá). Không thể xác nhận đặt cọc!");
+            throw new RuntimeException(
+                    "Báo giá đã hết hạn hiệu lực (quá 7 ngày kể từ khi Admin gửi báo giá). Không thể xác nhận đặt cọc!");
         }
 
         Contract contract = contractRepository.findByBookingId(id).orElseGet(() -> Contract.builder()
@@ -651,7 +666,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         booking.setStatus(BookingStatus.DEPOSIT_CONFIRMED);
         booking.setPaymentStatus(PaymentStatus.DEPOSIT_PAID);
-        // Khởi tạo lazy collection bookingServices trước khi save để tránh orphanRemoval error
+        // Khởi tạo lazy collection bookingServices trước khi save để tránh
+        // orphanRemoval error
         if (booking.getBookingServices() != null) {
             booking.getBookingServices().size(); // force init PersistentBag
         }
@@ -731,11 +747,14 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         User technician = userRepository.findById(technicianId)
                 .orElseThrow(() -> new RuntimeException("Kỹ thuật viên không tồn tại #" + technicianId));
 
-        // Kiểm tra chặt chẽ: Không được gán Giám sát viên vào vai trò Thợ kỹ thuật thi công
-        boolean isSupervisor = technician.getRole() != null && 
-                (Role.ROLE_SURVEYOR.equalsIgnoreCase(technician.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName()));
+        // Kiểm tra chặt chẽ: Không được gán Giám sát viên vào vai trò Thợ kỹ thuật thi
+        // công
+        boolean isSupervisor = technician.getRole() != null &&
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(technician.getRole().getName())
+                        || "ROLE_SUPERVISOR".equalsIgnoreCase(technician.getRole().getName()));
         if (isSupervisor) {
-            throw new RuntimeException("Nhân sự @" + technician.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
+            throw new RuntimeException("Nhân sự @" + technician.getUsername()
+                    + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
         }
 
         booking.setTechnician(technician);
@@ -776,10 +795,14 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         Long currentUserId = currentUser != null ? currentUser.getId() : null;
 
         java.util.function.Predicate<User> matchesUser = u -> {
-            if (u == null) return false;
-            if (currentUserId != null && currentUserId.equals(u.getId())) return true;
-            if (u.getUsername() != null && u.getUsername().equalsIgnoreCase(username)) return true;
-            if (u.getEmail() != null && u.getEmail().equalsIgnoreCase(username)) return true;
+            if (u == null)
+                return false;
+            if (currentUserId != null && currentUserId.equals(u.getId()))
+                return true;
+            if (u.getUsername() != null && u.getUsername().equalsIgnoreCase(username))
+                return true;
+            if (u.getEmail() != null && u.getEmail().equalsIgnoreCase(username))
+                return true;
             return false;
         };
 
@@ -790,7 +813,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 boolean hasActiveItem = items.stream()
                         .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
                         .anyMatch(i -> i.getTechnician() == null || matchesUser.test(i.getTechnician()));
-                if (hasActiveItem) return true;
+                if (hasActiveItem)
+                    return true;
             } else {
                 return true;
             }
@@ -824,7 +848,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 || booking.getStatus() == BookingStatus.COMPLETED
                 || booking.getStatus() == BookingStatus.WORKER_REJECTED
                 || booking.getStatus() == BookingStatus.PAID_TO_STAFF) {
-            throw new RuntimeException("Đơn không ở trạng thái có thể nhận việc (hiện tại: " + booking.getStatus() + ")");
+            throw new RuntimeException(
+                    "Đơn không ở trạng thái có thể nhận việc (hiện tại: " + booking.getStatus() + ")");
         }
 
         // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
@@ -862,7 +887,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
 
         // Quy tắc 2 & 4: Kiểm tra Aggregator
         boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
-        // Kiểm tra nếu TẤT CẢ các item trong đơn đều đã được thợ accept thì mới chuyển BookingStatus sang ACCEPTED
+        // Kiểm tra nếu TẤT CẢ các item trong đơn đều đã được thợ accept thì mới chuyển
+        // BookingStatus sang ACCEPTED
         boolean allAccepted = !activeItems.isEmpty() && activeItems.stream()
                 .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianAccepted()));
 
@@ -913,7 +939,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 + (currentUser != null ? currentUser.getUsername() : username) + "]: " + rejectReason);
 
         // Quy tắc 1 & 3: Chỉ xét các item có cancelled == false.
-        // Chỉ gỡ thợ khỏi BookingServiceItem đó và đưa item đó về trạng thái chờ phân công lại, giữ nguyên các item mà thợ khác đã nhận.
+        // Chỉ gỡ thợ khỏi BookingServiceItem đó và đưa item đó về trạng thái chờ phân
+        // công lại, giữ nguyên các item mà thợ khác đã nhận.
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
         List<BookingServiceItem> activeItems = serviceItems.stream()
                 .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
@@ -936,7 +963,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        // Trường hợp đơn cũ không gắn thợ theo từng item mà chỉ gắn booking.getTechnician()
+        // Trường hợp đơn cũ không gắn thợ theo từng item mà chỉ gắn
+        // booking.getTechnician()
         if (!hasItemRejected) {
             if (booking.getTechnician() != null && booking.getTechnician().getUsername() != null
                     && booking.getTechnician().getUsername().equalsIgnoreCase(username)) {
@@ -950,7 +978,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        // Nếu booking.getTechnician() là thợ vừa từ chối, tìm thợ khác đang phụ trách hạng mục còn lại (nếu có)
+        // Nếu booking.getTechnician() là thợ vừa từ chối, tìm thợ khác đang phụ trách
+        // hạng mục còn lại (nếu có)
         if (booking.getTechnician() != null && booking.getTechnician().getUsername() != null
                 && booking.getTechnician().getUsername().equalsIgnoreCase(username)) {
             User otherTech = activeItems.stream()
@@ -974,7 +1003,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         } else if (allAccepted) {
             booking.setStatus(BookingStatus.ACCEPTED);
         } else if (anyTechAssigned) {
-            // Còn thợ khác ở hạng mục khác, đơn chuyển về ASSIGNED để chờ phân công lại hạng mục bị từ chối
+            // Còn thợ khác ở hạng mục khác, đơn chuyển về ASSIGNED để chờ phân công lại
+            // hạng mục bị từ chối
             booking.setStatus(BookingStatus.ASSIGNED);
         } else {
             // Tất cả các hạng mục đều chưa có thợ
@@ -988,7 +1018,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             notificationService.save(Notification.builder()
                     .user(admin)
                     .title("Thợ từ chối nhận việc #" + bookingId)
-                    .content(String.format("Thợ @%s đã từ chối nhận hạng mục trong đơn hàng #%d (Lý do: %s). Vui lòng phân công lại thợ cho hạng mục này.",
+                    .content(String.format(
+                            "Thợ @%s đã từ chối nhận hạng mục trong đơn hàng #%d (Lý do: %s). Vui lòng phân công lại thợ cho hạng mục này.",
                             fUsername, bookingId, rejectReason))
                     .createdAt(LocalDateTime.now())
                     .isRead(false)
@@ -1012,7 +1043,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 || booking.getStatus() == BookingStatus.COMPLETED
                 || booking.getStatus() == BookingStatus.WORKER_REJECTED
                 || booking.getStatus() == BookingStatus.PAID_TO_STAFF) {
-            throw new RuntimeException("Đơn không ở trạng thái có thể bắt đầu thi công (hiện tại: " + booking.getStatus() + ")");
+            throw new RuntimeException(
+                    "Đơn không ở trạng thái có thể bắt đầu thi công (hiện tại: " + booking.getStatus() + ")");
         }
 
         // Quy tắc 1: Chỉ xét các BookingServiceItem có cancelled == false
@@ -1055,7 +1087,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        // Quy tắc 4: Chuyển BookingStatus sang PROCESSING ngay khi có ÍT NHẤT 1 item bắt đầu làm
+        // Quy tắc 4: Chuyển BookingStatus sang PROCESSING ngay khi có ÍT NHẤT 1 item
+        // bắt đầu làm
         boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
         if (anyStarted || activeItems.isEmpty()) {
             booking.setStatus(BookingStatus.PROCESSING);
@@ -1108,7 +1141,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 }
             }
 
-            // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item (không bị cancel) đều đã hoàn thành
+            // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item
+            // (không bị cancel) đều đã hoàn thành
             boolean allCompleted = !activeItems.isEmpty() && activeItems.stream()
                     .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
 
@@ -1152,16 +1186,18 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                         || "ROLE_STAFF".equalsIgnoreCase(currentUser.getRole().getName())
                         || "STAFF".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isAssignedWorker = item.getTechnician() != null && (
-                (currentUser != null && item.getTechnician().getId().equals(currentUser.getId()))
-                || (item.getTechnician().getUsername() != null && item.getTechnician().getUsername().equalsIgnoreCase(username))
-                || (item.getTechnician().getEmail() != null && item.getTechnician().getEmail().equalsIgnoreCase(username))
-        );
-        boolean isMainWorker = booking.getTechnician() != null && (
-                (currentUser != null && booking.getTechnician().getId().equals(currentUser.getId()))
-                || (booking.getTechnician().getUsername() != null && booking.getTechnician().getUsername().equalsIgnoreCase(username))
-                || (booking.getTechnician().getEmail() != null && booking.getTechnician().getEmail().equalsIgnoreCase(username))
-        );
+        boolean isAssignedWorker = item.getTechnician() != null
+                && ((currentUser != null && item.getTechnician().getId().equals(currentUser.getId()))
+                        || (item.getTechnician().getUsername() != null
+                                && item.getTechnician().getUsername().equalsIgnoreCase(username))
+                        || (item.getTechnician().getEmail() != null
+                                && item.getTechnician().getEmail().equalsIgnoreCase(username)));
+        boolean isMainWorker = booking.getTechnician() != null
+                && ((currentUser != null && booking.getTechnician().getId().equals(currentUser.getId()))
+                        || (booking.getTechnician().getUsername() != null
+                                && booking.getTechnician().getUsername().equalsIgnoreCase(username))
+                        || (booking.getTechnician().getEmail() != null
+                                && booking.getTechnician().getEmail().equalsIgnoreCase(username)));
 
         if (!isAdmin && !isStaff && !isAssignedWorker && !isMainWorker) {
             throw new RuntimeException("Bạn không có quyền báo hoàn thành cho hạng mục này");
@@ -1188,7 +1224,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
                 .collect(Collectors.toList());
 
-        // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item (không bị cancel) đều đã hoàn thành
+        // Quy tắc 5: Chỉ chuyển BookingStatus sang WORKER_COMPLETED khi TẤT CẢ các item
+        // (không bị cancel) đều đã hoàn thành
         boolean allCompleted = !activeItems.isEmpty() && activeItems.stream()
                 .allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
 
@@ -1232,14 +1269,16 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                         || "ROLE_STAFF".equalsIgnoreCase(currentUser.getRole().getName())
                         || "STAFF".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isAssignedSupervisor = booking.getSurveyor() != null && (
-                (currentUser != null && booking.getSurveyor().getId().equals(currentUser.getId()))
-                || (booking.getSurveyor().getUsername() != null && booking.getSurveyor().getUsername().equalsIgnoreCase(username))
-                || (booking.getSurveyor().getEmail() != null && booking.getSurveyor().getEmail().equalsIgnoreCase(username))
-        );
+        boolean isAssignedSupervisor = booking.getSurveyor() != null
+                && ((currentUser != null && booking.getSurveyor().getId().equals(currentUser.getId()))
+                        || (booking.getSurveyor().getUsername() != null
+                                && booking.getSurveyor().getUsername().equalsIgnoreCase(username))
+                        || (booking.getSurveyor().getEmail() != null
+                                && booking.getSurveyor().getEmail().equalsIgnoreCase(username)));
 
         if (!isAdmin && !isStaff && !isAssignedSupervisor) {
-            throw new RuntimeException("Chỉ Giám sát viên phụ trách hoặc Quản trị viên mới được nghiệm thu hạng mục này");
+            throw new RuntimeException(
+                    "Chỉ Giám sát viên phụ trách hoặc Quản trị viên mới được nghiệm thu hạng mục này");
         }
 
         if (Boolean.TRUE.equals(item.getCancelled())) {
@@ -1247,7 +1286,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         }
 
         if (!Boolean.TRUE.equals(item.getTechnicianCompleted())) {
-            // Khi Giám sát viên phụ trách hoặc Admin nghiệm thu thực tế, tự động xác nhận hoàn thành cho thợ
+            // Khi Giám sát viên phụ trách hoặc Admin nghiệm thu thực tế, tự động xác nhận
+            // hoàn thành cho thợ
             item.setTechnicianCompleted(true);
             if (item.getTechnicianCompletedAt() == null) {
                 item.setTechnicianCompletedAt(java.time.LocalDateTime.now());
@@ -1261,12 +1301,14 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         }
         bookingServiceItemRepository.save(item);
 
-        // Kiểm tra xem tất cả các hạng mục (chưa bị hủy) đã được Giám sát nghiệm thu chưa
+        // Kiểm tra xem tất cả các hạng mục (chưa bị hủy) đã được Giám sát nghiệm thu
+        // chưa
         List<BookingServiceItem> allItems = bookingServiceItemRepository.findByBookingId(bookingId);
         List<BookingServiceItem> activeItems = allItems.stream()
                 .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
                 .collect(java.util.stream.Collectors.toList());
-        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getSupervisorAccepted()));
+        boolean allAccepted = !activeItems.isEmpty()
+                && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getSupervisorAccepted()));
 
         if (allAccepted) {
             List<BookingDetail> details = bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(bookingId);
@@ -1389,23 +1431,25 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isCustomer = booking.getCustomer() != null && (
-                booking.getCustomer().getId().equals(currentUser.getId())
-                || (booking.getCustomer().getUsername() != null && booking.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
-                || (booking.getCustomer().getEmail() != null && booking.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail()))
-        );
+        boolean isCustomer = booking.getCustomer() != null && (booking.getCustomer().getId().equals(currentUser.getId())
+                || (booking.getCustomer().getUsername() != null
+                        && booking.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
+                || (booking.getCustomer().getEmail() != null
+                        && booking.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail())));
 
         if (!isAdmin && !isCustomer) {
             throw new RuntimeException("Bạn không có quyền hủy yêu cầu khảo sát cho đơn hàng này");
         }
 
         // Chỉ cho phép hủy khi chuyên viên khảo sát chưa nộp báo cáo
-        // Các trạng thái trước khi nộp báo cáo: PENDING, SURVEY_ASSIGNED, SURVEY_REJECTED, ACCEPTED
+        // Các trạng thái trước khi nộp báo cáo: PENDING, SURVEY_ASSIGNED,
+        // SURVEY_REJECTED, ACCEPTED
         if (booking.getStatus() != BookingStatus.PENDING
                 && booking.getStatus() != BookingStatus.SURVEY_ASSIGNED
                 && booking.getStatus() != BookingStatus.SURVEY_REJECTED
                 && booking.getStatus() != BookingStatus.ACCEPTED) {
-            throw new RuntimeException("Không thể hủy yêu cầu do chuyên viên khảo sát đã hoàn tất nộp báo cáo hiện trường. Bạn có thể kiểm tra dự toán và từ chối báo giá sau khi nhận được thông báo.");
+            throw new RuntimeException(
+                    "Không thể hủy yêu cầu do chuyên viên khảo sát đã hoàn tất nộp báo cáo hiện trường. Bạn có thể kiểm tra dự toán và từ chối báo giá sau khi nhận được thông báo.");
         }
 
         String finalReason = (reason != null && !reason.isBlank()) ? reason.trim()
@@ -1448,10 +1492,12 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         User tech = userRepository.findById(technicianId)
                 .orElseThrow(() -> new RuntimeException("Kỹ thuật viên không tồn tại #" + technicianId));
 
-        boolean isSupervisor = tech.getRole() != null && 
-                (Role.ROLE_SURVEYOR.equalsIgnoreCase(tech.getRole().getName()) || "ROLE_SUPERVISOR".equalsIgnoreCase(tech.getRole().getName()));
+        boolean isSupervisor = tech.getRole() != null &&
+                (Role.ROLE_SURVEYOR.equalsIgnoreCase(tech.getRole().getName())
+                        || "ROLE_SUPERVISOR".equalsIgnoreCase(tech.getRole().getName()));
         if (isSupervisor) {
-            throw new RuntimeException("Nhân sự @" + tech.getUsername() + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
+            throw new RuntimeException("Nhân sự @" + tech.getUsername()
+                    + " là Giám sát viên, không thể phân công vào vai trò Thợ kỹ thuật thi công!");
         }
 
         BookingServiceItem item = bookingServiceItemRepository.findById(serviceItemId)
@@ -1487,8 +1533,10 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .collect(Collectors.toList());
 
         boolean anyStarted = activeItems.stream().anyMatch(i -> Boolean.TRUE.equals(i.getTechnicianStarted()));
-        boolean allCompleted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
-        boolean allAccepted = !activeItems.isEmpty() && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianAccepted()));
+        boolean allCompleted = !activeItems.isEmpty()
+                && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianCompleted()));
+        boolean allAccepted = !activeItems.isEmpty()
+                && activeItems.stream().allMatch(i -> Boolean.TRUE.equals(i.getTechnicianAccepted()));
 
         if (allCompleted) {
             booking.setStatus(BookingStatus.WORKER_COMPLETED);
@@ -1532,33 +1580,38 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         boolean isAdmin = currentUser != null && currentUser.getRole() != null &&
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
-        boolean isCustomer = booking.getCustomer() != null && (
-                (currentUser != null && booking.getCustomer().getId().equals(currentUser.getId()))
-                || (booking.getCustomer().getUsername() != null && booking.getCustomer().getUsername().equalsIgnoreCase(username))
-                || (booking.getCustomer().getEmail() != null && booking.getCustomer().getEmail().equalsIgnoreCase(username))
-        );
+        boolean isCustomer = booking.getCustomer() != null
+                && ((currentUser != null && booking.getCustomer().getId().equals(currentUser.getId()))
+                        || (booking.getCustomer().getUsername() != null
+                                && booking.getCustomer().getUsername().equalsIgnoreCase(username))
+                        || (booking.getCustomer().getEmail() != null
+                                && booking.getCustomer().getEmail().equalsIgnoreCase(username)));
 
         if (!isAdmin && !isCustomer) {
             throw new SecurityException("Bạn không phải khách hàng của đơn hàng này!");
         }
 
-        // Kiểm tra xem tất cả các gói dịch vụ (chưa bị hủy) đã hoàn thành và được giám sát nghiệm thu chưa
+        // Kiểm tra xem tất cả các gói dịch vụ (chưa bị hủy) đã hoàn thành và được giám
+        // sát nghiệm thu chưa
         List<BookingServiceItem> serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
         List<BookingServiceItem> activeItems = serviceItems.stream()
                 .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
                 .collect(java.util.stream.Collectors.toList());
         if (!activeItems.isEmpty()) {
-            boolean anyWorkerNotDone = activeItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getTechnicianCompleted()));
+            boolean anyWorkerNotDone = activeItems.stream()
+                    .anyMatch(i -> !Boolean.TRUE.equals(i.getTechnicianCompleted()));
             if (anyWorkerNotDone) {
                 throw new IllegalStateException("Còn gói dịch vụ chưa được đội thợ báo hoàn thành!");
             }
-            boolean anySupervisorNotAccepted = activeItems.stream().anyMatch(i -> !Boolean.TRUE.equals(i.getSupervisorAccepted()));
+            boolean anySupervisorNotAccepted = activeItems.stream()
+                    .anyMatch(i -> !Boolean.TRUE.equals(i.getSupervisorAccepted()));
             if (anySupervisorNotAccepted) {
                 throw new IllegalStateException("Giám sát viên chưa nghiệm thu đạt chuẩn cho tất cả các dịch vụ!");
             }
         }
 
-        // Cập nhật tất cả BookingDetail liên quan sang supervisorAccepted = true và customerAccepted = true
+        // Cập nhật tất cả BookingDetail liên quan sang supervisorAccepted = true và
+        // customerAccepted = true
         List<BookingDetail> details = bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(bookingId);
         if (details.isEmpty()) {
             BookingDetail newDetail = BookingDetail.builder()
@@ -1575,7 +1628,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        // Cập nhật trạng thái Booking sang WAITING_FINAL_PAYMENT (hoặc COMPLETED nếu đã thanh toán đủ)
+        // Cập nhật trạng thái Booking sang WAITING_FINAL_PAYMENT (hoặc COMPLETED nếu đã
+        // thanh toán đủ)
         if (booking.getPaymentStatus() == PaymentStatus.FULLY_PAID) {
             booking.setStatus(BookingStatus.COMPLETED);
             if (booking.getCompletedAt() == null) {
@@ -1606,11 +1660,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 ("ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole().getName())
                         || "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()));
 
-        boolean isCustomer = booking.getCustomer() != null && (
-                booking.getCustomer().getId().equals(currentUser.getId())
-                || (booking.getCustomer().getUsername() != null && booking.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
-                || (booking.getCustomer().getEmail() != null && booking.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail()))
-        );
+        boolean isCustomer = booking.getCustomer() != null && (booking.getCustomer().getId().equals(currentUser.getId())
+                || (booking.getCustomer().getUsername() != null
+                        && booking.getCustomer().getUsername().equalsIgnoreCase(currentUser.getUsername()))
+                || (booking.getCustomer().getEmail() != null
+                        && booking.getCustomer().getEmail().equalsIgnoreCase(currentUser.getEmail())));
 
         if (!isAdmin && !isCustomer) {
             throw new RuntimeException("Bạn không có quyền từ chối dịch vụ của đơn hàng này!");
@@ -1626,25 +1680,25 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 BookingStatus.WAITING_ADMIN_QUOTE,
                 BookingStatus.WAITING_CUSTOMER_QUOTE_APPROVAL,
                 BookingStatus.CUSTOMER_ACCEPTED_QUOTE,
-                BookingStatus.WAITING_DEPOSIT
-        );
+                BookingStatus.WAITING_DEPOSIT);
         if (!allowedStatuses.contains(booking.getStatus())) {
-            throw new RuntimeException("Chỉ có thể hủy gói dịch vụ trước khi đặt cọc (Trạng thái hiện tại: " + booking.getStatus() + ")");
+            throw new RuntimeException(
+                    "Chỉ có thể hủy gói dịch vụ trước khi đặt cọc (Trạng thái hiện tại: " + booking.getStatus() + ")");
         }
 
         List<BookingServiceItem> serviceItems = booking.getBookingServices();
         if (serviceItems == null || serviceItems.isEmpty()) {
             serviceItems = bookingServiceItemRepository.findByBookingId(bookingId);
-            // KHÔNG dùng setBookingServices(new List) vì orphanRemoval=true - thêm vào collection hiện có
+            // KHÔNG dùng setBookingServices(new List) vì orphanRemoval=true - thêm vào
+            // collection hiện có
             if (booking.getBookingServices() == null) {
                 // Trường hợp hiếm: collection chưa được init, để Hibernate tự quản lý
                 // chỉ làm việc trực tiếp trên serviceItems đã load
             } else {
                 booking.getBookingServices().addAll(
-                    serviceItems.stream()
-                        .filter(i -> !booking.getBookingServices().contains(i))
-                        .collect(java.util.stream.Collectors.toList())
-                );
+                        serviceItems.stream()
+                                .filter(i -> !booking.getBookingServices().contains(i))
+                                .collect(java.util.stream.Collectors.toList()));
                 serviceItems = booking.getBookingServices();
             }
         }
@@ -1656,9 +1710,11 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
         BookingServiceItem itemToRemove = serviceItems.stream()
                 .filter(i -> i.getId().equals(serviceItemId))
                 .findFirst()
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy hạng mục dịch vụ #" + serviceItemId + " trong đơn hàng"));
+                .orElseThrow(() -> new RuntimeException(
+                        "Không tìm thấy hạng mục dịch vụ #" + serviceItemId + " trong đơn hàng"));
 
-        String removedServiceName = itemToRemove.getService() != null ? itemToRemove.getService().getName() : "Dịch vụ #" + serviceItemId;
+        String removedServiceName = itemToRemove.getService() != null ? itemToRemove.getService().getName()
+                : "Dịch vụ #" + serviceItemId;
 
         // Đánh dấu là đã hủy thay vì xóa khỏi DB (để khách vẫn thấy lịch sử)
         itemToRemove.setCancelled(true);
@@ -1676,7 +1732,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
                 .filter(i -> !Boolean.TRUE.equals(i.getCancelled()))
                 .collect(java.util.stream.Collectors.toList());
 
-        // Kiểm tra nếu không còn dịch vụ nào chưa hủy -> Đơn hàng bị hủy toàn bộ (CANCELLED)
+        // Kiểm tra nếu không còn dịch vụ nào chưa hủy -> Đơn hàng bị hủy toàn bộ
+        // (CANCELLED)
         if (activeItems.isEmpty()) {
             booking.setTechnician(null);
             booking.setPreferredTechnician(null);
@@ -1686,7 +1743,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             booking.setRemainingAmount(BigDecimal.ZERO);
             booking.setStatus(BookingStatus.CANCELLED);
 
-            String logNote = String.format("\n[Khách hàng hủy gói cuối cùng '%s' - %s]: Toàn bộ dịch vụ đã được hủy, đơn hàng chuyển sang trạng thái ĐÃ HỦY",
+            String logNote = String.format(
+                    "\n[Khách hàng hủy gói cuối cùng '%s' - %s]: Toàn bộ dịch vụ đã được hủy, đơn hàng chuyển sang trạng thái ĐÃ HỦY",
                     removedServiceName,
                     DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").format(LocalDateTime.now()));
             String currentDesc = booking.getDescription() != null ? booking.getDescription() : "";
@@ -1695,7 +1753,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             Booking savedBooking = bookingRepository.save(booking);
 
             // Gửi thông báo hủy đơn
-            bookingNotificationService.notifyQuoteRejected(savedBooking, username, "Khách hàng đã hủy tất cả các gói dịch vụ", isAdmin);
+            bookingNotificationService.notifyQuoteRejected(savedBooking, username,
+                    "Khách hàng đã hủy tất cả các gói dịch vụ", isAdmin);
 
             return BookingMapper.toDto(savedBooking);
         }
@@ -1718,15 +1777,15 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
-        BigDecimal newDeposit = com.example.paintingservice.util.FinancialCalculationHelper.calculateDepositAmount(newTotal);
-        BigDecimal newRemaining = com.example.paintingservice.util.FinancialCalculationHelper.calculateRemainingAmount(newTotal);
+        BigDecimal newDeposit = com.example.paintingservice.util.FinancialCalculationHelper
+                .calculateDepositAmount(newTotal);
+        BigDecimal newRemaining = com.example.paintingservice.util.FinancialCalculationHelper
+                .calculateRemainingAmount(newTotal);
 
         booking.setTotalAmount(newTotal);
         booking.setSuggestedTotalPrice(newTotal);
         booking.setDepositAmount(newDeposit);
         booking.setRemainingAmount(newRemaining);
-
-
 
         String logNote = String.format("\n[Khách hàng từ chối gói '%s' - %s]: Tổng tiền mới cập nhật còn %s VNĐ",
                 removedServiceName,
@@ -1743,7 +1802,8 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             List<BookingDetail> details = bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(bookingId);
             int estimatedDays = savedBooking.getEstimatedDays() != null ? savedBooking.getEstimatedDays() : 3;
             int warrantyYears = savedBooking.getWarrantyYears() != null ? savedBooking.getWarrantyYears() : 2;
-            String updatedContractText = contractGenerationService.generateContractContent(savedBooking, newTotal, newDeposit, estimatedDays, warrantyYears, details);
+            String updatedContractText = contractGenerationService.generateContractContent(savedBooking, newTotal,
+                    newDeposit, estimatedDays, warrantyYears, details);
             contract.setContent(updatedContractText);
             contract.setCustomerSigned(false);
             contract.setCustomerSignedAt(null);

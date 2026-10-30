@@ -16,6 +16,8 @@ public final class BookingDetailMapper {
                 .materialNote(detail.getMaterialNote())
                 .surveyImages(detail.getSurveyImages())
                 .materialShortage(detail.getMaterialShortage())
+                .surveyMaterialsJson(detail.getSurveyMaterialsJson())
+                .baseMaterialCost(detail.getBaseMaterialCost())
                 .supervisorAccepted(detail.getSupervisorAccepted())
                 .customerAccepted(detail.getCustomerAccepted())
                 .createdAt(detail.getCreatedAt())
@@ -35,5 +37,11 @@ public final class BookingDetailMapper {
         detail.setMaterialNote(dto.getMaterialNote());
         detail.setSurveyImages(dto.getSurveyImages());
         detail.setMaterialShortage(dto.getMaterialShortage());
+        if (dto.getSurveyMaterialsJson() != null) {
+            detail.setSurveyMaterialsJson(dto.getSurveyMaterialsJson());
+        }
+        if (dto.getBaseMaterialCost() != null) {
+            detail.setBaseMaterialCost(dto.getBaseMaterialCost());
+        }
     }
 }

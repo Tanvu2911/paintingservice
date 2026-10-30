@@ -9,7 +9,7 @@ export const bookingDetailApi = {
     const response = await AxiosConfig.post("/booking-details", { bookingId });
     return response.data;
   },
-  updateSurvey: async (detailId, { surveyNote, materialNote, actualArea, actualAreas, files = [] }) => {
+  updateSurvey: async (detailId, { surveyNote, materialNote, actualArea, actualAreas, surveyMaterialsJson, baseMaterialCost, files = [] }) => {
     const formData = new FormData();
     if (surveyNote != null) formData.append("surveyNote", surveyNote);
     if (materialNote != null) formData.append("materialNote", materialNote);
@@ -19,6 +19,15 @@ export const bookingDetailApi = {
         "actualAreas",
         typeof actualAreas === "object" ? JSON.stringify(actualAreas) : actualAreas
       );
+    }
+    if (surveyMaterialsJson != null) {
+      formData.append(
+        "surveyMaterialsJson",
+        typeof surveyMaterialsJson === "object" ? JSON.stringify(surveyMaterialsJson) : surveyMaterialsJson
+      );
+    }
+    if (baseMaterialCost != null) {
+      formData.append("baseMaterialCost", baseMaterialCost);
     }
     files.forEach((file) => formData.append("files", file));
     const response = await AxiosConfig.put(`/booking-details/${detailId}/survey`, formData, {

@@ -137,6 +137,8 @@ public class BookingDetailServiceImpl implements BookingDetailService {
         if (request != null) {
             if (request.getSurveyNote() != null) detail.setSurveyNote(request.getSurveyNote());
             if (request.getMaterialNote() != null) detail.setMaterialNote(request.getMaterialNote());
+            if (request.getSurveyMaterialsJson() != null) detail.setSurveyMaterialsJson(request.getSurveyMaterialsJson());
+            if (request.getBaseMaterialCost() != null) detail.setBaseMaterialCost(request.getBaseMaterialCost());
             if (actualArea == null && request.getActualArea() != null) {
                 actualArea = request.getActualArea();
             }
@@ -197,6 +199,11 @@ public class BookingDetailServiceImpl implements BookingDetailService {
             bookingServiceItemRepository.save(item);
 
             calculatedSuggestedTotal = calculatedSuggestedTotal.add(itemPrice);
+        }
+
+        // Bổ sung Tổng tiền vật tư sơn (baseMaterialCost) do Giám sát chọn vào Giá dự toán đề xuất
+        if (savedDetail.getBaseMaterialCost() != null && savedDetail.getBaseMaterialCost() > 0) {
+            calculatedSuggestedTotal = calculatedSuggestedTotal.add(BigDecimal.valueOf(savedDetail.getBaseMaterialCost()));
         }
 
         // Cập nhật giá trị dự toán đề xuất và chuyển trạng thái đơn sang WAITING_ADMIN_QUOTE

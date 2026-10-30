@@ -78,49 +78,17 @@ export default function SurveyJobsTable({
                   onClick={() => openModal(job, "view")}
                 >
                   {/* 1. Mã đơn & Dịch vụ */}
-                  <td className="py-3.5 px-4 align-middle">
+                  <td className="py-2.5 px-4 align-middle">
                     <div className="flex items-center gap-1.5 font-bold">
                       <span className="font-mono text-slate-900 group-hover:text-slate-700 transition">
                         #ĐH-{job.id}
                       </span>
-                      {hasMulti ? (
-                        <span className="text-slate-800 font-semibold bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[11px]">
-                          {services.length} hạng mục khảo sát
-                        </span>
-                      ) : (
-                        <span className="text-slate-800 truncate max-w-[150px]" title={job.serviceName || "Khảo sát sơn"}>
-                          {job.serviceName || "Khảo sát sơn"}
-                        </span>
-                      )}
+                      <span className="text-slate-300">·</span>
+                      <span className="text-slate-800 font-semibold truncate max-w-[180px]" title={job.serviceName}>
+                        {job.serviceName || (hasMulti ? `${services.length} gói khảo sát` : "Khảo sát sơn")}
+                      </span>
                     </div>
-                    {/* Visual Badges cho các gói dịch vụ */}
-                    {allServices.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1 max-w-xs">
-                        {allServices.map((bs, idx) => {
-                          const isC = Boolean(bs.cancelled);
-                          const area = bs.actualArea || bs.estimatedArea;
-                          return (
-                            <span
-                              key={bs.id || idx}
-                              className={`text-[10px] font-medium px-1.5 py-0.5 rounded border flex items-center gap-1 ${
-                                isC
-                                  ? "bg-slate-100 text-slate-400 border-slate-200 line-through"
-                                  : "bg-white text-slate-800 border-slate-200"
-                              }`}
-                            >
-                              <span>{bs.serviceName}</span>
-                              {area && !isC && (
-                                <span className="font-mono text-[9px] bg-slate-100 text-slate-700 px-1 rounded">
-                                  {area}m²
-                                </span>
-                              )}
-                              {isC && <span className="text-[9px] text-slate-400 no-underline">(Đã hủy)</span>}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <div className="text-[10.5px] text-slate-500 mt-1 flex items-center gap-1 flex-wrap">
+                    <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-slate-400 shrink-0" strokeWidth={1.5} />
                       <span>
                         {job.appointmentDate ? (
@@ -133,7 +101,7 @@ export default function SurveyJobsTable({
                             )}
                           </>
                         ) : (
-                          "Chưa đặt lịch hẹn"
+                          "Chưa hẹn lịch"
                         )}
                       </span>
                     </div>

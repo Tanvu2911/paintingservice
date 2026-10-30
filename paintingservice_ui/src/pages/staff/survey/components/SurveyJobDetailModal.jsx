@@ -11,6 +11,7 @@ import {
   Camera,
   FileText,
   Check,
+  CheckCircle,
   Award,
   Maximize2,
   Wrench,
@@ -93,6 +94,9 @@ export default function SurveyJobDetailModal({
 
   const allServiceItems = selectedJob.bookingServices || [];
   const activeServiceItems = allServiceItems.filter((i) => !i.cancelled);
+  const displayServiceItems = [...allServiceItems].sort(
+    (a, b) => (a.cancelled ? 1 : 0) - (b.cancelled ? 1 : 0)
+  );
   const hasMultipleServices = activeServiceItems.length > 0;
   const itemsCompletedCount = activeServiceItems.filter((i) => Boolean(i.technicianCompleted || i.status === "COMPLETED" || i.status === "WORKER_COMPLETED")).length;
   const itemsAcceptedCount = activeServiceItems.filter((i) => Boolean(i.supervisorAccepted)).length;
@@ -148,6 +152,27 @@ export default function SurveyJobDetailModal({
           <div>
             <OrderStepper status={status} booking={selectedJob} compact={true} />
           </div>
+
+          {(Boolean(selectedDetail?.supervisorAccepted) || (hasMultipleServices && allItemsAccepted)) && (
+            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3 text-xs text-emerald-900 shadow-2xs">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                  <Check className="w-4 h-4 stroke-[3]" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-emerald-950 text-xs">
+                    Giám sát viên đã nghiệm thu đạt chuẩn chất lượng
+                  </h4>
+                  <p className="text-[11px] text-emerald-700">
+                    Đã kiểm tra hiện trường hoàn tất. Hệ thống đang đợi Khách hàng xác nhận nghiệm thu và thanh toán 70% còn lại.
+                  </p>
+                </div>
+              </div>
+              <span className="font-bold text-[11px] bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border border-emerald-300 shrink-0">
+                ✓ Đã nghiệm thu
+              </span>
+            </div>
+          )}
 
           {/* ========================================================= */}
           {/* KHỐI 2 - THÔNG TIN KHÁCH HÀNG & ĐỊA ĐIỂM (1 CARD DUY NHẤT) */}
@@ -259,7 +284,7 @@ export default function SurveyJobDetailModal({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {allServiceItems.map((bs, idx) => {
+                  {displayServiceItems.map((bs, idx) => {
                     const isCancelled = Boolean(bs.cancelled);
                     const area = bs.actualArea || bs.estimatedArea;
                     const priceInfo = getItemPriceInfo(bs, selectedJob);
@@ -267,14 +292,14 @@ export default function SurveyJobDetailModal({
                     return (
                       <tr
                         key={bs.id || idx}
-                        className={`transition ${
+                        className={`transition text-xs ${
                           isCancelled
-                            ? "bg-slate-50/60 text-slate-400 line-through"
+                            ? "bg-slate-50/60 text-slate-400 opacity-60"
                             : "hover:bg-slate-50/50"
                         }`}
                       >
                         {/* 1. Tên dịch vụ */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className={`font-semibold ${isCancelled ? "line-through text-slate-400" : "text-slate-900"}`}>
                               {bs.serviceName || `Gói dịch vụ #${idx + 1}`}
@@ -293,7 +318,7 @@ export default function SurveyJobDetailModal({
                         </td>
 
                         {/* 2. Khối lượng */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {area && !isCancelled ? (
                             <span className="font-semibold text-slate-800">{area} m²</span>
                           ) : (
@@ -302,7 +327,7 @@ export default function SurveyJobDetailModal({
                         </td>
 
                         {/* 3. Đơn giá & Thành tiền */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {isCancelled ? (
                             <span className="text-slate-400 line-through">0 VNĐ</span>
                           ) : priceInfo.finalPrice > 0 ? (
@@ -322,7 +347,7 @@ export default function SurveyJobDetailModal({
                         </td>
 
                         {/* 4. Đội thợ phụ trách */}
-                        <td className="py-3 px-3 align-middle">
+                        <td className="py-2.5 px-3 align-middle">
                           {bs.technicianName ? (
                             <span className="font-medium text-slate-700">
                               @{bs.technicianName}
@@ -333,7 +358,7 @@ export default function SurveyJobDetailModal({
                         </td>
 
                         {/* 5. Trạng thái & Thao tác nghiệm thu từng hạng mục */}
-                        <td className="py-3 px-3 align-middle text-center whitespace-nowrap">
+                        <td className="py-2.5 px-3 align-middle text-center whitespace-nowrap">
                           <div className="flex items-center justify-center">
                             {isCancelled ? (
                               <span className="inline-flex items-center justify-center h-7 px-3 rounded-full text-xs font-medium bg-slate-100 text-slate-500 border border-slate-300 line-through whitespace-nowrap">
@@ -507,16 +532,16 @@ export default function SurveyJobDetailModal({
                         Chưa có hình ảnh đo đạc hiện trường được tải lên.
                       </p>
                     ) : (
-                      <div className="flex flex-wrap gap-3">
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                         {surveyImages.map((url, idx) => (
                           <div
                             key={idx}
                             onClick={() => setSelectedPreviewImage?.(url)}
-                            className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
+                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
                           >
                             <img src={url} alt={`img-${idx}`} className="w-full h-full object-cover group-hover:scale-105 transition" />
                             <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                              <Maximize2 className="w-4 h-4" strokeWidth={1.5} />
+                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                             </div>
                           </div>
                         ))}
@@ -635,14 +660,14 @@ export default function SurveyJobDetailModal({
                               )}
 
                               {progressImgs.length > 0 && (
-                                <div className="flex flex-wrap gap-2 pt-1">
+                                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
                                   {progressImgs.map((pUrl, pIdx) => (
                                     <div
                                       key={pIdx}
                                       onClick={() => setSelectedPreviewImage?.(pUrl)}
-                                      className="w-16 h-16 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-400"
+                                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-400 group relative"
                                     >
-                                      <img src={pUrl} alt="progress" className="w-full h-full object-cover" />
+                                      <img src={pUrl} alt="progress" className="w-full h-full object-cover group-hover:scale-105 transition" />
                                     </div>
                                   ))}
                                 </div>
@@ -713,7 +738,7 @@ export default function SurveyJobDetailModal({
               </button>
             )}
 
-            {canSupervisorAccept && (
+            {canSupervisorAccept ? (
               <button
                 type="button"
                 onClick={() => onSupervisorAccept?.(selectedJob.id)}
@@ -722,7 +747,12 @@ export default function SurveyJobDetailModal({
                 <Award className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span>Nghiệm thu toàn bộ công trình</span>
               </button>
-            )}
+            ) : (Boolean(selectedDetail?.supervisorAccepted) || (hasMultipleServices && allItemsAccepted)) ? (
+              <span className="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Giám sát đã nghiệm thu</span>
+              </span>
+            ) : null}
 
             <button
               type="button"

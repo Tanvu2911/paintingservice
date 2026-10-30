@@ -48,7 +48,7 @@ export default function CustomerDashboard() {
         badge: "Cần bạn xử lý",
         badgeCls: "bg-amber-100 text-amber-900 border-amber-300",
         btnCls: "bg-amber-500 hover:bg-amber-600 text-white",
-        desc: "Dự toán chi tiết đã sẵn sàng. Mời bạn kiểm tra báo giá và ký hợp đồng trực tuyến.",
+        desc: "Dự toán chi tiết đã sẵn sàng. Mời bạn duyệt và ký hợp đồng trực tuyến.",
       };
     }
     if (s === "WAITING_DEPOSIT") {
@@ -57,16 +57,16 @@ export default function CustomerDashboard() {
         badge: "Chờ thanh toán cọc",
         badgeCls: "bg-amber-100 text-amber-900 border-amber-300",
         btnCls: "bg-amber-500 hover:bg-amber-600 text-white",
-        desc: "Hợp đồng đã ký. Vui lòng thanh toán cọc 30% để ban quản lý điều phối đội thợ thi công.",
+        desc: "Vui lòng đặt cọc 30% để điều phối đội thợ thi công công trình.",
       };
     }
     if (["PROCESSING", "ASSIGNED"].includes(s)) {
       return {
-        label: "Xem nhật ký thi công hôm nay",
+        label: "Xem nhật ký thi công",
         badge: "Đang thi công",
         badgeCls: "bg-blue-100 text-blue-900 border-blue-200",
         btnCls: "bg-[#1E3A8A] hover:bg-[#1e40af] text-white",
-        desc: "Đội thợ đang triển khai thi công. Bạn có thể theo dõi tiến độ và hình ảnh cập nhật.",
+        desc: "Công trình đang thi công. Theo dõi nhật ký và hình ảnh tiến độ mỗi ngày.",
       };
     }
     if (s === "WORKER_COMPLETED") {
@@ -75,7 +75,7 @@ export default function CustomerDashboard() {
         badge: "Đã xong thi công",
         badgeCls: "bg-emerald-100 text-emerald-900 border-emerald-300",
         btnCls: "bg-emerald-600 hover:bg-emerald-700 text-white",
-        desc: "Đội thợ đã hoàn thành công việc. Mời bạn kiểm tra chất lượng thực tế và nghiệm thu.",
+        desc: "Đã hoàn thành thi công. Mời bạn kiểm tra chất lượng và nghiệm thu.",
       };
     }
     if (s === "PENDING") {
@@ -84,7 +84,7 @@ export default function CustomerDashboard() {
         badge: "Chờ tiếp nhận",
         badgeCls: "bg-amber-100 text-amber-900 border-amber-200",
         btnCls: "bg-[#1E3A8A] hover:bg-[#1e40af] text-white",
-        desc: "Hệ thống đang phân bổ chuyên viên giám sát khảo sát phù hợp nhất cho bạn.",
+        desc: "Hệ thống đang điều phối chuyên viên khảo sát tận nơi cho bạn.",
       };
     }
     return {
@@ -92,7 +92,7 @@ export default function CustomerDashboard() {
       badge: "Đang xử lý",
       badgeCls: "bg-slate-100 text-slate-800 border-slate-200",
       btnCls: "bg-[#1E3A8A] hover:bg-[#1e40af] text-white",
-      desc: "Chuyên viên đang phụ trách khảo sát và lên phương án thi công cho ngôi nhà của bạn.",
+      desc: "Chuyên viên đang khảo sát hiện trường và lên phương án thi công.",
     };
   };
 
@@ -112,7 +112,7 @@ export default function CustomerDashboard() {
             </span>
           </div>
           <p className="text-[11.5px] text-blue-100 mt-0.5 truncate">
-            Theo dõi tiến độ khảo sát, hợp đồng và chất lượng thi công công trình của bạn.
+            Theo dõi tiến độ và chất lượng công trình của bạn.
           </p>
         </div>
 
@@ -358,68 +358,46 @@ export default function CustomerDashboard() {
           )}
         </div>
 
-        {/* Cột phải: Cam kết chất lượng & Hỗ trợ dịch vụ */}
-        <div className="lg:col-span-4 space-y-3.5">
-          {/* Khối Cam kết chất lượng dịch vụ & Quy trình */}
-          <div className="bg-gradient-to-br from-blue-50/70 via-white to-slate-50 rounded-2xl border border-blue-200/80 p-4 shadow-2xs space-y-3.5">
-            <div className="flex items-center justify-between pb-2.5 border-b border-blue-100/80">
-              <div className="flex items-center gap-1.5 text-xs font-black text-[#1E3A8A] uppercase tracking-wider">
-                <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0" />
-                <span>Cam Kết Dịch Vụ</span>
+        {/* Cột phải: Tiện ích & Hỗ trợ nhanh */}
+        <div className="lg:col-span-4 space-y-3">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <ShieldCheck className="w-4 h-4 text-[#1E3A8A]" />
+                <span>Cam Kết Chất Lượng</span>
               </div>
               <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                Chính hãng
+                Chính hãng 100%
               </span>
             </div>
 
-            <div className="space-y-2 text-[11px] text-slate-600">
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Khảo sát, đo đạc &amp; lập dự toán chi tiết <strong>miễn phí 100%</strong>.</span>
+            <div className="space-y-2 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Khảo sát &amp; lập dự toán <strong>0đ tận nơi</strong></span>
               </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Ký kết hợp đồng điện tử bảo vệ quyền lợi pháp lý hai bên.</span>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Hợp đồng điện tử minh bạch từng m²</span>
               </div>
-              <div className="flex items-start gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Đội thợ lành nghề, nghiệm thu từng giai đoạn thi công.</span>
-              </div>
-            </div>
-
-            {/* Quy trình 3 bước thi công */}
-            <div className="pt-2.5 border-t border-blue-100/80 space-y-2">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 block">
-                Quy trình thực hiện chuẩn
-              </span>
-              <div className="space-y-1.5 text-[11px]">
-                <div className="flex items-center gap-2 p-1.5 rounded-lg bg-white border border-slate-100">
-                  <span className="w-4 h-4 rounded-full bg-blue-100 text-[#1E3A8A] font-bold text-[9px] flex items-center justify-center shrink-0">1</span>
-                  <span className="font-medium text-slate-700">Khảo sát đo đạc &amp; tư vấn giải pháp màu sơn</span>
-                </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg bg-white border border-slate-100">
-                  <span className="w-4 h-4 rounded-full bg-blue-100 text-[#1E3A8A] font-bold text-[9px] flex items-center justify-center shrink-0">2</span>
-                  <span className="font-medium text-slate-700">Ký hợp đồng trực tuyến &amp; đặt cọc 30%</span>
-                </div>
-                <div className="flex items-center gap-2 p-1.5 rounded-lg bg-white border border-slate-100">
-                  <span className="w-4 h-4 rounded-full bg-blue-100 text-[#1E3A8A] font-bold text-[9px] flex items-center justify-center shrink-0">3</span>
-                  <span className="font-medium text-slate-700">Triển khai thi công, nghiệm thu &amp; bảo hành</span>
-                </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Bảo hành chính hãng dài hạn 5 năm</span>
               </div>
             </div>
 
             {/* Hotline hỗ trợ kỹ thuật */}
-            <div className="pt-2.5 border-t border-blue-100/80 flex items-center justify-between text-xs">
+            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
               <div>
-                <span className="text-[10px] text-slate-400 block font-medium">Tổng đài hỗ trợ:</span>
-                <span className="text-[10px] text-slate-500 block font-medium">8:00 - 20:00 hàng ngày</span>
+                <span className="text-[10.5px] text-slate-400 block font-medium">Tổng đài hỗ trợ 8h-20h:</span>
+                <span className="font-mono font-bold text-xs text-[#1E3A8A]">1900 8888</span>
               </div>
               <a
                 href="tel:19008888"
-                className="font-mono font-bold text-xs text-blue-700 hover:underline flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-blue-200 shadow-2xs"
+                className="font-bold text-xs text-[#1E3A8A] bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl border border-blue-200 flex items-center gap-1.5 transition cursor-pointer"
               >
                 <PhoneCall className="w-3 h-3 text-[#1E3A8A]" />
-                <span>1900 8888</span>
+                <span>Gọi ngay</span>
               </a>
             </div>
           </div>

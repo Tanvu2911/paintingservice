@@ -69,7 +69,7 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
     @Override
     @Transactional
     public Map<String, Object> payStaffPayout(Long bookingId, Long staffId, String roleInBooking,
-                                              BigDecimal materialCost, BigDecimal advanceAmount) {
+            BigDecimal materialCost, BigDecimal advanceAmount) {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + bookingId));
 
@@ -85,30 +85,39 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
 
         BigDecimal totalContract = booking.getTotalAmount() != null ? booking.getTotalAmount() : BigDecimal.ZERO;
 
-        // 1. Chi phí vật tư gốc (materialCost) của đơn hàng
+        // 1. Chi phí vật tư gốc (baseMaterialCost) của đơn hàng
         BigDecimal origMaterialCost = (materialCost != null && materialCost.compareTo(BigDecimal.ZERO) > 0)
                 ? materialCost
                 : BigDecimal.ZERO;
+        if (origMaterialCost.compareTo(BigDecimal.ZERO) == 0 && booking.getDetails() != null
+                && !booking.getDetails().isEmpty()) {
+            Double baseCost = booking.getDetails().get(0).getBaseMaterialCost();
+            if (baseCost != null && baseCost > 0) {
+                origMaterialCost = BigDecimal.valueOf(baseCost);
+            }
+        }
 
-        // 2. NetLaborPool = Tổng hợp đồng - materialCost (không để âm tiền công)
+        // 2. NetLaborPool = Tổng hợp đồng - Chi phí vật tư gốc (không để âm tiền công)
         BigDecimal netLaborPool = com.example.paintingservice.util.FinancialCalculationHelper
                 .calculateNetLaborPool(totalContract, origMaterialCost);
 
-        // 3. Tổng tiền vật tư phát sinh từ tất cả báo cáo ngày DailyReport của đơn này (hoàn ứng cho Giám sát)
-        BigDecimal materialCostTotal = dailyReportRepository.findAllByBooking_Id(bookingId).stream()
+        // 3. extraMaterialCost: Tổng tiền vật tư phát sinh từ tất cả DailyReport của
+        // đơn này (Hệ thống/Công ty tự chịu, hoàn ứng 100% cho Giám sát)
+        BigDecimal extraMaterialCost = dailyReportRepository.findAllByBooking_Id(bookingId).stream()
                 .map(r -> r.getMaterialCost() != null ? r.getMaterialCost() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // 4. Tính toán thù lao theo từng vai trò trên NetLaborPool qua FinancialCalculationHelper
+        // 4. Tính toán thù lao theo từng vai trò trên NetLaborPool qua
+        // FinancialCalculationHelper
         BigDecimal earnedAmount;
         BigDecimal totalAdvanceDeducted = BigDecimal.ZERO;
 
         if (com.example.paintingservice.entity.Role.SURVEYOR.equalsIgnoreCase(roleInBooking)
                 || com.example.paintingservice.entity.Role.ROLE_SURVEYOR.equalsIgnoreCase(roleInBooking)
                 || "SUPERVISOR".equalsIgnoreCase(roleInBooking)) {
-            // Giám sát nhận: 10% NetLaborPool + Hoàn ứng vật tư phát sinh
+            // Giám sát nhận: 10% NetLaborPool + Hoàn ứng 100% vật tư thiếu
             earnedAmount = com.example.paintingservice.util.FinancialCalculationHelper
-                    .calculateSupervisorWage(netLaborPool, materialCostTotal);
+                    .calculateSupervisorWage(netLaborPool, extraMaterialCost);
         } else {
             // Khấu trừ số tiền tạm ứng (advanceAmount) nếu thợ đã được tạm ứng trước đó
             if (advanceAmount != null && advanceAmount.compareTo(BigDecimal.ZERO) > 0) {
@@ -126,12 +135,16 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
                 }
             }
 
-            // Thợ nhận: 60% NetLaborPool chia theo tỷ lệ giá trị các hạng mục phụ trách trừ tạm ứng
+            // Thợ nhận: 60% NetLaborPool chia theo tỷ lệ giá trị các hạng mục phụ trách trừ
+            // tạm ứng
             earnedAmount = com.example.paintingservice.util.FinancialCalculationHelper
                     .calculateTechnicianWage(netLaborPool, booking.getBookingServices(), staffId, totalAdvanceDeducted);
         }
 
-        // Sàn giữ 30% NetLaborPool + chi phí vật tư gốc
+        // Lợi nhuận ròng Công ty = (NetLaborPool * 30%) - extraMaterialCost (trích từ
+        // 30% doanh thu quản lý sàn để bù phần vật tư thiếu)
+        BigDecimal platformNetProfit = com.example.paintingservice.util.FinancialCalculationHelper
+                .calculatePlatformNetProfit(netLaborPool, extraMaterialCost);
         BigDecimal platformShare = com.example.paintingservice.util.FinancialCalculationHelper
                 .calculatePlatformShare(netLaborPool, origMaterialCost);
 
@@ -157,7 +170,8 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
         sh.setPaidAt(LocalDateTime.now());
         salaryHistoryRepository.save(sh);
 
-        // Kiểm tra xem tất cả các nhân sự được phân công (Giám sát & Kỹ thuật) đã được trả đủ chưa
+        // Kiểm tra xem tất cả các nhân sự được phân công (Giám sát & Kỹ thuật) đã được
+        // trả đủ chưa
         boolean surveyorPaid = true;
         if (booking.getSurveyor() != null) {
             Optional<SalaryHistory> supSh = salaryHistoryRepository.findByBooking_IdAndWorker_IdAndRoleInBooking(
@@ -204,7 +218,9 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
                         bookingId,
                         netLaborPool.longValue(),
                         totalAdvanceDeducted.longValue(),
-                        ("SURVEYOR".equalsIgnoreCase(roleInBooking) || "SUPERVISOR".equalsIgnoreCase(roleInBooking)) ? materialCostTotal.longValue() : 0))
+                        ("SURVEYOR".equalsIgnoreCase(roleInBooking) || "SUPERVISOR".equalsIgnoreCase(roleInBooking))
+                                ? extraMaterialCost.longValue()
+                                : 0))
                 .createdAt(LocalDateTime.now())
                 .isRead(false)
                 .build());
@@ -218,9 +234,11 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
         result.put("originalMaterialCost", origMaterialCost);
         result.put("netLaborPool", netLaborPool);
         result.put("amount", sh.getAmountEarned());
-        result.put("materialReimbursement", materialCostTotal);
+        result.put("materialReimbursement", extraMaterialCost);
+        result.put("extraMaterialCost", extraMaterialCost);
         result.put("advanceDeducted", totalAdvanceDeducted);
         result.put("platformShare", platformShare);
+        result.put("platformNetProfit", platformNetProfit);
         result.put("bookingStatus", booking.getStatus());
         return result;
     }
@@ -232,10 +250,13 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng #" + bookingId));
 
         if (booking.getStatus() != BookingStatus.PROCESSING && booking.getStatus() != BookingStatus.WORKER_COMPLETED) {
-            throw new RuntimeException("Chỉ được tạm ứng thù lao cho thợ khi đơn hàng đang trong giai đoạn thi công (PROCESSING)! (Hiện tại: " + booking.getStatus() + ")");
+            throw new RuntimeException(
+                    "Chỉ được tạm ứng thù lao cho thợ khi đơn hàng đang trong giai đoạn thi công (PROCESSING)! (Hiện tại: "
+                            + booking.getStatus() + ")");
         }
 
-        if (booking.getPaymentStatus() != PaymentStatus.DEPOSIT_PAID && booking.getPaymentStatus() != PaymentStatus.FULLY_PAID) {
+        if (booking.getPaymentStatus() != PaymentStatus.DEPOSIT_PAID
+                && booking.getPaymentStatus() != PaymentStatus.FULLY_PAID) {
             throw new RuntimeException("Đơn hàng chưa thanh toán tiền cọc 30%, không đủ điều kiện tạm ứng thù lao!");
         }
 
@@ -246,7 +267,9 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
                 .orElse(0);
 
         if (maxProgress < 50) {
-            throw new RuntimeException("Chỉ được tạm ứng thù lao cho thợ khi tiến độ công trình đạt từ 50% trở lên! (Hiện tại: " + maxProgress + "%)");
+            throw new RuntimeException(
+                    "Chỉ được tạm ứng thù lao cho thợ khi tiến độ công trình đạt từ 50% trở lên! (Hiện tại: "
+                            + maxProgress + "%)");
         }
 
         if (advanceAmount == null || advanceAmount.compareTo(BigDecimal.ZERO) <= 0) {
@@ -281,7 +304,6 @@ public class PaymentServiceImpl extends BaseServiceImpl<Payment, Long> implement
                 "bookingId", bookingId,
                 "staffId", staffId,
                 "advanceAmount", advanceAmount,
-                "progressPercentage", maxProgress
-        );
+                "progressPercentage", maxProgress);
     }
 }

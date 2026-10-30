@@ -70,6 +70,7 @@ export default function SurveyJobs() {
   const [totalAmount, setTotalAmount] = useState("");
   const [depositAmount, setDepositAmount] = useState("");
   const [serviceAreas, setServiceAreas] = useState({});
+  const [surveyMaterials, setSurveyMaterials] = useState([]);
 
   // Form Hợp đồng & Thỏa thuận
   const [customerAgreed, setCustomerAgreed] = useState(true);
@@ -431,6 +432,22 @@ export default function SurveyJobs() {
       setIsAcceptingJob(true);
       await AxiosConfig.put(`/staff/survey/jobs/${jobId}/accept`);
       showToast?.("Đã xác nhận nhận việc khảo sát!", "success");
+
+      // Cập nhật ngay lập tức selectedJob và selectedDetail nếu đang mở modal
+      try {
+        const res = await AxiosConfig.get(`/bookings/${jobId}`);
+        if (res?.data) {
+          setSelectedJob(res.data);
+        }
+        const freshDetails = await bookingDetailApi.list(jobId);
+        if (freshDetails && freshDetails.length > 0) {
+          setSelectedDetail(freshDetails[0]);
+          setDetailsMap((prev) => ({ ...prev, [jobId]: freshDetails[0] }));
+        }
+      } catch (refreshErr) {
+        // ignore
+      }
+
       loadJobs(false);
     } catch (err) {
       showToast?.(err.response?.data?.message || "Lỗi khi nhận việc", "error");
@@ -451,7 +468,14 @@ export default function SurveyJobs() {
         reason: reason.trim(),
       });
       showToast?.("Đã từ chối nhận việc khảo sát!", "success");
+      const rejectedId = promptReject.jobId;
       setPromptReject(null);
+
+      // Nếu đang mở modal đơn bị từ chối thì đóng modal chi tiết lại
+      if (selectedJob?.id === rejectedId) {
+        setDetailModalOpen(false);
+        setSelectedJob(null);
+      }
       loadJobs(false);
     } catch (err) {
       showToast?.(err.response?.data?.message || "Lỗi khi từ chối nhận việc", "error");
@@ -531,6 +555,19 @@ export default function SurveyJobs() {
         initialAreas.single = String(currentDetail.actualArea);
       }
       setServiceAreas(initialAreas);
+
+      // Nạp danh mục vật tư sơn khảo sát (nếu có)
+      let mats = [];
+      try {
+        if (currentDetail?.surveyMaterialsJson) {
+          mats = JSON.parse(currentDetail.surveyMaterialsJson);
+        } else if (bookingRes?.data?.surveyMaterialsJson || job.surveyMaterialsJson) {
+          mats = JSON.parse(bookingRes?.data?.surveyMaterialsJson || job.surveyMaterialsJson);
+        }
+      } catch (e) {
+        mats = [];
+      }
+      setSurveyMaterials(Array.isArray(mats) ? mats : []);
     }
 
     if (type === "agreement") {
@@ -582,6 +619,7 @@ export default function SurveyJobs() {
     setContractData(null);
     setSelectedPreviewImage(null);
     setServiceAreas({});
+    setSurveyMaterials([]);
 
     surveyPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
     progressPreviewUrls.forEach((url) => URL.revokeObjectURL(url));
@@ -630,8 +668,8 @@ export default function SurveyJobs() {
 
   const handleSubmitSurveyReport = async () => {
     if (!selectedJob) return;
-    if (!surveyNote.trim() && !materialNote.trim()) {
-      showToast?.("Vui lòng nhập ít nhất nội dung khảo sát hoặc vật liệu", "error");
+    if (!surveyNote.trim()) {
+      showToast?.("Vui lòng nhập nội dung khảo sát hiện trạng công trình", "error");
       return;
     }
 
@@ -670,12 +708,36 @@ export default function SurveyJobs() {
         singleArea = Number(serviceAreas.single);
       }
 
+      const sanitizedMaterials = (surveyMaterials || []).map((m) => {
+        const q = Number(m.quantity) > 0 ? Math.floor(Number(m.quantity)) : 1;
+        const u = Number(m.unitPrice || 0);
+        return {
+          ...m,
+          quantity: q,
+          totalPrice: q * u,
+        };
+      });
+      const baseMatCost = sanitizedMaterials.reduce((acc, it) => acc + (Number(it.totalPrice) || 0), 0);
+      const surveyMaterialsJson = sanitizedMaterials.length > 0 ? JSON.stringify(sanitizedMaterials) : null;
+
+      let matSummary = materialNote?.trim() || null;
+      if (!matSummary && sanitizedMaterials.length > 0) {
+        matSummary = sanitizedMaterials
+          .map((m) => {
+            const srvText = m.serviceName ? ` (Gói: ${m.serviceName})` : "";
+            return `[${m.brandName || "Sơn"}] ${m.productName || ""} - Mã ${m.colorCode || ""}${srvText}: ${m.quantity} ${m.unit || "thùng"}`;
+          })
+          .join("; ");
+      }
+
       await bookingDetailApi.updateSurvey(detail.id, {
         surveyNote: surveyNote.trim() || null,
-        materialNote: materialNote.trim() || null,
+        materialNote: matSummary,
         actualArea: singleArea,
         actualAreas: actualAreasPayload,
         files: surveyImages,
+        surveyMaterialsJson: surveyMaterialsJson,
+        baseMaterialCost: baseMatCost,
       });
 
       showToast?.("Đã gửi báo cáo khảo sát & báo giá thành công!", "success");
@@ -827,9 +889,27 @@ export default function SurveyJobs() {
         }
       }
 
-      await bookingDetailApi.supervisorAccept(detail.id);
+      const updatedDetail = await bookingDetailApi.supervisorAccept(detail.id);
       showToast?.("Đã xác nhận nghiệm thu thành công! Chờ khách hàng xác nhận.", "success");
       setConfirmAcceptance(null);
+
+      // Cập nhật ngay lập tức dữ liệu của đơn hàng và chi tiết kỹ thuật đang mở trong modal
+      try {
+        const res = await AxiosConfig.get(`/bookings/${jobId}`);
+        if (res?.data) {
+          setSelectedJob(res.data);
+        }
+        const freshDetails = await bookingDetailApi.list(jobId);
+        const latestDetail = freshDetails && freshDetails.length > 0 ? freshDetails[0] : updatedDetail;
+        setSelectedDetail(latestDetail);
+        setDetailsMap((prev) => ({ ...prev, [jobId]: latestDetail }));
+      } catch (refreshErr) {
+        if (updatedDetail) {
+          setSelectedDetail(updatedDetail);
+          setDetailsMap((prev) => ({ ...prev, [jobId]: updatedDetail }));
+        }
+      }
+
       loadJobs(false);
     } catch (err) {
       const errorMsg =
@@ -844,15 +924,29 @@ export default function SurveyJobs() {
 
   const handleSupervisorAcceptServiceItem = async (serviceItemId, note) => {
     if (!selectedJob) return;
+    const currentJobId = selectedJob.id;
     try {
       setAcceptingItemId(serviceItemId);
       await AxiosConfig.post(
-        `/bookings/${selectedJob.id}/services/${serviceItemId}/supervisor-accept`,
+        `/bookings/${currentJobId}/services/${serviceItemId}/supervisor-accept`,
         { note: note || "Nghiệm thu đạt chuẩn kỹ thuật" }
       );
       showToast?.("Đã nghiệm thu đạt chuẩn gói dịch vụ thành công!", "success");
-      const res = await AxiosConfig.get(`/bookings/${selectedJob.id}`);
-      setSelectedJob(res.data);
+
+      const res = await AxiosConfig.get(`/bookings/${currentJobId}`);
+      if (res?.data) {
+        setSelectedJob(res.data);
+      }
+      try {
+        const freshDetails = await bookingDetailApi.list(currentJobId);
+        if (freshDetails && freshDetails.length > 0) {
+          setSelectedDetail(freshDetails[0]);
+          setDetailsMap((prev) => ({ ...prev, [currentJobId]: freshDetails[0] }));
+        }
+      } catch (dErr) {
+        // ignore
+      }
+
       loadJobs(false);
     } catch (err) {
       const errorMsg =
@@ -1131,6 +1225,8 @@ export default function SurveyJobs() {
           setMaterialNote={setMaterialNote}
           serviceAreas={serviceAreas}
           setServiceAreas={setServiceAreas}
+          surveyMaterials={surveyMaterials}
+          setSurveyMaterials={setSurveyMaterials}
           surveyPreviewUrls={surveyPreviewUrls}
           handleSelectImages={handleSelectImages}
           removeSurveyPreview={removeSurveyPreview}

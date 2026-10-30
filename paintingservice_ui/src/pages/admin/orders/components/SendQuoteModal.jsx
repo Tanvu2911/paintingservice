@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Modal from "../../../../components/common/Modal";
 import { formatMoney } from "../../../../util/formatters";
 import { parseNegotiationInfo } from "../../../../util/orderFlowUtils";
-import { PenTool, CheckCircle, RotateCcw, X } from "lucide-react";
+import { PenTool, CheckCircle, RotateCcw, X, Palette, Paintbrush, ReceiptText } from "lucide-react";
 
 export default function SendQuoteModal({
   quoteModalOpen,
@@ -35,6 +35,38 @@ export default function SendQuoteModal({
 
   // Lưu giá trị tổng tiền ban đầu (không dùng state để tránh loop)
   const initialTotalRef = React.useRef("");
+
+  const surveyMaterials = React.useMemo(() => {
+    try {
+      if (order?.surveyMaterialsJson) return JSON.parse(order.surveyMaterialsJson);
+      const detail = order?.bookingDetails?.[0] || order?.latestDetail;
+      if (detail?.surveyMaterialsJson) return JSON.parse(detail.surveyMaterialsJson);
+    } catch {
+      return [];
+    }
+    return [];
+  }, [order]);
+
+  const cancelledServiceIds = React.useMemo(() => {
+    return new Set(
+      (order?.bookingServices || []).filter((s) => s.cancelled).map((s) => String(s.id))
+    );
+  }, [order?.bookingServices]);
+
+  const baseMaterialCost = React.useMemo(() => {
+    if (surveyMaterials.length > 0) {
+      return surveyMaterials.reduce((acc, it) => {
+        if (it.bookingServiceId && cancelledServiceIds.has(String(it.bookingServiceId))) {
+          return acc;
+        }
+        return acc + (Number(it.totalPrice) || 0);
+      }, 0);
+    }
+    if (order?.baseMaterialCost != null && Number(order.baseMaterialCost) > 0 && cancelledServiceIds.size === 0) {
+      return Number(order.baseMaterialCost);
+    }
+    return 0;
+  }, [order, surveyMaterials, cancelledServiceIds]);
 
   // Reset hoặc khởi tạo canvas và danh sách dịch vụ khi mở modal
   useEffect(() => {
@@ -93,7 +125,8 @@ export default function SendQuoteModal({
       const next = [...prev];
       next[index] = { ...next[index], [field]: value };
       if (field === "price") {
-        const sum = next.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+        const sumLabor = next.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+        const sum = sumLabor + baseMaterialCost;
         if (sum > 0) {
           setQuoteTotal(String(sum));
           setQuoteDeposit(String(Math.round(sum * 0.3)));
@@ -358,12 +391,13 @@ export default function SendQuoteModal({
           Admin nhập báo giá chi tiết từng dịch vụ, tổng dự toán, số ngày thi công, thời hạn bảo hành và ký tên đại diện Công ty (Bên B).
         </p>
 
-        {/* Báo giá chi tiết từng gói dịch vụ */}
+        {/* BẢNG 1: BÁO GIÁ NHÂN CÔNG DỊCH VỤ */}
         {serviceItemsList.length > 0 && (
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
-                <span>Báo giá chi tiết từng dịch vụ ({serviceItemsList.length} gói)</span>
+              <span className="font-bold text-[#1E3A8A] text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                <Paintbrush className="w-3.5 h-3.5" />
+                <span>Bảng 1: Chi Phí Nhân Công Dịch Vụ ({serviceItemsList.length} gói)</span>
               </span>
               <span className="text-[10px] text-blue-700 font-semibold bg-blue-100 px-2 py-0.5 rounded-full">
                 Nhập từng gói sẽ tự động tính tổng
@@ -399,7 +433,7 @@ export default function SendQuoteModal({
 
                   <div>
                     <label className="block text-[10.5px] font-semibold text-slate-700 mb-0.5">
-                      Đơn giá báo cho khách (VNĐ) <span className="text-rose-500">*</span>
+                      Đơn giá nhân công cho khách (VNĐ) <span className="text-rose-500">*</span>
                     </label>
                     <input
                       type="number"
@@ -414,6 +448,134 @@ export default function SendQuoteModal({
             </div>
           </div>
         )}
+
+        {/* BẢNG 2: DANH MỤC VẬT TƯ SƠN & MÀU SƠN THEO KHẢO SÁT */}
+        {surveyMaterials.length > 0 && (
+          <div className="p-3.5 bg-amber-50/60 border border-amber-200/80 rounded-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-amber-900 text-xs flex items-center gap-1.5 uppercase tracking-wide">
+                <Palette className="w-3.5 h-3.5 text-amber-600" />
+                <span>Bảng 2: Danh Mục Vật Tư Sơn &amp; Màu Sơn ({surveyMaterials.length} loại)</span>
+              </span>
+              <span className="text-[11px] font-mono font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-200">
+                Tiền sơn: {formatMoney(baseMaterialCost)}
+              </span>
+            </div>
+
+            <div className="overflow-x-auto border border-amber-200/80 rounded-xl bg-white">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-amber-100/50 text-amber-950 font-bold border-b border-amber-200/80 text-[11px]">
+                  <tr>
+                    <th className="py-2 px-3">Sản phẩm &amp; Màu sơn</th>
+                    <th className="py-2 px-2 text-center">ĐVT</th>
+                    <th className="py-2 px-2 text-right">Đơn giá</th>
+                    <th className="py-2 px-2 text-center">SL</th>
+                    <th className="py-2 px-3 text-right">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-amber-100">
+                  {surveyMaterials.map((m, idx) => {
+                    const isCancelledByService = Boolean(
+                      m.bookingServiceId && cancelledServiceIds.has(String(m.bookingServiceId))
+                    );
+
+                    return (
+                      <tr
+                        key={idx}
+                        className={
+                          isCancelledByService
+                            ? "bg-rose-50/40 text-slate-400 opacity-70"
+                            : "hover:bg-amber-50/40"
+                        }
+                      >
+                        <td className="py-2 px-3">
+                          <div
+                            className={`font-bold ${
+                              isCancelledByService ? "line-through text-slate-400" : "text-slate-900"
+                            }`}
+                          >
+                            {m.productName}
+                          </div>
+                          <div className="text-[10.5px] text-slate-500 flex items-center gap-1.5 mt-0.5 flex-wrap">
+                            <span className="font-semibold text-slate-700">[{m.brandName}]</span>
+                            {m.colorCode && (
+                              <span className="inline-flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded text-[10px] border border-slate-200">
+                                {m.hexCode && (
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-slate-300 inline-block shrink-0"
+                                    style={{ backgroundColor: m.hexCode }}
+                                  />
+                                )}
+                                <span>{m.colorCode} - {m.colorName}</span>
+                              </span>
+                            )}
+                            {m.serviceName && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+                                  isCancelledByService
+                                    ? "bg-rose-50 text-rose-600 border-rose-200"
+                                    : "bg-blue-50 text-blue-700 border-blue-200"
+                                }`}
+                              >
+                                Gói: {m.serviceName}
+                              </span>
+                            )}
+                            {isCancelledByService && (
+                              <span className="text-[10px] font-bold text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded">
+                                Đã hủy theo gói
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-2 px-2 text-center text-slate-600 text-[11px]">{m.unit}</td>
+                        <td className="py-2 px-2 text-right font-mono text-[11px] text-slate-700">
+                          {formatMoney(m.unitPrice)}
+                        </td>
+                        <td className="py-2 px-2 text-center font-bold font-mono text-slate-900">
+                          {m.quantity}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono font-bold">
+                          {isCancelledByService ? (
+                            <div>
+                              <span className="line-through text-slate-400 text-xs block">
+                                {formatMoney(m.totalPrice)}
+                              </span>
+                              <span className="text-rose-600 text-[11px] block">0 ₫</span>
+                            </div>
+                          ) : (
+                            <span className="text-amber-800">{formatMoney(m.totalPrice)}</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* KHUNG TỔNG KẾT TÀI CHÍNH */}
+        <div className="p-3 bg-gradient-to-r from-blue-50 to-amber-50 rounded-xl border border-blue-200 text-xs space-y-1.5">
+          <div className="flex items-center justify-between text-slate-600">
+            <span>Tiền nhân công thi công:</span>
+            <span className="font-mono font-bold text-[#1E3A8A]">
+              {formatMoney(Math.max(0, (Number(quoteTotal) || 0) - baseMaterialCost))}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-slate-600">
+            <span>Tiền vật tư sơn tham khảo:</span>
+            <span className="font-mono font-bold text-amber-800">
+              {formatMoney(baseMaterialCost)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between pt-1 border-t border-slate-200 font-black text-slate-900">
+            <span>Tổng giá trị hợp đồng (totalPrice):</span>
+            <span className="font-mono text-sm text-[#1E3A8A]">
+              {formatMoney(Number(quoteTotal) || 0)}
+            </span>
+          </div>
+        </div>
 
         <div className="space-y-3">
           <div>

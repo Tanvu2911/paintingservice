@@ -18,8 +18,8 @@ export default function HomeNavbar({
   const navigate = useNavigate();
 
   return (
-    <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-50 px-4 sm:px-8 lg:px-12 py-3.5 shadow-xs">
-      <div className="max-w-7xl mx-auto flex justify-between items-center">
+    <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-50 px-4 sm:px-6 lg:px-8 py-3.5 shadow-xs">
+      <div className="w-full flex justify-between items-center">
         {/* Logo */}
         <div
           onClick={() => navigate("/home")}
@@ -39,9 +39,12 @@ export default function HomeNavbar({
         </div>
 
         {/* Menu giữa */}
-        <nav className="hidden md:flex items-center gap-8 text-xs font-bold text-slate-600 uppercase tracking-wider">
+        <nav className="hidden md:flex items-center gap-7 text-xs font-bold text-slate-600 uppercase tracking-wider">
           <a href="#services" className="hover:text-[#1E3A8A] transition">
             Dịch vụ
+          </a>
+          <a href="#paint-colors" className="hover:text-[#1E3A8A] transition text-[#1E3A8A]">
+            Bảng màu
           </a>
           <a href="#workflow" className="hover:text-[#1E3A8A] transition flex items-center gap-1.5">
             <span>Quy trình 24h</span>
@@ -51,9 +54,6 @@ export default function HomeNavbar({
           </a>
           <a href="#testimonials" className="hover:text-[#1E3A8A] transition">
             Đánh giá
-          </a>
-          <a href="#partners" className="hover:text-[#1E3A8A] transition">
-            Hãng sơn
           </a>
         </nav>
 

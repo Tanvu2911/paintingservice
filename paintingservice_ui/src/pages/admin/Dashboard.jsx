@@ -39,6 +39,8 @@ import {
   Star,
   MessageSquare,
   ThumbsUp,
+  ListOrdered,
+  BarChart2,
 } from "lucide-react";
 
 // ── Palette màu chuẩn thương hiệu #1E3A8A & #F59E0B
@@ -223,6 +225,7 @@ export default function Dashboard() {
   const [timeRange, setTimeRange] = useState("ALL"); // "30D" | "90D" | "ALL"
   const [tableSearch, setTableSearch] = useState("");
   const [tableStatus, setTableStatus] = useState("ALL");
+  const [serviceViewMode, setServiceViewMode] = useState("table"); // "table" | "chart"
 
   const fetchData = async () => {
     setLoading(true);
@@ -341,6 +344,10 @@ export default function Dashboard() {
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
   }, [bookings]);
+
+  const serviceTotalRev = useMemo(() => {
+    return serviceBreakdownData.reduce((acc, curr) => acc + (curr.revenue || 0), 0);
+  }, [serviceBreakdownData]);
 
   // ── 3. Phễu tiến độ công trình (Project Execution Pipeline Funnel)
   const pipelineData = useMemo(() => {
@@ -652,34 +659,145 @@ export default function Dashboard() {
         <DashboardSection
           title="Xếp Hạng Doanh Thu Theo Dịch Vụ"
           subtitle="Dịch vụ nào mang lại giá trị cao nhất cho doanh nghiệp"
+          action={
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setServiceViewMode("table")}
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
+                  serviceViewMode === "table"
+                    ? "bg-white text-[#1E3A8A] shadow-2xs font-extrabold"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+                title="Xem dạng bảng xếp hạng"
+              >
+                <ListOrdered className="w-3.5 h-3.5" />
+                <span>Bảng</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setServiceViewMode("chart")}
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
+                  serviceViewMode === "chart"
+                    ? "bg-white text-[#1E3A8A] shadow-2xs font-extrabold"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+                title="Xem dạng biểu đồ"
+              >
+                <BarChart2 className="w-3.5 h-3.5" />
+                <span>Biểu đồ</span>
+              </button>
+            </div>
+          }
         >
           {serviceBreakdownData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={serviceBreakdownData} layout="vertical" margin={{ top: 5, right: 20, left: 40, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" horizontal={false} />
-                <XAxis
-                  type="number"
-                  tickFormatter={(v) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(0)}tr` : v)}
-                  tick={{ fontSize: 10, fill: "#94a3b8" }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: "#334155", fontWeight: 600 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={110}
-                />
-                <Tooltip content={<PremiumTooltip isMoney />} />
-                <Bar dataKey="revenue" name="Tổng doanh thu" fill={PALETTE.primary} radius={[0, 6, 6, 0]} maxBarSize={22}>
-                  {serviceBreakdownData.map((_, i) => (
-                    <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            serviceViewMode === "table" ? (
+              <div className="space-y-3.5 pt-0.5">
+                {serviceBreakdownData.map((item, idx) => {
+                  const pct = serviceTotalRev > 0 ? Math.round((item.revenue / serviceTotalRev) * 100) : 0;
+                  const rankStyles = [
+                    { badge: "bg-amber-100 text-amber-800 border-amber-300 font-black", bar: "bg-amber-500" },
+                    { badge: "bg-slate-200 text-slate-800 border-slate-300 font-black", bar: "bg-slate-500" },
+                    { badge: "bg-orange-100 text-orange-800 border-orange-300 font-black", bar: "bg-orange-500" },
+                    { badge: "bg-blue-50 text-blue-700 border-blue-200 font-bold", bar: "bg-[#1E3A8A]" },
+                    { badge: "bg-slate-100 text-slate-600 border-slate-200 font-bold", bar: "bg-slate-400" },
+                  ][idx] || { badge: "bg-slate-100 text-slate-600 border-slate-200 font-bold", bar: "bg-slate-400" };
+
+                  return (
+                    <div key={idx} className="space-y-1.5 group">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] border shrink-0 ${rankStyles.badge}`}
+                          >
+                            #{idx + 1}
+                          </span>
+                          <span
+                            className="font-bold text-slate-800 truncate"
+                            title={item.name}
+                          >
+                            {item.name}
+                          </span>
+                          <span className="text-[11px] text-slate-400 shrink-0 font-medium hidden sm:inline">
+                            ({item.count} đơn)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono font-bold text-slate-900">
+                            {formatMoney(item.revenue)}
+                          </span>
+                          <span className="text-[11px] font-bold text-slate-400 min-w-[32px] text-right">
+                            {pct}%
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div
+                          className={`h-2 rounded-full ${rankStyles.bar} transition-all duration-500`}
+                          style={{ width: `${Math.max(4, pct)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart
+                  data={serviceBreakdownData}
+                  layout="vertical"
+                  margin={{ top: 5, right: 30, left: 10, bottom: 5 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f8fafc" horizontal={false} />
+                  <XAxis
+                    type="number"
+                    tickFormatter={(v) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(0)}tr` : v)}
+                    tick={{ fontSize: 10, fill: "#94a3b8" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    interval={0}
+                    tick={({ x, y, payload }) => {
+                      const text = payload.value || "";
+                      const truncated = text.length > 18 ? `${text.slice(0, 17)}…` : text;
+                      return (
+                        <g transform={`translate(${x},${y})`}>
+                          <title>{text}</title>
+                          <text
+                            x={-8}
+                            y={4}
+                            textAnchor="end"
+                            fill="#334155"
+                            fontSize={11}
+                            fontWeight={600}
+                          >
+                            {truncated}
+                          </text>
+                        </g>
+                      );
+                    }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={130}
+                  />
+                  <Tooltip content={<PremiumTooltip isMoney />} />
+                  <Bar
+                    dataKey="revenue"
+                    name="Tổng doanh thu"
+                    fill={PALETTE.primary}
+                    radius={[0, 6, 6, 0]}
+                    maxBarSize={22}
+                  >
+                    {serviceBreakdownData.map((_, i) => (
+                      <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )
           ) : (
             <div className="h-60 flex items-center justify-center text-slate-400 text-xs">
               Chưa có dữ liệu dịch vụ

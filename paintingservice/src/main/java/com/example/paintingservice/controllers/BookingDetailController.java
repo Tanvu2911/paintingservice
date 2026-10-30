@@ -89,6 +89,8 @@ public class BookingDetailController {
             @RequestParam(required = false) String materialNote,
             @RequestParam(required = false) Double actualArea,
             @RequestParam(required = false) String actualAreas,
+            @RequestParam(required = false) String surveyMaterialsJson,
+            @RequestParam(required = false) Double baseMaterialCost,
             @RequestParam(required = false) List<MultipartFile> files,
             Principal principal) {
         return bookingDetailService.updateSurvey(id, BookingDetailDto.builder()
@@ -96,6 +98,8 @@ public class BookingDetailController {
                 .materialNote(materialNote)
                 .actualArea(actualArea)
                 .actualAreas(actualAreas)
+                .surveyMaterialsJson(surveyMaterialsJson)
+                .baseMaterialCost(baseMaterialCost)
                 .build(), files, actualAreas, actualArea, principal.getName());
     }
 

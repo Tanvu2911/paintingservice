@@ -768,11 +768,11 @@ export default function CustomerOngoing() {
                     </div>
                   </div>
 
-                  {/* Row 3: Chi phí tổng quan (nếu có báo giá/hợp đồng) */}
+                  {/* Row 3: Chi phí tổng quan */}
                   {total > 0 && (
-                    <div className="flex items-center justify-between bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 text-xs">
-                      <span className="text-slate-500 font-medium">Tổng chi phí:</span>
-                      <span className="font-black text-slate-900 text-xs font-mono">
+                    <div className="bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100 flex items-center justify-between text-xs">
+                      <span className="text-slate-500 font-medium">Tổng dự toán:</span>
+                      <span className="font-black text-[#1E3A8A] text-xs font-mono">
                         {formatMoney(total)}
                       </span>
                     </div>

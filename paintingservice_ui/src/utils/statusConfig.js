@@ -36,7 +36,7 @@ export const STATUS_MAP = {
     dotColor: "bg-[#F59E0B]",
   },
   WAITING_CUSTOMER_SIGNATURE: {
-    label: "Chờ ký hợp đồng",
+    label: "Chờ khách hàng ký",
     className: "bg-amber-50 text-amber-800 border-amber-300",
     dotColor: "bg-[#F59E0B]",
   },

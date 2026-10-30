@@ -4,8 +4,8 @@ import ScrollReveal from "../common/ScrollReveal";
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Khảo Sát & Báo Giá Miễn Phí",
-    desc: "Kỹ thuật viên có mặt tận nơi sau 30 phút, đo đạc diện tích thực tế và tư vấn chủng loại sơn tối ưu chi phí.",
+    title: "Khảo Sát & Báo Giá 0đ",
+    desc: "Đo đạc diện tích thực tế, tư vấn giải pháp màu sơn và dự toán chi phí tối ưu.",
     Icon: Search,
     highlight: "Miễn phí 100%",
     iconBg: "bg-sky-500/20 text-sky-400 border border-sky-500/30",
@@ -15,10 +15,10 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "02",
-    title: "Ký Hợp Đồng & Cọc 24 Giờ",
-    desc: "Hợp đồng điện tử minh bạch từng mét vuông. Khách chuyển cọc qua VNPay Sandbox để giữ lịch thi công.",
+    title: "Hợp Đồng & Đặt Cọc",
+    desc: "Ký hợp đồng số rõ ràng từng mét vuông, đặt cọc 30% trực tuyến an toàn.",
     Icon: FileText,
-    highlight: "Hạn cọc 24 giờ",
+    highlight: "Trực tuyến 100%",
     iconBg: "bg-amber-500/20 text-amber-400 border border-amber-500/30",
     stepNumColor: "text-slate-800 group-hover:text-slate-700 transition-colors",
     badgeBg: "bg-amber-500/15 text-amber-300 border-amber-500/30",
@@ -26,8 +26,8 @@ const WORKFLOW_STEPS = [
   },
   {
     step: "03",
-    title: "Thi Công Chuẩn 5 Bước",
-    desc: "Che chắn đồ đạc cẩn thận, bả bột, sơn lót kháng kiềm và sơn phủ 2 lớp. Giám sát báo cáo tiến độ mỗi ngày.",
+    title: "Thi Công Chuẩn",
+    desc: "Che chắn nội thất cẩn thận, sơn phủ 2 lớp và báo cáo tiến độ mỗi ngày.",
     Icon: Hammer,
     highlight: "Che chắn 100%",
     iconBg: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
@@ -38,7 +38,7 @@ const WORKFLOW_STEPS = [
   {
     step: "04",
     title: "Nghiệm Thu & Bảo Hành",
-    desc: "Khách hàng nghiệm thu từng mét vuông tường, hài lòng mới tất toán. Kích hoạt bảo hành điện tử lên đến 5 năm.",
+    desc: "Hài lòng chất lượng mới tất toán, kích hoạt bảo hành điện tử chính hãng 5 năm.",
     Icon: Award,
     highlight: "Bảo hành 5 năm",
     iconBg: "bg-indigo-500/20 text-indigo-400 border border-indigo-500/30",
@@ -50,25 +50,25 @@ const WORKFLOW_STEPS = [
 
 export default function WorkflowSection({ onBookingCTA }) {
   return (
-    <section id="workflow" className="relative overflow-hidden bg-slate-950 text-white py-24 px-4 sm:px-6 lg:px-8 border-y border-slate-800/80">
+    <section id="workflow" className="relative overflow-hidden bg-slate-950 text-white py-20 px-4 sm:px-6 lg:px-8 border-y border-slate-800/80">
       {/* Ambient background decoration */}
       <div className="absolute top-10 left-1/2 -translate-x-1/2 w-full max-w-6xl h-96 bg-gradient-to-r from-blue-600/15 via-indigo-600/15 to-emerald-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:28px_28px] opacity-35 pointer-events-none" />
 
       <div className="relative max-w-6xl mx-auto">
-        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-16">
-          <span className="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-4 py-1.5 rounded-full border border-blue-500/30 shadow-xs">
-            Quy Trình 4 Bước Chuẩn Precision Paint
+        <ScrollReveal animation="fade-up" className="text-center max-w-2xl mx-auto mb-14">
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-3.5 py-1 rounded-full border border-blue-500/30">
+            Quy Trình
           </span>
-          <h3 className="text-3xl sm:text-4xl font-black tracking-tight mt-3.5 text-white">
-            Minh Bạch Từ Khảo Sát Đến Bàn Giao
+          <h3 className="text-2xl sm:text-3xl font-black tracking-tight mt-3 text-white">
+            4 Bước Thi Công Chuẩn
           </h3>
-          <p className="text-sm text-slate-400 mt-2.5">
-            Bảo vệ quyền lợi tối đa của khách hàng với hợp đồng điện tử và thanh toán tự động qua VNPay Sandbox.
+          <p className="text-xs sm:text-sm text-slate-400 mt-2">
+            Minh bạch, rõ ràng và an tâm tuyệt đối từ khảo sát đến bàn giao bảo hành.
           </p>
         </ScrollReveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {WORKFLOW_STEPS.map((step, index) => {
             const StepIcon = step.Icon;
             return (
@@ -78,18 +78,18 @@ export default function WorkflowSection({ onBookingCTA }) {
                 className="h-full"
               >
                 <div
-                  className="h-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 relative transition-colors duration-200 group hover:border-slate-700 cursor-default"
+                  className="h-full bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 relative transition-colors duration-200 group hover:border-slate-700 cursor-default"
                 >
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-5 shadow-2xs ${step.iconBg}`}>
-                    <StepIcon className="w-6 h-6" />
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 shadow-2xs ${step.iconBg}`}>
+                    <StepIcon className="w-5 h-5" />
                   </div>
-                  <span className={`absolute top-6 right-6 text-4xl sm:text-5xl font-black select-none pointer-events-none ${step.stepNumColor}`}>
+                  <span className={`absolute top-5 right-5 text-3xl sm:text-4xl font-black select-none pointer-events-none ${step.stepNumColor}`}>
                     {step.step}
                   </span>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border mb-2.5 ${step.badgeBg}`}>
+                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold border mb-2 ${step.badgeBg}`}>
                     {step.highlight}
                   </span>
-                  <h4 className="font-bold text-white text-base mb-2">{step.title}</h4>
+                  <h4 className="font-bold text-white text-sm sm:text-base mb-1.5">{step.title}</h4>
                   <p className="text-xs text-slate-400 leading-relaxed font-normal">{step.desc}</p>
                 </div>
               </ScrollReveal>
@@ -99,28 +99,18 @@ export default function WorkflowSection({ onBookingCTA }) {
 
         {/* Banner lưu ý */}
         <ScrollReveal animation="fade-up">
-          <div className="mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5 shadow-md">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
-                <Clock className="w-5 h-5" />
-              </div>
-              <div>
-                <h5 className="font-bold text-white text-sm sm:text-base">
-                  Thanh toán an toàn &amp; tự động qua cổng VNPay Sandbox:
-                </h5>
-                <p className="text-xs text-slate-300 mt-0.5 font-normal">
-                  Khách hàng nộp cọc 30% và tất toán 70% trực tiếp trên hệ thống để được kích hoạt tiến độ và nghiệm thu bảo hành.
-                </p>
-              </div>
+          <div className="mt-10 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 flex items-center gap-3.5 shadow-md">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" />
             </div>
-            <button
-              type="button"
-              onClick={onBookingCTA}
-              className="whitespace-nowrap px-6 py-3 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer shadow-md shrink-0 flex items-center gap-1.5"
-            >
-              <span>Đặt Lịch Ngay</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div>
+              <h5 className="font-bold text-white text-sm">
+                Thanh toán an toàn qua cổng VNPay:
+              </h5>
+              <p className="text-xs text-slate-400 mt-0.5 font-normal">
+                Đặt cọc 30% và tất toán 70% trực tuyến minh bạch, kích hoạt bảo hành điện tử tức thì.
+              </p>
+            </div>
           </div>
         </ScrollReveal>
       </div>
