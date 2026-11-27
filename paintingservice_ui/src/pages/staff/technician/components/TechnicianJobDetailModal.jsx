@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import StatusBadge from "../../../../components/common/StatusBadge";
 import OrderStepper from "../../../../components/common/OrderStepper";
+import SurveyReportCard from "../../../../components/common/SurveyReportCard";
 import { formatMoney } from "../../../../util/formatters";
 import { formatDate, getItemPriceInfo, calculateFinancials, calculateStaffWage } from "../../../../util/orderFlowUtils";
 import { getTechWorkflowState } from "../../../../util/technicianWorkflow";
@@ -111,9 +112,18 @@ export default function TechnicianJobDetailModal({
   const myWage = wageInfo.amount;
   const netLaborPool = wageInfo.netLaborPool;
 
+  const detail =
+    (selectedDetail && (selectedDetail.surveyNote || selectedDetail.surveyImages || selectedDetail.materialNote || selectedDetail.actualArea) ? selectedDetail : null) ||
+    selectedDetail?.latestDetail ||
+    (selectedDetail?.bookingDetails && selectedDetail.bookingDetails[0]) ||
+    selectedJob?.latestDetail ||
+    (selectedJob?.bookingDetails && selectedJob.bookingDetails[0]) ||
+    selectedDetail ||
+    null;
+
   const supervisorName = selectedJob.surveyorName || selectedJob.supervisorName;
   const supervisorPhone = selectedJob.surveyorPhone || selectedJob.supervisorPhone;
-  const surveyImages = splitImageUrls ? splitImageUrls(selectedDetail?.surveyImages) : [];
+  const surveyImages = splitImageUrls ? splitImageUrls(detail?.surveyImages) : [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
@@ -486,68 +496,22 @@ export default function TechnicianJobDetailModal({
             </div>
 
             <div className="p-5">
-              {/* PHÂN VÙNG 4.1: KỸ THUẬT & ẢNH KHẢO SÁT TỪ GIÁM SÁT */}
+              {/* PHÂN VÙNG 4.1: BIÊN BẢN KHẢO SÁT HIỆN TRƯỜNG & ẢNH KHẢO SÁT */}
               {activeSubTab === "technical" && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5">
-                      <span className="font-bold text-slate-900 block uppercase tracking-wide">
-                        Hiện trạng màng sơn &amp; Đo đạc hiện trường (Giám sát)
-                      </span>
-                      <p className="text-slate-700 leading-relaxed whitespace-pre-wrap min-h-[60px]">
-                        {selectedDetail?.surveyNote || "Chưa có thông tin đo đạc hiện trường từ Giám sát viên."}
-                      </p>
-                    </div>
-
-                    <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-1.5">
-                      <span className="font-bold text-slate-900 block uppercase tracking-wide">
-                        Vật tư đề xuất &amp; Định mức thi công (Giám sát)
-                      </span>
-                      <p className="text-slate-700 leading-relaxed whitespace-pre-wrap min-h-[60px]">
-                        {selectedDetail?.materialNote || "Chưa có dự toán chủng loại vật tư đề xuất."}
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedDetail?.materialShortage && (
-                    <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1 text-xs">
-                      <span className="font-semibold text-slate-800 flex items-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.5} />
-                        <span>Vật tư phát sinh / thiếu hụt cần lưu ý:</span>
-                      </span>
-                      <p className="text-slate-700 whitespace-pre-wrap leading-relaxed">
-                        {selectedDetail.materialShortage}
-                      </p>
+                  {detail ? (
+                    <SurveyReportCard
+                      surveyDetail={detail}
+                      supervisorName={supervisorName}
+                      onPreviewImage={setSelectedPreviewImage}
+                    />
+                  ) : (
+                    <div className="p-6 bg-white rounded-xl border border-slate-200 text-center text-xs text-slate-400 space-y-1">
+                      <FileText className="w-8 h-8 text-slate-300 mx-auto mb-1" strokeWidth={1.5} />
+                      <p className="font-semibold text-slate-700">Chưa có biên bản khảo sát hiện trường</p>
+                      <p>Giám sát viên chưa hoàn tất nộp biên bản và ảnh hiện trạng công trình.</p>
                     </div>
                   )}
-
-                  {/* Thư viện ảnh khảo sát hiện trường */}
-                  <div className="pt-2">
-                    <span className="text-xs font-bold text-slate-900 uppercase tracking-wide block mb-2.5">
-                      Ảnh hiện trạng công trình từ Giám sát viên ({surveyImages.length} ảnh):
-                    </span>
-
-                    {surveyImages.length === 0 ? (
-                      <p className="text-xs text-slate-400 italic bg-white p-4 rounded-xl border border-slate-200 text-center">
-                        Chưa có ảnh khảo sát hiện trạng công trình.
-                      </p>
-                    ) : (
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                        {surveyImages.map((url, idx) => (
-                          <div
-                            key={idx}
-                            onClick={() => setSelectedPreviewImage?.(url)}
-                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
-                          >
-                            <img src={url} alt={`img-${idx}`} className="w-full h-full object-cover group-hover:scale-105 transition" />
-                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                              <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
                 </div>
               )}
 

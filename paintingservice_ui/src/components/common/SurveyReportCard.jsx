@@ -80,24 +80,26 @@ export default function SurveyReportCard({
             <ImageIcon className="w-3.5 h-3.5 text-slate-500" strokeWidth={1.75} />
             <span>Ảnh chụp hiện trường ({surveyImages.length} ảnh):</span>
           </span>
-          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
             {surveyImages.map((imgUrl, idx) => (
               <div
                 key={idx}
                 onClick={() => onPreviewImage?.(imgUrl)}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 bg-white hover:border-blue-500 hover:scale-105 transition cursor-pointer shadow-2xs group relative"
+                className="aspect-square w-full max-w-[130px] rounded-xl overflow-hidden border border-slate-200 bg-white hover:border-[#1E3A8A] hover:scale-[1.03] hover:shadow-md transition duration-200 cursor-pointer shadow-2xs group relative"
+                title="Bấm để phóng to xem ảnh"
               >
                 <img
                   src={imgUrl}
                   alt={`Ảnh khảo sát ${idx + 1}`}
-                  className="w-full h-full object-cover rounded-lg"
+                  className="w-full h-full object-cover rounded-xl transition duration-300 group-hover:scale-105"
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src = "https://placehold.co/150x150?text=Anh+KS";
                   }}
                 />
-                <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-bold gap-1 rounded-lg">
-                  <Eye className="w-3.5 h-3.5 text-white" strokeWidth={1.75} />
+                <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-white text-[11px] font-bold gap-1 rounded-xl backdrop-blur-2xs">
+                  <Eye className="w-4 h-4 text-white drop-shadow-xs" strokeWidth={2} />
+                  <span className="drop-shadow-xs">Phóng to</span>
                 </div>
               </div>
             ))}

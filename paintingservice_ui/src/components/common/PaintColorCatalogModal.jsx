@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Modal from "./Modal";
 import AxiosConfig from "../../util/AxiosConfig";
 import { formatMoney } from "../../util/formatters";
-import { Paintbrush, Search, Info, Check, ShieldCheck, RefreshCw, Maximize2 } from "lucide-react";
+import { Paintbrush, Search, Info, Check, RefreshCw, Maximize2 } from "lucide-react";
 import ColorDetailZoomModal from "./ColorDetailZoomModal";
 
 export default function PaintColorCatalogModal({
@@ -16,6 +16,19 @@ export default function PaintColorCatalogModal({
   const [selectedBrand, setSelectedBrand] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [zoomColor, setZoomColor] = useState(null);
+  const [reseeding, setReseeding] = useState(false);
+
+  const handleReseed = async () => {
+    try {
+      setReseeding(true);
+      await AxiosConfig.post("/paint-catalogs/reseed?force=true");
+      await fetchCatalogs();
+    } catch (err) {
+      console.error("Lỗi khôi phục danh mục sơn:", err);
+    } finally {
+      setReseeding(false);
+    }
+  };
 
   const fetchCatalogs = async () => {
     try {
@@ -126,10 +139,27 @@ export default function PaintColorCatalogModal({
             <p>Đang tải danh mục sơn và bảng màu tham khảo...</p>
           </div>
         ) : filteredCatalogs.length === 0 ? (
-          <div className="p-10 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500">
-            <Paintbrush className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-            <p className="font-semibold text-slate-700">Không tìm thấy mã màu sơn phù hợp</p>
-            <p className="text-slate-400 mt-1">Vui lòng thử tìm kiếm với từ khóa hoặc hãng sơn khác.</p>
+          <div className="p-10 text-center bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-500 space-y-3">
+            <Paintbrush className="w-8 h-8 text-slate-300 mx-auto" />
+            <div>
+              <p className="font-semibold text-slate-700">Không tìm thấy mã màu sơn phù hợp</p>
+              <p className="text-slate-400 mt-1">
+                {catalogs.length === 0
+                  ? "Hiện tại danh mục sơn đang trống hoặc đã bị xóa."
+                  : "Vui lòng thử tìm kiếm với từ khóa hoặc hãng sơn khác."}
+              </p>
+            </div>
+            {catalogs.length === 0 && (
+              <button
+                type="button"
+                onClick={handleReseed}
+                disabled={reseeding}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1E3A8A] text-white text-xs font-semibold rounded-xl hover:bg-blue-900 transition disabled:opacity-50 cursor-pointer shadow-xs"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${reseeding ? "animate-spin" : ""}`} />
+                {reseeding ? "Đang khôi phục..." : "Khôi phục dữ liệu mẫu (12 sản phẩm)"}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[55vh] overflow-y-auto pr-1">

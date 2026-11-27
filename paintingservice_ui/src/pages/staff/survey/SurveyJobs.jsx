@@ -27,6 +27,16 @@ import SurveyDailyReportModal from "./components/SurveyDailyReportModal";
 import SurveyAgreementModal from "./components/SurveyAgreementModal";
 import SurveyJobDetailModal from "./components/SurveyJobDetailModal";
 
+function isJobInConstruction(j) {
+  if (["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(j.status)) return true;
+  if (j.status === "ACCEPTED") {
+    const hasReport = Boolean(j.latestDetail?.surveyNote || j.surveyMaterialsJson);
+    const hasTech = Boolean(j.technicianName || j.preferredTechnicianName || (j.bookingServices || []).some(s => s.technicianAccepted || s.technicianId));
+    return Boolean(j.depositPaid || j.depositConfirmed || hasReport || hasTech);
+  }
+  return false;
+}
+
 export default function SurveyJobs() {
   const context = useOutletContext() || {};
   const showToast = context.showToast;
@@ -275,11 +285,11 @@ export default function SurveyJobs() {
   const counts = useMemo(() => {
     const total = jobs.length;
     const needSurvey = jobs.filter((j) =>
+      !isJobInConstruction(j) &&
       [
         "PENDING",
         "SURVEY_ASSIGNED",
         "SURVEYOR_ACCEPTED",
-        "ACCEPTED",
         "SURVEYING",
         "WAITING_ADMIN_QUOTE",
         "WAITING_CUSTOMER_QUOTE_APPROVAL",
@@ -289,9 +299,7 @@ export default function SurveyJobs() {
         "WAITING_DEPOSIT",
       ].includes(j.status)
     ).length;
-    const inProgress = jobs.filter((j) =>
-      ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(j.status)
-    ).length;
+    const inProgress = jobs.filter((j) => isJobInConstruction(j)).length;
     const waitingAcceptance = jobs.filter((j) =>
       ["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(j.status)
     ).length;
@@ -306,25 +314,24 @@ export default function SurveyJobs() {
     let result = [...jobs];
 
     if (statusFilter === "NEED_SURVEY") {
-      result = result.filter((j) =>
-        [
-          "PENDING",
-          "SURVEY_ASSIGNED",
-          "SURVEYOR_ACCEPTED",
-          "ACCEPTED",
-          "SURVEYING",
-          "WAITING_ADMIN_QUOTE",
-          "WAITING_CUSTOMER_QUOTE_APPROVAL",
-          "CUSTOMER_ACCEPTED_QUOTE",
-          "WAITING_CONTRACT_APPROVAL",
-          "WAITING_CUSTOMER_SIGNATURE",
-          "WAITING_DEPOSIT",
-        ].includes(j.status)
+      result = result.filter(
+        (j) =>
+          !isJobInConstruction(j) &&
+          [
+            "PENDING",
+            "SURVEY_ASSIGNED",
+            "SURVEYOR_ACCEPTED",
+            "SURVEYING",
+            "WAITING_ADMIN_QUOTE",
+            "WAITING_CUSTOMER_QUOTE_APPROVAL",
+            "CUSTOMER_ACCEPTED_QUOTE",
+            "WAITING_CONTRACT_APPROVAL",
+            "WAITING_CUSTOMER_SIGNATURE",
+            "WAITING_DEPOSIT",
+          ].includes(j.status)
       );
     } else if (statusFilter === "IN_PROGRESS") {
-      result = result.filter((j) =>
-        ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(j.status)
-      );
+      result = result.filter((j) => isJobInConstruction(j));
     } else if (statusFilter === "WAITING_ACCEPTANCE") {
       result = result.filter((j) =>
         ["WORKER_COMPLETED", "WAITING_FINAL_PAYMENT"].includes(j.status)
@@ -1277,6 +1284,7 @@ export default function SurveyJobs() {
       {/* Lightbox Modal */}
       {selectedPreviewImage && (
         <ImageLightboxModal
+          imageUrl={selectedPreviewImage}
           image={selectedPreviewImage}
           onClose={() => setSelectedPreviewImage(null)}
         />

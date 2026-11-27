@@ -116,9 +116,9 @@ export default function TwoPartPriceBreakdown({
   const effectiveMaterialCost =
     materialTotal > 0
       ? materialTotal
-      : cancelledServiceIds.size > 0
-      ? 0
-      : fallbackBaseCost;
+      : activeServices.length > 0
+      ? fallbackBaseCost
+      : 0;
 
   // 3. Tổng giá trị hợp đồng (totalPrice)
   const hasCancelledServices =
@@ -138,17 +138,6 @@ export default function TwoPartPriceBreakdown({
     effectiveTotal = sumBreakdown;
   }
   effectiveTotal = Math.round(effectiveTotal);
-
-  // Khi có gói bị hủy: Tiền cọc 30% và tiền tất toán 70% bắt buộc tính lại theo effectiveTotal mới
-  const depositAmount =
-    !hasCancelledServices && booking.depositAmount && Number(booking.depositAmount) > 0
-      ? Number(booking.depositAmount)
-      : Math.round(effectiveTotal * 0.3);
-
-  const remainingAmount =
-    !hasCancelledServices && booking.remainingAmount && Number(booking.remainingAmount) > 0
-      ? Number(booking.remainingAmount)
-      : Math.max(0, effectiveTotal - depositAmount);
 
   // Thời gian & Lịch khởi công
   const estimatedDaysText = booking.estimatedDays
@@ -654,9 +643,8 @@ export default function TwoPartPriceBreakdown({
           </div>
         </div>
 
-        {/* Bóc tách cơ cấu tài chính & lộ trình thanh toán */}
-        <div className="pt-2 border-t border-white/10 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          {/* Cột trái: Bóc tách thành phần */}
+        {/* Bóc tách cơ cấu chi phí */}
+        <div className="pt-2 border-t border-white/10 text-xs">
           <div className="bg-white/5 rounded-xl p-3 space-y-1.5 border border-white/5">
             <span className="text-slate-400 text-[10.5px] font-semibold uppercase tracking-wider block">
               Bóc tách cơ cấu chi phí:
@@ -672,25 +660,6 @@ export default function TwoPartPriceBreakdown({
             <div className="pt-1 border-t border-white/10 flex items-center justify-between font-bold text-white">
               <span>Tổng chi phí công trình:</span>
               <span className="font-mono text-amber-400 text-sm">{formatMoney(effectiveTotal)}</span>
-            </div>
-          </div>
-
-          {/* Cột phải: Lộ trình thanh toán 2 đợt */}
-          <div className="bg-white/5 rounded-xl p-3 space-y-1.5 border border-white/5">
-            <span className="text-slate-400 text-[10.5px] font-semibold uppercase tracking-wider block">
-              Lộ trình thanh toán chuẩn hóa:
-            </span>
-            <div className="flex items-center justify-between text-slate-200 text-[11.5px]">
-              <span>Đợt 1 - Đặt cọc triển khai (30%):</span>
-              <strong className="font-mono text-white">{formatMoney(depositAmount)}</strong>
-            </div>
-            <div className="flex items-center justify-between text-slate-200 text-[11.5px]">
-              <span>Đợt 2 - Tất toán sau nghiệm thu (70%):</span>
-              <strong className="font-mono text-amber-300">{formatMoney(remainingAmount)}</strong>
-            </div>
-            <div className="pt-1 border-t border-white/10 text-[10.5px] text-emerald-300 flex items-center gap-1 italic">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>Tuyệt đối không phát sinh phụ phí hay thu tiền vật tư thiếu từ Quý khách.</span>
             </div>
           </div>
         </div>

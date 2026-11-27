@@ -77,9 +77,10 @@ export default function StaffWarrantyPayoutTab({
                 const isCustomerFault =
                   c.faultType === "CUSTOMER_FAULT" || supportPrice > 0;
                 const isOldWorker = Boolean(
-                  c.technicianId &&
-                  c.previousTechnicianId &&
-                  String(c.technicianId) === String(c.previousTechnicianId)
+                  c.technicianId && (
+                    (c.previousTechnicianId && String(c.technicianId) === String(c.previousTechnicianId)) ||
+                    (c.previousTechnicians || []).some((pt) => String(pt.technicianId) === String(c.technicianId))
+                  )
                 );
 
                 let defaultWorkerAmt = 200000;

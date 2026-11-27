@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Camera, X, ClipboardList, Calculator, Paintbrush, Plus, Trash2, Sparkles, Info } from "lucide-react";
+import { Camera, X, ClipboardList, Calculator, Paintbrush, Plus, Trash2, Sparkles, Info, Maximize2 } from "lucide-react";
 import { formatMoney } from "../../../../util/formatters";
 import PaintColorCatalogModal from "../../../../components/common/PaintColorCatalogModal";
+import ImageLightboxModal from "../../../../components/common/ImageLightboxModal";
 
 export default function SurveyReportModal({
   selectedJob,
@@ -21,6 +22,7 @@ export default function SurveyReportModal({
   handleSubmitSurveyReport,
 }) {
   const [catalogPickerOpen, setCatalogPickerOpen] = useState(false);
+  const [zoomPreviewUrl, setZoomPreviewUrl] = useState(null);
 
   if (!selectedJob) return null;
 
@@ -606,17 +608,26 @@ export default function SurveyReportModal({
                   {surveyPreviewUrls.map((url, index) => (
                     <div
                       key={index}
-                      className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 group shadow-xs"
+                      onClick={() => setZoomPreviewUrl(url)}
+                      className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 group shadow-xs cursor-pointer hover:border-[#1E3A8A] transition"
+                      title="Bấm để phóng to xem ảnh"
                     >
                       <img
                         src={url}
                         alt={`survey-preview-${index}`}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover group-hover:scale-105 transition"
                       />
+                      <div className="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white pointer-events-none">
+                        <Maximize2 className="w-4 h-4 text-white drop-shadow-xs" />
+                      </div>
                       <button
                         type="button"
-                        onClick={() => removeSurveyPreview(index)}
-                        className="absolute top-1 right-1 w-5 h-5 bg-rose-600 text-white rounded-full text-xs font-bold flex items-center justify-center shadow-xs cursor-pointer hover:bg-rose-700"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeSurveyPreview(index);
+                        }}
+                        className="absolute top-1 right-1 w-5 h-5 bg-rose-600 text-white rounded-full text-xs font-bold flex items-center justify-center shadow-xs cursor-pointer hover:bg-rose-700 z-10"
+                        title="Xóa ảnh này"
                       >
                         <X className="w-3 h-3 text-white" />
                       </button>
@@ -654,6 +665,14 @@ export default function SurveyReportModal({
           isOpen={catalogPickerOpen}
           onClose={() => setCatalogPickerOpen(false)}
           onSelectColor={handleSelectColorFromCatalog}
+        />
+      )}
+
+      {/* Lightbox phóng to ảnh khảo sát khi đang nộp báo cáo */}
+      {zoomPreviewUrl && (
+        <ImageLightboxModal
+          imageUrl={zoomPreviewUrl}
+          onClose={() => setZoomPreviewUrl(null)}
         />
       )}
     </>

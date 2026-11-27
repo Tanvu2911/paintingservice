@@ -9,7 +9,7 @@ export const ORDER_STAGES = [
     title: "1. Khảo sát",
     fullName: "1. Khảo sát & Tư vấn",
     desc: "Khảo sát hiện trạng & đo đạc",
-    statuses: ["PENDING", "SURVEY_ASSIGNED", "ACCEPTED", "SURVEY_REJECTED", "SURVEYING"],
+    statuses: ["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "SURVEY_REJECTED", "SURVEYING"],
   },
   {
     id: 2,
@@ -19,6 +19,7 @@ export const ORDER_STAGES = [
     desc: "Duyệt dự toán & ký hợp đồng",
     statuses: [
       "WAITING_ADMIN_QUOTE",
+      "WAITING_CUSTOMER_QUOTE_APPROVAL",
       "CUSTOMER_ACCEPTED_QUOTE",
       "WAITING_CONTRACT_APPROVAL",
       "WAITING_CUSTOMER_SIGNATURE",
@@ -38,7 +39,14 @@ export const ORDER_STAGES = [
     title: "4. Thi công",
     fullName: "4. Thi công sơn sửa",
     desc: "Đội thợ thi công & cập nhật nhật ký",
-    statuses: ["ASSIGNED", "PROCESSING", "WORKER_REJECTED"],
+    statuses: [
+      "ASSIGNED",
+      "ACCEPTED",
+      "TECHNICIAN_ACCEPTED",
+      "PROCESSING",
+      "IN_PROGRESS",
+      "WORKER_REJECTED",
+    ],
   },
   {
     id: 5,
@@ -46,7 +54,7 @@ export const ORDER_STAGES = [
     title: "5. Nghiệm thu",
     fullName: "5. Nghiệm thu công trình",
     desc: "Thợ báo xong & khách nghiệm thu",
-    statuses: ["WORKER_COMPLETED"],
+    statuses: ["WORKER_COMPLETED", "SURVEYED"],
   },
   {
     id: 6,
@@ -70,13 +78,20 @@ export function getActiveStageIndex(currentStatus, booking = null) {
     if (booking.customerAccepted || currentStatus === "WAITING_FINAL_PAYMENT") {
       return 5;
     }
+    if (currentStatus === "WORKER_COMPLETED" || booking.status === "WORKER_COMPLETED") {
+      return 4;
+    }
   }
-  if (["PENDING", "SURVEY_ASSIGNED", "ACCEPTED", "SURVEY_REJECTED", "SURVEYING"].includes(currentStatus)) return 0;
-  if (["WAITING_ADMIN_QUOTE", "CUSTOMER_ACCEPTED_QUOTE", "WAITING_CONTRACT_APPROVAL", "WAITING_CUSTOMER_SIGNATURE"].includes(currentStatus)) return 1;
+  if (["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "SURVEY_REJECTED", "SURVEYING"].includes(currentStatus)) return 0;
+  if (["WAITING_ADMIN_QUOTE", "WAITING_CUSTOMER_QUOTE_APPROVAL", "CUSTOMER_ACCEPTED_QUOTE", "WAITING_CONTRACT_APPROVAL", "WAITING_CUSTOMER_SIGNATURE"].includes(currentStatus)) return 1;
   if (["WAITING_DEPOSIT", "DEPOSIT_CONFIRMED", "CONTRACT_APPROVED"].includes(currentStatus)) return 2;
-  if (["ASSIGNED", "PROCESSING", "WORKER_REJECTED"].includes(currentStatus)) return 3;
-  if (["WORKER_COMPLETED"].includes(currentStatus)) return 4;
+  if (["ASSIGNED", "ACCEPTED", "TECHNICIAN_ACCEPTED", "PROCESSING", "IN_PROGRESS", "WORKER_REJECTED"].includes(currentStatus)) return 3;
+  if (["WORKER_COMPLETED", "SURVEYED"].includes(currentStatus)) return 4;
   if (["WAITING_FINAL_PAYMENT", "COMPLETED", "PAID_TO_STAFF"].includes(currentStatus)) return 5;
+
+  if (booking && (booking.depositPaid || booking.depositConfirmed)) {
+    return 3;
+  }
   return 0;
 }
 

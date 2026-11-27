@@ -89,7 +89,7 @@ export default function VNPayCallback() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="py-12 sm:py-20 flex items-center justify-center p-4">
         <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-lg border border-slate-100 max-w-md w-full text-center space-y-5">
           <div className="relative w-16 h-16 mx-auto">
             <div className="w-16 h-16 rounded-full border-4 border-blue-100 border-t-[#1E3A8A] animate-spin" />
@@ -112,7 +112,7 @@ export default function VNPayCallback() {
   const isDeposit = result?.paymentType === "DEPOSIT";
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <div className="py-4 sm:py-8 flex items-center justify-center relative overflow-hidden">
       {/* Decorative navy gradient glow */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 

@@ -178,7 +178,7 @@ export function calculateActiveTotal(booking) {
     }
   }
 
-  if (materialCost <= 0 && cancelledServiceIds.size === 0) {
+  if (materialCost <= 0 && activeServices.length > 0) {
     materialCost = Number(
       booking.baseMaterialCost ||
         booking.latestDetail?.baseMaterialCost ||
@@ -236,13 +236,14 @@ export function calculateRemaining(total, materialCostTotal = 0) {
  */
 export function calculateFinancials(booking, dailyReports = []) {
   const total = calculateActiveTotal(booking);
+  const hasCancelledServices = (booking?.bookingServices || []).some((s) => Boolean(s?.cancelled));
   const deposit =
-    booking?.depositAmount && Number(booking.depositAmount) > 0
+    !hasCancelledServices && booking?.depositAmount && Number(booking.depositAmount) > 0
       ? Math.round(Number(booking.depositAmount))
       : calculateDeposit(total);
 
   const baseRemaining =
-    booking?.remainingAmount && Number(booking.remainingAmount) > 0
+    !hasCancelledServices && booking?.remainingAmount && Number(booking.remainingAmount) > 0
       ? Math.round(Number(booking.remainingAmount))
       : Math.max(0, total - deposit);
 
@@ -325,7 +326,8 @@ export function calculateFinancials(booking, dailyReports = []) {
     }
   }
 
-  if (baseMaterialCost <= 0 && cancelledServiceIdsInFin.size === 0) {
+  const activeServicesInFin = bookingServicesList.filter((s) => !Boolean(s?.cancelled));
+  if (baseMaterialCost <= 0 && activeServicesInFin.length > 0) {
     baseMaterialCost = Number(
       booking?.baseMaterialCost ||
         booking?.latestDetail?.baseMaterialCost ||
@@ -415,7 +417,7 @@ export function calculateStaffWage(
   const isPreQuoteStage = [
     "PENDING",
     "SURVEY_ASSIGNED",
-    "ACCEPTED",
+    "SURVEYOR_ACCEPTED",
     "SURVEYING",
     "WAITING_ADMIN_QUOTE",
   ].includes(job.status);

@@ -1777,6 +1777,79 @@ public class BookingServiceImpl extends BaseServiceImpl<Booking, Long> implement
             }
         }
 
+        // Bổ sung chi phí vật tư sơn còn lại (baseMaterialCost) của các gói dịch vụ
+        // chưa hủy
+        BigDecimal remainingMaterialCost = BigDecimal.ZERO;
+        List<BookingDetail> bookingDetails = bookingDetailRepository.findByBookingIdOrderByCreatedAtAsc(bookingId);
+        if (bookingDetails != null && !bookingDetails.isEmpty()) {
+            BookingDetail latestDetail = bookingDetails.get(bookingDetails.size() - 1);
+            String materialsJson = latestDetail.getSurveyMaterialsJson();
+            Double baseCost = latestDetail.getBaseMaterialCost();
+
+            if (materialsJson != null && !materialsJson.isBlank()) {
+                try {
+                    java.util.Set<String> cancelledIds = booking.getBookingServices().stream()
+                            .filter(s -> Boolean.TRUE.equals(s.getCancelled()))
+                            .map(s -> String.valueOf(s.getId()))
+                            .collect(java.util.stream.Collectors.toSet());
+                    cancelledIds.add(String.valueOf(serviceItemId));
+
+                    java.util.regex.Pattern objPattern = java.util.regex.Pattern.compile("\\{([^}]+)\\}");
+                    java.util.regex.Matcher objMatcher = objPattern.matcher(materialsJson);
+                    double sumValidMats = 0;
+                    boolean hasMaterials = false;
+                    while (objMatcher.find()) {
+                        String objContent = objMatcher.group(1);
+                        hasMaterials = true;
+
+                        java.util.regex.Pattern pSrv = java.util.regex.Pattern
+                                .compile("\"bookingServiceId\"\\s*:\\s*\"?([^\",}]+)\"?");
+                        java.util.regex.Matcher mSrv = pSrv.matcher(objContent);
+                        if (mSrv.find()) {
+                            String bId = mSrv.group(1).trim();
+                            if (cancelledIds.contains(bId)) {
+                                continue;
+                            }
+                        }
+
+                        Double itemTotal = null;
+                        java.util.regex.Pattern pTotal = java.util.regex.Pattern
+                                .compile("\"totalPrice\"\\s*:\\s*([0-9.]+)");
+                        java.util.regex.Matcher mTotal = pTotal.matcher(objContent);
+                        if (mTotal.find()) {
+                            itemTotal = Double.parseDouble(mTotal.group(1));
+                        } else {
+                            java.util.regex.Pattern pPrice = java.util.regex.Pattern
+                                    .compile("\"unitPrice\"\\s*:\\s*([0-9.]+)");
+                            java.util.regex.Matcher mPrice = pPrice.matcher(objContent);
+                            java.util.regex.Pattern pQty = java.util.regex.Pattern
+                                    .compile("\"quantity\"\\s*:\\s*([0-9.]+)");
+                            java.util.regex.Matcher mQty = pQty.matcher(objContent);
+                            if (mPrice.find() && mQty.find()) {
+                                itemTotal = Double.parseDouble(mPrice.group(1)) * Double.parseDouble(mQty.group(1));
+                            }
+                        }
+
+                        if (itemTotal != null && itemTotal > 0) {
+                            sumValidMats += itemTotal;
+                        }
+                    }
+
+                    if (hasMaterials) {
+                        remainingMaterialCost = BigDecimal.valueOf(sumValidMats);
+                    }
+                } catch (Exception e) {
+                    log.warn("Lỗi tính vật tư còn lại khi hủy gói dịch vụ: {}", e.getMessage());
+                }
+            }
+
+            if (remainingMaterialCost.compareTo(BigDecimal.ZERO) <= 0 && baseCost != null && baseCost > 0) {
+                remainingMaterialCost = BigDecimal.valueOf(baseCost);
+            }
+        }
+
+        newTotal = newTotal.add(remainingMaterialCost);
+
         BigDecimal newDeposit = com.example.paintingservice.util.FinancialCalculationHelper
                 .calculateDepositAmount(newTotal);
         BigDecimal newRemaining = com.example.paintingservice.util.FinancialCalculationHelper

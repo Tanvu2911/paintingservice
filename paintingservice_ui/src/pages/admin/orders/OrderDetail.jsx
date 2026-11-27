@@ -708,7 +708,7 @@ export default function OrderDetail() {
   const depositAmt = financials.deposit;
   const remainingAmt = financials.remaining;
   const materialReimbursement = financials.materialCostTotal;
-  const supervisorFee = financials.supervisorPayout + materialReimbursement;
+  const supervisorFee = financials.supervisorPayout;
   const workerFee = financials.workerPayout;
 
   const supervisorSalary = salaryHistories.find(
@@ -904,7 +904,7 @@ export default function OrderDetail() {
       <OrderTimeline status={status} />
 
       {/* 4. Tab Navigation Điều Hướng Gọn Gàng (Scannable in 3s) */}
-      <div className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs">
+      <div id="admin-order-tabs" className="bg-white p-1.5 rounded-2xl border border-slate-200/90 shadow-2xs">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
           {[
             { id: "labor_material", label: "1. Hạng mục & Vật tư sơn", icon: Paintbrush },
@@ -1273,12 +1273,13 @@ export default function OrderDetail() {
                           <span>Ảnh chụp hiện trường ({surveyImages.length} ảnh):</span>
                         </span>
                       </div>
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
                         {surveyImages.map((url, idx) => (
                           <div
                             key={idx}
                             onClick={() => setPreviewImage(url)}
-                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-blue-500 transition group relative shadow-2xs"
+                            className="aspect-square w-full max-w-[120px] rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-blue-500 hover:scale-[1.03] transition group relative shadow-2xs"
+                            title="Bấm để phóng to xem ảnh"
                           >
                             <img
                               src={url}
@@ -1307,11 +1308,11 @@ export default function OrderDetail() {
           {/* TAB 3: NHẬT KÝ THI CÔNG HÀNG NGÀY */}
           {activeDetailTab === "daily_reports" && (
             <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-blue-600" />
                   <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                    Nhật Ký Thi Công Hàng Ngày ({dailyReports.length} ngày)
+                    Nhật Ký Thi Công Hàng Ngày ({dailyReports.length} báo cáo)
                   </h3>
                 </div>
                 {materialReimbursement > 0 && (
@@ -1322,41 +1323,22 @@ export default function OrderDetail() {
               </div>
 
               {dailyReports.length === 0 ? (
-                <div className="p-6 bg-slate-50 rounded-xl text-center text-xs text-slate-400">
-                  Chưa có báo cáo nhật ký thi công nào từ đội thợ.
+                <div className="p-8 bg-slate-50 rounded-xl text-center text-xs text-slate-400 space-y-1">
+                  <Clock className="w-8 h-8 text-slate-300 mx-auto mb-1" strokeWidth={1.5} />
+                  <p className="font-semibold text-slate-700">Chưa có báo cáo nhật ký thi công nào từ đội thợ.</p>
+                  <p>Khi đội thợ và Giám sát viên cập nhật tiến độ công trình hằng ngày, toàn bộ báo cáo và ảnh tiến độ sẽ hiển thị trực tiếp tại đây.</p>
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {dailyReports.map((r, i) => (
-                    <div
-                      key={r.id || i}
-                      className="p-3.5 bg-slate-50/70 hover:bg-slate-50 rounded-xl border border-slate-200/80 text-xs space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-slate-800">
-                            Ngày {formatDate(r.reportDate || r.createdAt)}
-                          </span>
-                          {r.technicianName && (
-                            <span className="text-slate-500 font-medium">@{r.technicianName}</span>
-                          )}
-                        </div>
-                        {Number(r.materialCost) > 0 && (
-                          <span className="text-amber-700 font-mono font-bold text-[11px] shrink-0">
-                            +{formatMoney(r.materialCost)}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-slate-700 leading-relaxed">{r.workDescription}</p>
-                    </div>
+                <div className="space-y-3.5">
+                  {dailyReports.map((report, index) => (
+                    <DailyReportCard
+                      key={report.id || index}
+                      report={report}
+                      index={index}
+                      totalReports={dailyReports.length}
+                      onPreviewImage={setPreviewImage}
+                    />
                   ))}
-                  <button
-                    type="button"
-                    onClick={() => setReportsModalOpen(true)}
-                    className="w-full py-2 text-center text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer border border-blue-200 rounded-xl hover:bg-blue-50 transition"
-                  >
-                    Mở modal xem ảnh tiến độ và chi tiết toàn bộ báo cáo →
-                  </button>
                 </div>
               )}
             </div>
@@ -1616,10 +1598,14 @@ export default function OrderDetail() {
                 {dailyReports.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setReportsModalOpen(true)}
-                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                    onClick={() => {
+                      setActiveDetailTab("daily_reports");
+                      document.getElementById("admin-order-tabs")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    Xem toàn bộ nhật ký thi công
+                    <Clock className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Xem nhật ký thi công ({dailyReports.length} báo cáo)</span>
                   </button>
                 )}
               </div>

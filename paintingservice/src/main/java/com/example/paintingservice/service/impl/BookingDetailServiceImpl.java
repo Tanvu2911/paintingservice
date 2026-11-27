@@ -543,7 +543,18 @@ public class BookingDetailServiceImpl implements BookingDetailService {
 
     private boolean isCustomer(Booking booking, String username) { return booking.getCustomer() != null && username.equals(booking.getCustomer().getUsername()); }
     private boolean isSurveyor(Booking booking, String username) { return booking.getSurveyor() != null && username.equals(booking.getSurveyor().getUsername()); }
-    private boolean isTechnician(Booking booking, String username) { return booking.getTechnician() != null && username.equals(booking.getTechnician().getUsername()); }
+    private boolean isTechnician(Booking booking, String username) {
+        if (booking.getTechnician() != null && username.equals(booking.getTechnician().getUsername())) {
+            return true;
+        }
+        if (booking.getPreferredTechnician() != null && username.equals(booking.getPreferredTechnician().getUsername())) {
+            return true;
+        }
+        List<com.example.paintingservice.entity.BookingServiceItem> items = bookingServiceItemRepository.findByBookingId(booking.getId());
+        return items != null && items.stream()
+                .filter(i -> !Boolean.TRUE.equals(i.getCancelled()) && i.getTechnician() != null)
+                .anyMatch(i -> username.equals(i.getTechnician().getUsername()));
+    }
     private BookingDetail getDetail(Long id) { return bookingDetailRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Booking detail not found: " + id)); }
     private Booking getBooking(Long id) { return bookingRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Booking not found: " + id)); }
     private Long requiredBookingId(BookingDetailDto request) { if (request == null || request.getBookingId() == null) throw new IllegalArgumentException("bookingId is required"); return request.getBookingId(); }

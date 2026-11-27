@@ -4,8 +4,8 @@ import { formatMoney } from "../../../../util/formatters";
 import { calculateFinancials, getItemPriceInfo } from "../../../../util/orderFlowUtils";
 import PayoutBadge from "../../../../components/common/PayoutBadge";
 
-function extractTechnicians(order, total, getSalary) {
-  const workerDefault = total * 0.60;
+function extractTechnicians(order, fin, getSalary) {
+  const workerDefault = fin?.workerPayout ?? Math.round((fin?.total || order?.totalPrice || 0) * 0.60);
   const srvItems = (order.bookingServices || []).filter((bs) => bs.technicianId && !bs.cancelled);
 
   if (srvItems.length > 0) {
@@ -52,7 +52,7 @@ function extractTechnicians(order, total, getSalary) {
         name: order.technicianName || "Đội thợ thi công",
         phone: order.technicianPhone,
         services: [order.serviceName || order.service?.name || "Thi công sơn"].filter(Boolean),
-        subtotalPrice: total,
+        subtotalPrice: fin?.total || order?.totalPrice || 0,
         wage: salaryInfo.amount,
         isPaid: salaryInfo.isPaid,
         salaryInfo,
@@ -108,14 +108,14 @@ export default function StaffBookingPayoutTab({
                 const isTargeted = Boolean(search && String(o.id) === String(search).trim());
                 const fin = calculateFinancials(o);
                 const total = fin.total;
-                const surveyDefault = total * 0.10;
+                const surveyDefault = fin.supervisorPayout;
 
                 const supS = getSalary(o.id, o.supervisorId, "SURVEYOR", surveyDefault);
                 const hasSupervisor = Boolean(o.supervisorId);
                 const supPaid = !hasSupervisor || supS.isPaid;
 
                 // Xử lý nhiều đội thợ theo từng dịch vụ
-                const technicians = extractTechnicians(o, total, getSalary);
+                const technicians = extractTechnicians(o, fin, getSalary);
                 const hasTechnicians = technicians.length > 0;
                 const allTechsPaid = !hasTechnicians || technicians.every((t) => t.isPaid);
 

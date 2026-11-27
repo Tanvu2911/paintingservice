@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   X,
   Copy,
@@ -8,7 +8,6 @@ import {
   Sun,
   Flame,
   Sparkles,
-  Maximize2,
   Info,
 } from "lucide-react";
 import { formatMoney } from "../../util/formatters";

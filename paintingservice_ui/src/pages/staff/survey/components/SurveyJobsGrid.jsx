@@ -37,8 +37,20 @@ export default function SurveyJobsGrid({
         const detail = detailsMap[job.id] || null;
         const status = job.status || "PENDING";
         const canAccept = ["PENDING", "SURVEY_ASSIGNED"].includes(status);
-        const canReport = ["ACCEPTED", "SURVEYING"].includes(status);
-        const canDailyReport = ["CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status);
+        const hasSurveyReport = Boolean(
+          detail?.surveyNote || detail?.materialNote || detail?.materialShortage || job.latestDetail?.surveyNote
+        );
+        const hasTech = Boolean(
+          job.technicianName ||
+          job.preferredTechnicianName ||
+          (job.bookingServices || []).some((s) => s.technicianAccepted || s.technicianId)
+        );
+        const isConstructionPhase =
+          ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status) ||
+          (status === "ACCEPTED" && (hasSurveyReport || Boolean(job.depositPaid || job.depositConfirmed) || hasTech));
+
+        const canDailyReport = isConstructionPhase && !["COMPLETED", "PAID_TO_STAFF", "CANCELLED"].includes(status);
+        const canReport = !isConstructionPhase && ["ACCEPTED", "SURVEYOR_ACCEPTED", "SURVEYING", "WAITING_ADMIN_QUOTE"].includes(status);
 
         // Danh sách dịch vụ
         const allServices = job.bookingServices || [];
@@ -180,7 +192,7 @@ export default function SurveyJobsGrid({
                   className="flex-1 py-2 px-3 bg-[#1E3A8A] hover:bg-blue-950 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>Lập biên bản khảo sát</span>
+                  <span>{hasSurveyReport ? "Sửa biên bản" : "Lập biên bản khảo sát"}</span>
                 </button>
               )}
 
@@ -190,8 +202,8 @@ export default function SurveyJobsGrid({
                   onClick={() => openModal(job, "daily")}
                   className="flex-1 py-2 px-3 bg-[#1E3A8A] hover:bg-blue-950 text-white rounded-xl text-xs font-semibold transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>Cập nhật tiến độ</span>
+                  <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Báo cáo ngày</span>
                 </button>
               )}
 

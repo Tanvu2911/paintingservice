@@ -65,10 +65,22 @@ export default function TechnicianJobs() {
     setViewTab("info");
     try {
       setLoadingDetail(true);
-      const res = await AxiosConfig.get(`/bookings/${job.id}`);
-      setSelectedDetail(res.data);
-    } catch {
-      setSelectedDetail(null);
+      const [bookingRes, detailsRes] = await Promise.all([
+        AxiosConfig.get(`/bookings/${job.id}`),
+        AxiosConfig.get(`/booking-details/booking/${job.id}`).catch(() => ({ data: [] })),
+      ]);
+      const bookingData = bookingRes.data;
+      const detailList = Array.isArray(detailsRes.data) ? detailsRes.data : [];
+      const detailData =
+        (detailList.length > 0 ? detailList[0] : null) ||
+        bookingData?.latestDetail ||
+        (bookingData?.bookingDetails && bookingData.bookingDetails[0]) ||
+        null;
+      setSelectedJob(bookingData);
+      setSelectedDetail(detailData);
+    } catch (e) {
+      console.warn("Could not fetch full booking details, falling back to job data", e);
+      setSelectedDetail(job?.latestDetail || (job?.bookingDetails && job.bookingDetails[0]) || null);
     } finally {
       setLoadingDetail(false);
     }

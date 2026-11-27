@@ -33,7 +33,7 @@ export default function HomeNavbar({
               PAINTING<span className="text-[#1E3A8A]">247</span>
             </h1>
             <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-0.5">
-              Precision Paint — Dịch vụ sơn nhà chuyên nghiệp
+              Dịch vụ sơn nhà chuyên nghiệp
             </p>
           </div>
         </div>

@@ -15,7 +15,7 @@ import CustomerRevenueTab from "./components/CustomerRevenueTab";
 import ReconciliationLedgerTab from "./components/ReconciliationLedgerTab";
 import StaffPayoutModal from "../../../components/common/StaffPayoutModal";
 import { formatMoney } from "../../../util/formatters";
-import { getVietQRBankCode, calculateFinancials } from "../../../util/orderFlowUtils";
+import { getVietQRBankCode, calculateFinancials, getItemPriceInfo } from "../../../util/orderFlowUtils";
 
 // ── Helper: parse date (ISO string hoặc array từ Jackson)
 function parseDate(raw) {
@@ -157,9 +157,10 @@ export default function PaymentToStaff() {
     const isCustomerFault = claim.faultType === "CUSTOMER_FAULT" || Number(claim.finalSupportPrice) > 0;
     const isOldWorker = Boolean(
       role === "TECHNICIAN" &&
-      claim.technicianId &&
-      claim.previousTechnicianId &&
-      String(claim.technicianId) === String(claim.previousTechnicianId)
+      claim.technicianId && (
+        (claim.previousTechnicianId && String(claim.technicianId) === String(claim.previousTechnicianId)) ||
+        (claim.previousTechnicians || []).some((pt) => String(pt.technicianId) === String(claim.technicianId))
+      )
     );
 
     setPayoutModal({
@@ -233,9 +234,8 @@ export default function PaymentToStaff() {
     let staffPending = 0;
     orders.forEach((o) => {
       const fin = calculateFinancials(o);
-      const total = fin.total;
-      const surveyDefault = total * 0.10;
-      const workerDefault = total * 0.60;
+      const surveyDefault = fin.supervisorPayout;
+      const workerDefault = fin.workerPayout;
 
       const supS = getSalary(o.id, o.supervisorId, "SURVEYOR", surveyDefault);
       const worS = getSalary(o.id, o.technicianId, "TECHNICIAN", workerDefault);
@@ -247,9 +247,22 @@ export default function PaymentToStaff() {
 
       const srvItems = (o.bookingServices || []).filter((bs) => bs.technicianId && !bs.cancelled);
       if (srvItems.length > 0) {
-        const uniqueTechIds = [...new Set(srvItems.map((bs) => bs.technicianId))];
+        const techMap = {};
+        srvItems.forEach((bs) => {
+          const tId = bs.technicianId;
+          if (!techMap[tId]) techMap[tId] = 0;
+          techMap[tId] += getItemPriceInfo(bs, o).finalPrice;
+        });
+        const totalServicePrice = Object.values(techMap).reduce((a, b) => a + b, 0);
+        const uniqueTechIds = Object.keys(techMap);
         uniqueTechIds.forEach((tId) => {
-          const s = getSalary(o.id, tId, "TECHNICIAN", Math.round(workerDefault / uniqueTechIds.length));
+          let allocatedWage = workerDefault;
+          if (totalServicePrice > 0 && techMap[tId] > 0) {
+            allocatedWage = Math.round((workerDefault * techMap[tId]) / totalServicePrice);
+          } else {
+            allocatedWage = Math.round(workerDefault / uniqueTechIds.length);
+          }
+          const s = getSalary(o.id, tId, "TECHNICIAN", allocatedWage);
           if (!s.isPaid && (fin.isDepositPaid || fin.isFinalPaid)) {
             staffPending += s.amount;
           }
@@ -279,9 +292,10 @@ export default function PaymentToStaff() {
 
       const isCustomerFault = c.faultType === "CUSTOMER_FAULT" || price > 0;
       const isOldWorker = Boolean(
-        c.technicianId &&
-        c.previousTechnicianId &&
-        String(c.technicianId) === String(c.previousTechnicianId)
+        c.technicianId && (
+          (c.previousTechnicianId && String(c.technicianId) === String(c.previousTechnicianId)) ||
+          (c.previousTechnicians || []).some((pt) => String(pt.technicianId) === String(c.technicianId))
+        )
       );
 
       let defaultWorkerAmt = 200000;
@@ -429,8 +443,8 @@ export default function PaymentToStaff() {
     orders.forEach((o) => {
       const fin = calculateFinancials(o);
       const total = fin.total;
-      const surveyDefault = total * 0.10;
-      const workerDefault = total * 0.60;
+      const surveyDefault = fin.supervisorPayout;
+      const workerDefault = fin.workerPayout;
 
       if (o.supervisorId) {
         const supS = getSalary(o.id, o.supervisorId, "SURVEYOR", surveyDefault);
@@ -472,7 +486,8 @@ export default function PaymentToStaff() {
             };
           }
           techMap[tId].services.push(bs.serviceName || "Dịch vụ");
-          techMap[tId].subtotalPrice += Number(bs.price || 0);
+          const itemPrice = getItemPriceInfo(bs, o).finalPrice;
+          techMap[tId].subtotalPrice += itemPrice;
         });
 
         const totalServicePrice = Object.values(techMap).reduce(
@@ -739,8 +754,8 @@ export default function PaymentToStaff() {
           value: formatMoney(kpi.staffPending),
           sub: `Còn ${orders.filter(o => {
             const fin = calculateFinancials(o);
-            const supS = getSalary(o.id, o.supervisorId, "SURVEYOR", fin.total * 0.1);
-            const worS = getSalary(o.id, o.technicianId, "TECHNICIAN", fin.total * 0.6);
+            const supS = getSalary(o.id, o.supervisorId, "SURVEYOR", fin.supervisorPayout);
+            const worS = getSalary(o.id, o.technicianId, "TECHNICIAN", fin.workerPayout);
             return fin.isFinalPaid && (
               (o.supervisorId && !supS.isPaid) ||
               (o.technicianId && !worS.isPaid)

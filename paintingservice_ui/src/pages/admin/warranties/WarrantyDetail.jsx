@@ -152,12 +152,19 @@ export default function WarrantyDetail() {
   const openAssignTechnicianModal = (techId = "", note = "") => {
     setSelectedTechnicianId(techId);
     setTechnicianNote(note);
+    const isPrevWorker = Boolean(
+      techId && (
+        (claim?.previousTechnicianId && String(techId) === String(claim.previousTechnicianId)) ||
+        (claim?.previousTechnicians || []).some((pt) => String(pt.technicianId) === String(techId))
+      )
+    );
+
     if (claim?.workerSalary != null) {
       setWorkerSalary(String(claim.workerSalary));
     } else if (claim?.faultType === "CUSTOMER_FAULT" || Number(claim?.finalSupportPrice) > 0 || Number(claim?.suggestedPrice) > 0) {
       const sp = Number(claim?.finalSupportPrice) || Number(claim?.suggestedPrice) || 0;
       setWorkerSalary(sp > 0 ? String(Math.round(sp * 0.6)) : "200000");
-    } else if (techId && claim?.previousTechnicianId && String(techId) === String(claim.previousTechnicianId)) {
+    } else if (isPrevWorker) {
       setWorkerSalary("0");
     } else {
       setWorkerSalary("200000");
@@ -365,7 +372,10 @@ export default function WarrantyDetail() {
 
   const filteredTechnicians = useMemo(() => {
     const claimAddress = (claim?.address || "").toLowerCase();
-    const prevTechId = claim?.previousTechnicianId ? String(claim.previousTechnicianId) : "";
+    const prevTechIds = [
+      claim?.previousTechnicianId ? String(claim.previousTechnicianId) : null,
+      ...(claim?.previousTechnicians || []).map((pt) => String(pt.technicianId)),
+    ].filter(Boolean);
 
     return technicians.filter((tech) => {
       const techId = String(tech.userId || tech.id);
@@ -376,7 +386,7 @@ export default function WarrantyDetail() {
       const matchSearch = !s || techName.includes(s) || techPhone.includes(s) || techArea.includes(s);
 
       if (techTab === "area") {
-        const isPrevTech = prevTechId && techId === prevTechId;
+        const isPrevTech = prevTechIds.includes(techId);
         const isDistrictMatch =
           techArea &&
           claimAddress &&

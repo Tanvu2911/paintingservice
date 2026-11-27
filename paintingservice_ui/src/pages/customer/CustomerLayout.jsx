@@ -22,7 +22,7 @@ const menuItems = [
   { label: "Tài khoản", Icon: User, path: "/customer/profile" },
 ];
 
-export default function CustomerLayout({ user, onLogout, showToast }) {
+export default function CustomerLayout({ user, onLogout, showToast, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [notifications, setNotifications] = useState([]);
@@ -136,7 +136,8 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
             {menuItems.map((item) => {
               const active =
                 location.pathname === item.path ||
-                (item.path !== "/customer/dashboard" && location.pathname.startsWith(item.path + "/"));
+                (item.path !== "/customer/dashboard" && location.pathname.startsWith(item.path + "/")) ||
+                (item.path === "/customer/wallet" && location.pathname.includes("payment-callback"));
               const IconComp = item.Icon;
               return (
                 <Link
@@ -157,101 +158,112 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
 
           {/* User Actions */}
           <div className="flex items-center gap-3 shrink-0">
-            <NotificationPopover
-              user={profile || user}
-              notifications={notifications}
-              onMarkRead={handleMarkRead}
-              onMarkAllRead={handleMarkRead}
-              onMarkSingleRead={handleMarkSingleRead}
-              onDeleteAll={handleDeleteAll}
-              onDeleteOne={handleDeleteOne}
-            />
+            {profile && (
+              <NotificationPopover
+                user={profile || user}
+                notifications={notifications}
+                onMarkRead={handleMarkRead}
+                onMarkAllRead={handleMarkRead}
+                onMarkSingleRead={handleMarkSingleRead}
+                onDeleteAll={handleDeleteAll}
+                onDeleteOne={handleDeleteOne}
+              />
+            )}
 
             {/* Profile Dropdown */}
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2.5 p-1.5 pr-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer shadow-xs"
-              >
-                <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#1E3A8A] border border-blue-100 flex items-center justify-center font-black text-xs">
-                  {profile?.fullName
-                    ? profile.fullName[0].toUpperCase()
-                    : profile?.username
-                      ? profile.username[0].toUpperCase()
-                      : "K"}
-                </div>
-                <div className="hidden sm:block text-left">
-                  <div className="text-xs font-bold text-slate-800 truncate max-w-[120px] leading-tight">
-                    {profile?.fullName || profile?.username || "Khách hàng"}
+            {profile ? (
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen(!dropdownOpen)}
+                  className="flex items-center gap-2.5 p-1.5 pr-3 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer shadow-xs"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#1E3A8A] border border-blue-100 flex items-center justify-center font-black text-xs">
+                    {profile?.fullName
+                      ? profile.fullName[0].toUpperCase()
+                      : profile?.username
+                        ? profile.username[0].toUpperCase()
+                        : "K"}
                   </div>
-                  <div className="text-[10px] text-slate-400 font-medium leading-none mt-0.5">
-                    Tài khoản cá nhân
+                  <div className="hidden sm:block text-left">
+                    <div className="text-xs font-bold text-slate-800 truncate max-w-[120px] leading-tight">
+                      {profile?.fullName || profile?.username || "Khách hàng"}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-medium leading-none mt-0.5">
+                      Tài khoản cá nhân
+                    </div>
                   </div>
-                </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
-              </button>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+                </button>
 
-              {dropdownOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 z-50 py-1.5 animate-in fade-in duration-150">
-                  <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
-                    <p className="text-xs font-bold text-slate-900 truncate">
-                      {profile?.fullName || profile?.username}
-                    </p>
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5 font-medium">
-                      {profile?.email || "Khách hàng thân thiết"}
-                    </p>
+                {dropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 z-50 py-1.5 animate-in fade-in duration-150">
+                    <div className="px-4 py-3 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
+                      <p className="text-xs font-bold text-slate-900 truncate">
+                        {profile?.fullName || profile?.username}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate mt-0.5 font-medium">
+                        {profile?.email || "Khách hàng thân thiết"}
+                      </p>
+                    </div>
+                    <div className="py-1">
+                      <Link
+                        to="/customer/profile"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
+                      >
+                        <User className="w-4 h-4 text-slate-400" />
+                        <span>Thông tin tài khoản</span>
+                      </Link>
+                      <Link
+                        to="/customer/booking"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
+                      >
+                        <CalendarPlus className="w-4 h-4 text-slate-400" />
+                        <span>Đăng ký khảo sát</span>
+                      </Link>
+                      <Link
+                        to="/customer/ongoing"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
+                      >
+                        <ClipboardList className="w-4 h-4 text-slate-400" />
+                        <span>Quản lý công trình</span>
+                      </Link>
+                      <Link
+                        to="/customer/wallet"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
+                      >
+                        <Wallet className="w-4 h-4 text-slate-400" />
+                        <span>Ví &amp; Lịch sử thanh toán</span>
+                      </Link>
+                    </div>
+                    <div className="pt-1 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDropdownOpen(false);
+                          setShowLogout(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer text-left"
+                      >
+                        <LogOut className="w-4 h-4 text-rose-500" />
+                        <span>Đăng xuất</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="py-1">
-                    <Link
-                      to="/customer/profile"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
-                    >
-                      <User className="w-4 h-4 text-slate-400" />
-                      <span>Thông tin tài khoản</span>
-                    </Link>
-                    <Link
-                      to="/customer/booking"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
-                    >
-                      <CalendarPlus className="w-4 h-4 text-slate-400" />
-                      <span>Đăng ký khảo sát</span>
-                    </Link>
-                    <Link
-                      to="/customer/ongoing"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
-                    >
-                      <ClipboardList className="w-4 h-4 text-slate-400" />
-                      <span>Quản lý công trình</span>
-                    </Link>
-                    <Link
-                      to="/customer/wallet"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-[#1E3A8A] transition"
-                    >
-                      <Wallet className="w-4 h-4 text-slate-400" />
-                      <span>Ví &amp; Lịch sử thanh toán</span>
-                    </Link>
-                  </div>
-                  <div className="pt-1 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDropdownOpen(false);
-                        setShowLogout(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer text-left"
-                    >
-                      <LogOut className="w-4 h-4 text-rose-500" />
-                      <span>Đăng xuất</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="px-3.5 py-2 bg-[#1E3A8A] hover:bg-blue-900 text-white font-bold rounded-xl text-xs transition shadow-xs flex items-center gap-1.5"
+              >
+                <span>Đăng nhập</span>
+              </Link>
+            )}
           </div>
         </div>
 
@@ -260,7 +272,8 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
           {menuItems.map((item) => {
             const active =
               location.pathname === item.path ||
-              (item.path !== "/customer/dashboard" && location.pathname.startsWith(item.path + "/"));
+              (item.path !== "/customer/dashboard" && location.pathname.startsWith(item.path + "/")) ||
+              (item.path === "/customer/wallet" && location.pathname.includes("payment-callback"));
             const IconComp = item.Icon;
             return (
               <Link
@@ -282,7 +295,7 @@ export default function CustomerLayout({ user, onLogout, showToast }) {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
-        <Outlet context={{ user: profile, showToast, setNotifications }} />
+        {children || <Outlet context={{ user: profile, showToast, setNotifications }} />}
       </main>
 
       <ConfirmDialog

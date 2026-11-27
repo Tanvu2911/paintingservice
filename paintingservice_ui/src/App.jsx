@@ -14,6 +14,7 @@ const AdminRoutes = lazy(() => import("./routes/AdminRoutes"));
 const SurveyRoutes = lazy(() => import("./routes/SurveyRoutes"));
 const TechnicianRoutes = lazy(() => import("./routes/TechnicianRoutes"));
 const CustomerRoutes = lazy(() => import("./routes/CustomerRoutes"));
+const CustomerLayout = lazy(() => import("./pages/customer/CustomerLayout"));
 const VNPayCallback = lazy(() => import("./pages/customer/VNPayCallback"));
 
 function AppRoutes() {
@@ -23,9 +24,23 @@ function AppRoutes() {
   return (
     <Suspense fallback={<PageLoadingFallback />}>
       <Routes>
-      {/* Route phản hồi thanh toán VNPay độc lập - công khai, không bị chặn bởi Auth/Role guard */}
-      <Route path="/customer/payment-callback" element={<VNPayCallback />} />
-      <Route path="/payment-callback" element={<VNPayCallback />} />
+      {/* Route phản hồi thanh toán VNPay có đầy đủ Header Layout như các trang khác */}
+      <Route
+        path="/customer/payment-callback"
+        element={
+          <CustomerLayout user={user} onLogout={logout} showToast={showToast}>
+            <VNPayCallback />
+          </CustomerLayout>
+        }
+      />
+      <Route
+        path="/payment-callback"
+        element={
+          <CustomerLayout user={user} onLogout={logout} showToast={showToast}>
+            <VNPayCallback />
+          </CustomerLayout>
+        }
+      />
 
       <Route
         path="/login"

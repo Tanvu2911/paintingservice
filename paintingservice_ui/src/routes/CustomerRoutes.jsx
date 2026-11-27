@@ -15,7 +15,6 @@ export default function CustomerRoutes({ user, onLogout, showToast }) {
   return (
     <Suspense fallback={<PageLoadingFallback message="Đang tải dữ liệu khách hàng..." />}>
       <Routes>
-        <Route path="payment-callback" element={<VNPayCallback />} />
         <Route
           element={
             <CustomerLayout user={user} onLogout={onLogout} showToast={showToast} />
@@ -30,6 +29,7 @@ export default function CustomerRoutes({ user, onLogout, showToast }) {
           <Route path="history" element={<Navigate to="/customer/ongoing" replace />} />
           <Route path="profile" element={<CustomerProfile />} />
           <Route path="wallet" element={<CustomerWallet />} />
+          <Route path="payment-callback" element={<VNPayCallback />} />
         </Route>
       </Routes>
     </Suspense>

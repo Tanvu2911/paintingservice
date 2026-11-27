@@ -5,7 +5,6 @@ import {
   FileText,
   RefreshCw,
   CreditCard,
-  User,
   Phone,
   ShieldCheck,
   Calendar,
@@ -499,7 +498,7 @@ export default function BookingDetail(props) {
   return (
     <div className="space-y-5 max-w-6xl mx-auto pb-12">
       {/* 1. Top Header Card (Sticky Header Tóm Tắt Gọn Gàng) */}
-      <div className="bg-white/95 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-xs sticky top-0 z-20 space-y-3">
+      <div className="bg-white/95 backdrop-blur-md p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-xs sticky top-0 z-20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -523,7 +522,7 @@ export default function BookingDetail(props) {
 
           {/* Action Bar */}
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto shrink-0">
-            {["PENDING", "SURVEY_ASSIGNED", "SURVEY_REJECTED", "ACCEPTED"].includes(booking.status) && (
+            {["PENDING", "SURVEY_ASSIGNED", "SURVEY_REJECTED"].includes(booking.status) && (
               <button
                 type="button"
                 onClick={() => handleBannerAction("cancel_survey")}
@@ -567,57 +566,11 @@ export default function BookingDetail(props) {
           </div>
         </div>
 
-        {/* Khối định danh tóm tắt gọn gàng 1 lần duy nhất */}
-        <div className="pt-2.5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-slate-600">
-          <div className="flex items-center gap-2 min-w-0">
-            <User className="w-4 h-4 text-blue-500 shrink-0" />
-            <span className="text-slate-400 shrink-0">Khách:</span>
-            <strong className="text-slate-900 font-bold truncate">{booking.customerName || user?.username || "Khách hàng"}</strong>
-          </div>
-
-          <div className="flex items-center gap-2 min-w-0">
-            <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
-            <span className="text-slate-400 shrink-0">Địa chỉ:</span>
-            <span className="text-slate-800 font-medium truncate" title={booking.address}>
-              {booking.address || "Hà Nội"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 min-w-0">
-            <Calendar className="w-4 h-4 text-amber-500 shrink-0" />
-            <span className="text-slate-400 shrink-0">
-              {booking.expectedStartDate ? "Khởi công:" : "Hẹn KS:"}
-            </span>
-            <strong className="text-slate-900 font-bold truncate">
-              {booking.expectedStartDate
-                ? formatDate(booking.expectedStartDate)
-                : `${formatDate(booking.appointmentDate)} (${booking.appointmentTime?.slice(0, 5) || "08:00"})`}
-            </strong>
-          </div>
-
-          <div className="flex items-center gap-2 min-w-0">
-            <CreditCard className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="text-slate-400 shrink-0">Tổng tiền:</span>
-            <strong className="font-mono text-sm font-bold text-[#1E3A8A] truncate">
-              {total > 0 ? formatMoney(total) : "Chờ khảo sát"}
-            </strong>
-          </div>
-        </div>
       </div>
 
       {/* 2. Visual Progress Stepper */}
       <OrderStepper status={booking.status} booking={booking} />
 
-      {/* LỖI 4: Thông báo trạng thái chuẩn hóa cho Khách hàng */}
-      {["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "ACCEPTED", "SURVEYING"].includes(booking.status) && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-center gap-3 text-[#1E3A8A] text-xs">
-          <Clock className="w-5 h-5 text-[#1E3A8A] shrink-0" strokeWidth={1.5} />
-          <div>
-            <span className="font-bold block text-sm">Đang trong quá trình khảo sát hiện trường</span>
-            <span className="text-slate-600">Chuyên viên khảo sát đang liên hệ và kiểm tra thực tế hiện trạng công trình để lập biên bản kỹ thuật và dự toán.</span>
-          </div>
-        </div>
-      )}
 
       {booking.status === "WAITING_ADMIN_QUOTE" && (
         <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-center gap-3 text-amber-900 text-xs">
@@ -629,26 +582,6 @@ export default function BookingDetail(props) {
         </div>
       )}
 
-      {booking.status === "WAITING_CUSTOMER_SIGNATURE" && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex items-center justify-between gap-3 text-emerald-900 text-xs flex-wrap">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" strokeWidth={1.5} />
-            <div>
-              <span className="font-bold block text-sm">Báo giá chính thức đã được phát hành</span>
-              <span className="text-slate-700">Vui lòng kiểm tra các hạng mục dự toán và tiến hành ký hợp đồng điện tử để xác nhận triển khai công trình.</span>
-            </div>
-          </div>
-          {canAcceptQuote && (
-            <button
-              type="button"
-              onClick={() => setQuoteResponseModalOpen(true)}
-              className="px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-white font-bold rounded-xl text-xs transition cursor-pointer shadow-xs"
-            >
-              Đồng ý báo giá &amp; Ký hợp đồng điện tử
-            </button>
-          )}
-        </div>
-      )}
 
       {booking.status === "CANCELLED" && (
         <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-900 text-xs">
@@ -988,14 +921,6 @@ export default function BookingDetail(props) {
               </div>
             </div>
 
-            {/* Báo cáo khảo sát thực tế */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
-              <SurveyReportCard
-                surveyDetail={surveyDetail}
-                supervisorName={booking.supervisorName}
-                onPreviewImage={setPreviewImage}
-              />
-            </div>
           </div>
 
           {/* Cột phải: Thông tin công trình & Yêu cầu ban đầu */}
@@ -1282,7 +1207,7 @@ export default function BookingDetail(props) {
               <p>
                 {booking.status === "WAITING_ADMIN_QUOTE"
                   ? "Giám sát viên đã gửi kết quả khảo sát. Quản trị viên đang duyệt báo giá và soạn thảo hợp đồng chính thức cho quý khách."
-                  : ["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "ACCEPTED", "SURVEYING"].includes(booking.status)
+                  : ["PENDING", "SURVEY_ASSIGNED", "SURVEYOR_ACCEPTED", "SURVEYING"].includes(booking.status)
                   ? "Đang trong giai đoạn khảo sát hiện trạng. Hợp đồng điện tử sẽ tự động xuất bản sau khi hoàn tất khảo sát."
                   : "Hợp đồng điện tử sẽ được phát hành chính thức sau khi Quản trị viên phê duyệt báo giá."}
               </p>

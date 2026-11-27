@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   ShieldAlert,
   X,
@@ -35,10 +35,17 @@ export default function WarrantyClaimModal({
   showToast,
   onSuccess,
 }) {
-  const availableServices = booking?.bookingServices || [];
-  const [selectedServiceId, setSelectedServiceId] = useState(
-    availableServices.length > 0 ? String(availableServices[0].id) : ""
-  );
+  const availableServices = useMemo(() => {
+    return (booking?.bookingServices || []).filter((bs) => !Boolean(bs?.cancelled));
+  }, [booking?.bookingServices]);
+
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+
+  useEffect(() => {
+    if (isOpen && availableServices.length > 0) {
+      setSelectedServiceId(String(availableServices[0].id));
+    }
+  }, [isOpen, availableServices]);
   const [issueType, setIssueType] = useState("BONG_TROC");
   const [description, setDescription] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
@@ -90,6 +97,8 @@ export default function WarrantyClaimModal({
       formData.append("description", description.trim());
       if (selectedServiceId) {
         formData.append("bookingServiceId", selectedServiceId);
+      } else if (availableServices.length === 1) {
+        formData.append("bookingServiceId", String(availableServices[0].id));
       }
       if (preferredDate) {
         formData.append("preferredDate", preferredDate);

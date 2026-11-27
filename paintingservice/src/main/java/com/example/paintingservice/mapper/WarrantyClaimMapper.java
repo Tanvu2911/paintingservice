@@ -72,7 +72,8 @@ public class WarrantyClaimMapper {
             dto.setWarrantyYears(b.getWarrantyYears() != null ? b.getWarrantyYears() : 2);
             if (b.getBookingServices() != null && !b.getBookingServices().isEmpty()) {
                 String sNames = b.getBookingServices().stream()
-                        .map(bsi -> (bsi != null && bsi.getService() != null) ? bsi.getService().getName() : "")
+                        .filter(bsi -> bsi != null && !Boolean.TRUE.equals(bsi.getCancelled()))
+                        .map(bsi -> (bsi.getService() != null) ? bsi.getService().getName() : "")
                         .filter(s -> !s.isEmpty())
                         .distinct()
                         .collect(java.util.stream.Collectors.joining(", "));
@@ -81,18 +82,11 @@ public class WarrantyClaimMapper {
                 }
             }
 
-            // Map thợ cũ từng thi công đơn hàng gốc
-            if (b.getTechnician() != null) {
-                User pt = b.getTechnician();
-                dto.setPreviousTechnicianId(pt.getId());
-                dto.setPreviousTechnicianName(pt.getUsername());
-                dto.setPreviousTechnicianPhone(pt.getPhoneNumber());
-            }
-
             java.util.List<java.util.Map<String, Object>> prevTechList = new java.util.ArrayList<>();
             if (b.getBookingServices() != null) {
                 for (com.example.paintingservice.entity.BookingServiceItem bsi : b.getBookingServices()) {
-                    if (bsi.getTechnician() != null) {
+                    // Tuyệt đối không lấy thợ của các gói khách đã hủy
+                    if (bsi != null && !Boolean.TRUE.equals(bsi.getCancelled()) && bsi.getTechnician() != null) {
                         java.util.Map<String, Object> map = new java.util.HashMap<>();
                         map.put("technicianId", bsi.getTechnician().getId());
                         map.put("technicianName", bsi.getTechnician().getUsername());
@@ -103,27 +97,55 @@ public class WarrantyClaimMapper {
                 }
             }
             if (prevTechList.isEmpty() && b.getTechnician() != null) {
-                java.util.Map<String, Object> map = new java.util.HashMap<>();
-                map.put("technicianId", b.getTechnician().getId());
-                map.put("technicianName", b.getTechnician().getUsername());
-                map.put("technicianPhone", b.getTechnician().getPhoneNumber());
-                map.put("serviceName", "Toàn bộ công trình");
-                prevTechList.add(map);
+                boolean isTechnicianOnCancelledOnly = b.getBookingServices() != null && !b.getBookingServices().isEmpty() &&
+                        b.getBookingServices().stream().allMatch(bsi -> Boolean.TRUE.equals(bsi.getCancelled()));
+                if (!isTechnicianOnCancelledOnly) {
+                    java.util.Map<String, Object> map = new java.util.HashMap<>();
+                    map.put("technicianId", b.getTechnician().getId());
+                    map.put("technicianName", b.getTechnician().getUsername());
+                    map.put("technicianPhone", b.getTechnician().getPhoneNumber());
+                    map.put("serviceName", "Toàn bộ công trình");
+                    prevTechList.add(map);
+                }
             }
             dto.setPreviousTechnicians(prevTechList);
+
+            // Gán thợ cũ mặc định từ danh sách các gói dịch vụ active thực tế
+            if (!prevTechList.isEmpty()) {
+                Object tId = prevTechList.get(0).get("technicianId");
+                Object tName = prevTechList.get(0).get("technicianName");
+                Object tPhone = prevTechList.get(0).get("technicianPhone");
+                if (tId instanceof Long) dto.setPreviousTechnicianId((Long) tId);
+                if (tName instanceof String) dto.setPreviousTechnicianName((String) tName);
+                if (tPhone instanceof String) dto.setPreviousTechnicianPhone((String) tPhone);
+            } else if (b.getTechnician() != null) {
+                User pt = b.getTechnician();
+                dto.setPreviousTechnicianId(pt.getId());
+                dto.setPreviousTechnicianName(pt.getUsername());
+                dto.setPreviousTechnicianPhone(pt.getPhoneNumber());
+            }
         }
 
         if (entity.getBookingService() != null) {
             dto.setBookingServiceId(entity.getBookingService().getId());
-            if (entity.getBookingService().getService() != null) {
-                dto.setBookingServiceName(entity.getBookingService().getService().getName());
-                dto.setServiceName(entity.getBookingService().getService().getName());
-            }
-            if (entity.getBookingService().getTechnician() != null) {
-                User pt = entity.getBookingService().getTechnician();
-                dto.setPreviousTechnicianId(pt.getId());
-                dto.setPreviousTechnicianName(pt.getUsername());
-                dto.setPreviousTechnicianPhone(pt.getPhoneNumber());
+            boolean isCancelled = Boolean.TRUE.equals(entity.getBookingService().getCancelled());
+            String sName = (entity.getBookingService().getService() != null)
+                    ? entity.getBookingService().getService().getName()
+                    : "";
+            if (isCancelled) {
+                dto.setBookingServiceName(sName.isEmpty() ? "Gói đã hủy" : sName + " (Đã hủy)");
+                // Nếu gói liên kết trước đó đã bị hủy, không gán thợ gói đó làm thợ phụ trách bảo hành
+            } else {
+                if (!sName.isEmpty()) {
+                    dto.setBookingServiceName(sName);
+                    dto.setServiceName(sName);
+                }
+                if (entity.getBookingService().getTechnician() != null) {
+                    User pt = entity.getBookingService().getTechnician();
+                    dto.setPreviousTechnicianId(pt.getId());
+                    dto.setPreviousTechnicianName(pt.getUsername());
+                    dto.setPreviousTechnicianPhone(pt.getPhoneNumber());
+                }
             }
         }
 

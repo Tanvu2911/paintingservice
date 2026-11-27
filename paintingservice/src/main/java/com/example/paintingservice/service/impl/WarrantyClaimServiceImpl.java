@@ -180,8 +180,16 @@ public class WarrantyClaimServiceImpl implements WarrantyClaimService {
         com.example.paintingservice.entity.BookingServiceItem bsi = null;
         if (request.getBookingServiceId() != null) {
             bsi = bookingServiceItemRepository.findById(request.getBookingServiceId()).orElse(null);
-        } else if (booking.getBookingServices() != null && booking.getBookingServices().size() == 1) {
-            bsi = booking.getBookingServices().get(0);
+            if (bsi != null && Boolean.TRUE.equals(bsi.getCancelled())) {
+                throw new RuntimeException("Gói dịch vụ này đã bị khách hủy, không thể yêu cầu bảo hành!");
+            }
+        } else if (booking.getBookingServices() != null) {
+            List<com.example.paintingservice.entity.BookingServiceItem> activeItems = booking.getBookingServices().stream()
+                    .filter(item -> !Boolean.TRUE.equals(item.getCancelled()))
+                    .toList();
+            if (activeItems.size() == 1) {
+                bsi = activeItems.get(0);
+            }
         }
 
         WarrantyClaim claim = WarrantyClaim.builder()

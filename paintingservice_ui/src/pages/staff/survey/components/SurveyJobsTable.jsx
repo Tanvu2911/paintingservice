@@ -49,11 +49,20 @@ export default function SurveyJobsTable({
               const detail = detailsMap[job.id] || null;
               const status = job.status || "PENDING";
               const canAccept = ["PENDING", "SURVEY_ASSIGNED"].includes(status);
-              const canReport = ["ACCEPTED", "SURVEYING"].includes(status);
               const hasSurveyReport = Boolean(
-                detail?.surveyNote || detail?.materialNote || detail?.materialShortage
+                detail?.surveyNote || detail?.materialNote || detail?.materialShortage || job.latestDetail?.surveyNote
               );
-              const canDailyReport = ["CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status);
+              const hasTech = Boolean(
+                job.technicianName ||
+                job.preferredTechnicianName ||
+                (job.bookingServices || []).some((s) => s.technicianAccepted || s.technicianId)
+              );
+              const isConstructionPhase =
+                ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status) ||
+                (status === "ACCEPTED" && (hasSurveyReport || Boolean(job.depositPaid || job.depositConfirmed) || hasTech));
+
+              const canDailyReport = isConstructionPhase && !["COMPLETED", "PAID_TO_STAFF", "CANCELLED"].includes(status);
+              const canReport = !isConstructionPhase && ["ACCEPTED", "SURVEYOR_ACCEPTED", "SURVEYING", "WAITING_ADMIN_QUOTE"].includes(status);
               const allServices = job.bookingServices || [];
               const services = allServices.filter((s) => !s.cancelled);
               const hasMulti = services.length > 0;
@@ -243,7 +252,7 @@ export default function SurveyJobsTable({
                           className="px-3 py-1.5 bg-[#1E3A8A] hover:bg-blue-950 text-white rounded-xl font-semibold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
                         >
                           <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          <span>Lập biên bản</span>
+                          <span>{hasSurveyReport ? "Sửa biên bản" : "Lập biên bản"}</span>
                         </button>
                       )}
 
@@ -254,7 +263,7 @@ export default function SurveyJobsTable({
                           className="px-3 py-1.5 bg-[#1E3A8A] hover:bg-blue-950 text-white rounded-xl font-semibold transition shadow-xs cursor-pointer flex items-center gap-1 text-xs"
                         >
                           <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          <span>Nhật ký</span>
+                          <span>Báo cáo ngày</span>
                         </button>
                       )}
 

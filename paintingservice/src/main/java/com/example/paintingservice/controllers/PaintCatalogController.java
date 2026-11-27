@@ -42,4 +42,35 @@ public class PaintCatalogController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    /**
+     * API: Khởi tạo lại dữ liệu mẫu cho danh mục sơn & mã màu nếu bị xóa nhầm
+     * Hỗ trợ cả GET & POST (Public để dễ dàng gọi từ giao diện hoặc trình duyệt)
+     * Đường dẫn: /api/paint-catalogs/reseed?force=true
+     */
+    @RequestMapping(value = "/reseed", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<?> reseed(@RequestParam(required = false, defaultValue = "false") Boolean force) {
+        List<PaintCatalog> seedItems = com.example.paintingservice.config.DataInitializer.getSamplePaints();
+        if (Boolean.TRUE.equals(force) || paintCatalogRepository.count() == 0) {
+            if (paintCatalogRepository.count() == 0) {
+                paintCatalogRepository.saveAll(seedItems);
+            } else {
+                for (PaintCatalog item : seedItems) {
+                    if (paintCatalogRepository.findByColorCode(item.getColorCode()).isEmpty()) {
+                        paintCatalogRepository.save(item);
+                    }
+                }
+            }
+            return ResponseEntity.ok(java.util.Map.of(
+                    "status", 200,
+                    "message", "Đã khởi tạo lại thành công toàn bộ dữ liệu mẫu vật tư sơn PaintCatalog!",
+                    "total", paintCatalogRepository.count()
+            ));
+        }
+        return ResponseEntity.ok(java.util.Map.of(
+                "status", 200,
+                "message", "Danh mục sơn hiện đã có sẵn " + paintCatalogRepository.count() + " sản phẩm. Thêm ?force=true nếu muốn bổ sung đủ 12 mẫu.",
+                "total", paintCatalogRepository.count()
+        ));
+    }
 }

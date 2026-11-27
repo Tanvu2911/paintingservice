@@ -106,9 +106,21 @@ export default function SurveyJobDetailModal({
   // Quyền thao tác
   const canAccept = ["PENDING", "SURVEY_ASSIGNED"].includes(status);
   const canReject = ["PENDING", "SURVEY_ASSIGNED", "ACCEPTED"].includes(status);
-  const canReport = ["ACCEPTED", "SURVEYING"].includes(status);
-  const canAgreement = ["ACCEPTED", "SURVEYING"].includes(status);
-  const canDailyReport = ["CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status);
+  const hasSurveyReport = Boolean(
+    selectedDetail?.surveyNote || selectedDetail?.materialNote || selectedDetail?.materialShortage || selectedJob.latestDetail?.surveyNote
+  );
+  const hasTech = Boolean(
+    selectedJob.technicianName ||
+    selectedJob.preferredTechnicianName ||
+    (selectedJob.bookingServices || []).some((s) => s.technicianAccepted || s.technicianId)
+  );
+  const isConstructionPhase =
+    ["DEPOSIT_CONFIRMED", "CONTRACT_APPROVED", "ASSIGNED", "PROCESSING"].includes(status) ||
+    (status === "ACCEPTED" && (hasSurveyReport || Boolean(selectedJob.depositPaid || selectedJob.depositConfirmed) || hasTech));
+
+  const canDailyReport = isConstructionPhase && !["COMPLETED", "PAID_TO_STAFF", "CANCELLED"].includes(status);
+  const canReport = !isConstructionPhase && ["ACCEPTED", "SURVEYOR_ACCEPTED", "SURVEYING", "WAITING_ADMIN_QUOTE"].includes(status);
+  const canAgreement = !isConstructionPhase && ["ACCEPTED", "SURVEYOR_ACCEPTED", "SURVEYING", "WAITING_ADMIN_QUOTE"].includes(status);
   const canSupervisorAccept =
     (status === "WORKER_COMPLETED" || (hasMultipleServices && allItemsAccepted)) &&
     !Boolean(selectedDetail?.supervisorAccepted);
@@ -532,12 +544,13 @@ export default function SurveyJobDetailModal({
                         Chưa có hình ảnh đo đạc hiện trường được tải lên.
                       </p>
                     ) : (
-                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
                         {surveyImages.map((url, idx) => (
                           <div
                             key={idx}
                             onClick={() => setSelectedPreviewImage?.(url)}
-                            className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden border border-slate-200 cursor-pointer hover:border-slate-500 transition group relative shadow-2xs bg-white"
+                            className="aspect-square w-full max-w-[120px] rounded-xl overflow-hidden border border-slate-200 cursor-pointer hover:border-[#1E3A8A] hover:scale-[1.03] transition group relative shadow-2xs bg-white"
+                            title="Bấm để phóng to xem ảnh"
                           >
                             <img src={url} alt={`img-${idx}`} className="w-full h-full object-cover group-hover:scale-105 transition" />
                             <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
@@ -620,7 +633,7 @@ export default function SurveyJobDetailModal({
                           onClick={() => handleOpenDaily?.(selectedJob)}
                           className="px-3 py-1 bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs rounded-lg transition flex items-center gap-1 shadow-xs cursor-pointer"
                         >
-                          <span>+ Viết báo cáo ngày</span>
+                          <span>+ Báo cáo ngày</span>
                         </button>
                       )}
                     </div>
@@ -734,7 +747,7 @@ export default function SurveyJobDetailModal({
                 className="px-4 py-2 rounded-xl bg-[#1E3A8A] hover:bg-blue-950 text-white font-semibold text-xs shadow-xs transition flex items-center gap-1.5 cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Lập biên bản khảo sát</span>
+                <span>{selectedDetail?.surveyNote ? "Sửa biên bản khảo sát" : "Lập biên bản khảo sát"}</span>
               </button>
             )}
 

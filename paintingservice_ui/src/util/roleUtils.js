@@ -162,5 +162,5 @@ export function getRedirectPath(user) {
   if (isAdmin(user)) return "/admin/dashboard";
   if (isTechnicianStaff(user)) return "/staff/technician/dashboard";
   if (isSurveyStaff(user)) return "/staff/survey/dashboard";
-  return "/customer/dashboard";
+  return "/home";
 }

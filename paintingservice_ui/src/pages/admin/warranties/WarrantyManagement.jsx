@@ -484,9 +484,10 @@ export default function WarrantyManagement() {
                   const isCustomerFault = claim.faultType === "CUSTOMER_FAULT" || Number(claim.finalSupportPrice) > 0 || Number(claim.suggestedPrice) > 0;
                   const supportPrice = Number(claim.finalSupportPrice) || Number(claim.suggestedPrice) || 0;
                   const isOldWorker = Boolean(
-                    claim.technicianId &&
-                    claim.previousTechnicianId &&
-                    String(claim.technicianId) === String(claim.previousTechnicianId)
+                    claim.technicianId && (
+                      (claim.previousTechnicianId && String(claim.technicianId) === String(claim.previousTechnicianId)) ||
+                      (claim.previousTechnicians || []).some((pt) => String(pt.technicianId) === String(claim.technicianId))
+                    )
                   );
 
                   let defaultWorkerAmt = 200000;
